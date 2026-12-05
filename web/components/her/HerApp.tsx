@@ -11,6 +11,7 @@ import { daysPostpartum, fmtShortDate, fmtTime } from "@/lib/format";
 import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import type { Answers, CheckinKind, Night, Patient, PatientState } from "@/lib/types";
+import { greeting } from "@/components/mother/copy";
 import { Orb, type OrbTone } from "./Orb";
 
 type Screen =
@@ -398,17 +399,17 @@ function Home({
         <div className="text-[13px] font-medium uppercase tracking-[0.08em] text-muted">{t ? fmtShortDate(t) : ""}{day !== null && day >= 0 ? ` · Day ${day}` : ""}</div>
         <AppIcon size={30} />
       </div>
-      <h1 className="font-title mt-1 text-[38px] leading-[1.05] text-ink">Good morning</h1>
+      <h1 className="font-title mt-1 text-[38px] leading-[1.05] text-ink">{t ? greeting(t).replace(". It's late", "") : "Hello"}</h1>
 
-      <div className="mt-6 flex flex-col items-center">
-        <Orb tone={ORB[mode]} size={196} nights={ring} />
+      <div className="mt-4 flex flex-col items-center">
+        <Orb tone={ORB[mode]} size={172} nights={ring} />
         <div className="font-title mt-3 text-center text-[30px] leading-tight text-ink" data-testid="orb-label">
           {ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted">{ORB_SUB[mode]}</div>
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-5 space-y-3">
         {mode === "checkin" ? (
           <button type="button" onClick={onStart} data-testid="checkin-start" className="hb-rise flex w-full cursor-pointer items-center gap-4 rounded-[24px] bg-white p-4 text-left shadow-[0_10px_30px_-14px_rgba(22,23,26,0.25)] ring-1 ring-black/5 active:scale-[0.99]">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fde8dc] text-[#e2683a]">

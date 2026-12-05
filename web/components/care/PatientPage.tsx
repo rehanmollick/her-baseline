@@ -36,8 +36,9 @@ export function PatientPage({ id }: { id: string }) {
   const col = toneColor(st.tone);
   const day = daysPostpartum(patient.delivered, t);
   const steps = loopSteps(patient, state, t, live.responses);
-  const start = Math.max(clock.range.start, t - 14 * DAY_MS);
-  const end = Math.max(start + 15 * DAY_MS, Math.min(clock.range.end + DAY_MS / 2, start + 16 * DAY_MS));
+  // two weeks of history and a little room ahead, so the newest night sits near the right edge
+  const end = t + 1.5 * DAY_MS;
+  const start = end - 15 * DAY_MS;
   const routed = state.status === "routed";
   const acked = state.acknowledged_t !== null;
 

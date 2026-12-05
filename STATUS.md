@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Sat Dec 5, 12:15 PM CT: the loop is complete and tested both sides
+
+All six goal items are met and covered by `web/e2e` (11 tests, all pass, two separate browser contexts, 1 s limits where "within a second" is the claim):
+1. **Phone check-in and cuff, care team updates within a second.** `loop.spec.ts`: 118/76 + 116/75 stands down, 150/95 + 148/94 routes same day, 165/110 says call now.
+2. **Acknowledge and Resolve reach her phone.** Same spec: "Your care team has seen this", then "closed this".
+3. **Sync from Sensor Bio.** `ward-sync.spec.ts` presses Sync on a real band: 49 to 66 API calls, about 8 to 12 s, the engine re-scores every night, every open window sees the result. Today's pull matched the shipped nights exactly for R-01 and R-05 (no new nights uploaded yet). Synced data lands in `data/live/` (gitignored) and is served in place of the shipped file; shipped artifacts and the number guard are untouched.
+4. **A rough real night stays quiet, visibly.** R-01 on Dec 2: one signal (HRV) moved alone; the chart pins "1 signal alone · stayed quiet" and the status is Quiet.
+5. **Three nav items (Her app, Care team, About); screens are visual.** Desktop and phone screenshots of every main view: `qa/screens/loop/main-*-desktop.png` and `main-*-phone.png` (`node web/scripts/loop-screens.mjs` regenerates them).
+6. **Engine tests:** 75 pass. Web unit tests 19 pass. Number guard passes.
+
+Mastitis check-in (`infection.spec.ts`): no symptoms and the one-tap "Rough night, I'm fine" stand down; breast pain routes same day; very unwell says call now; breathless says call 911.
+
+Removed: the guided demo and the old scripted e2e walk (`demo.spec.ts`), both built on scripted answers.
+
+Next, until the Sunday 10 AM freeze: visual quality and smoothness of this loop only.
+
 ## Sat Dec 5, 11:10 AM CT: redesign around the loop, step 1 done (blood pressure)
 
 **Tagged `pre-redesign`** (pushed) before any change.

@@ -150,7 +150,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
               clock.setT(day > t + 60000 ? day : day + DAY_MS);
             }}
             disabled={!ready || (range ? t >= range.end : true)}
-            className="btn btn-sm min-h-11 sm:min-h-8"
+            className={`btn btn-sm min-h-11 sm:inline-flex sm:min-h-8 ${open ? "inline-flex" : "hidden"}`}
             data-testid="clock-next-morning"
             title="Jump to the next morning, when last night's data has come in"
           >

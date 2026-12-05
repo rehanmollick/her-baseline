@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { useWidth } from "@/components/charts/util";
 import { DAY_MS } from "@/lib/config";
-import { fmtShortDate } from "@/lib/format";
+import { fmtShortDate, startOfLocalDay } from "@/lib/format";
 import type { Night, Patient } from "@/lib/types";
 
 export const SERIES = [
@@ -73,7 +73,7 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
   const nowX = x(Math.min(end, Math.max(start, t)));
   const days = useMemo(() => {
     const out: number[] = [];
-    const first = Math.ceil(start / DAY_MS) * DAY_MS;
+    const first = startOfLocalDay(start) + DAY_MS;
     for (let d = first; d <= end; d += DAY_MS) out.push(d);
     return out;
   }, [start, end]);
@@ -138,7 +138,7 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
         {days.map((d, i) => (
           <g key={d}>
             <line x1={x(d)} x2={x(d)} y1={height - padB + 4} y2={height - padB + 8} stroke="#fff" strokeOpacity="0.2" />
-            {i % 2 === 0 || days.length < 10 ? (
+            {i % Math.max(1, Math.ceil((days.length * 58) / Math.max(1, W - padL - padR))) === 0 ? (
               <text x={x(d)} y={height - 10} textAnchor="middle" fill="#fff" fillOpacity={d <= t ? 0.45 : 0.18} fontSize="11">
                 {fmtShortDate(d)}
               </text>
@@ -218,17 +218,19 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
 /** What the engine made of the latest night, pinned above it. */
 function Callout({ n, x, y, W }: { n: Night; x: number; y: number; W: number }) {
   const r = n.result;
-  const moved = r.moved.length + (n.pulse_screen_positive && !r.moved.includes("pulse") ? 1 : 0);
+  const keys = movedKeys(n);
+  const label = (k: string) => SERIES.find((x) => x.key === k)?.label ?? k;
+  const what = keys.length === 1 ? `${label(keys[0])} moved` : keys.length ? `${keys.length} signals moved` : "Signals moved";
   let text: string;
   let tone: string;
   if (r.downgraded_from) {
     text = "Short night · held back";
     tone = "#c9c5bb";
   } else if (r.level >= 2) {
-    text = `${moved || "Signals"} moved · check-in`;
+    text = `${what} · check-in`;
     tone = "#ff9b6a";
   } else if (r.level === 1) {
-    text = `${moved || "Signals"} moved together · watch`;
+    text = `${what} · watch`;
     tone = "#ffd27a";
   } else if (r.grade === "single") {
     text = "1 signal alone · stayed quiet";

@@ -416,3 +416,15 @@ body:has([data-testid="tour"]) .tour-hide {
 .hb-screen {
   animation: hb-screen 380ms var(--ease) both;
 }
+
+/* the phone frame fits between the nav and the clock bar */
+.hb-phone {
+  height: min(868px, calc(100dvh - 215px));
+  min-height: 620px;
+}
+@media (max-width: 480px) {
+  .hb-phone {
+    height: calc(100dvh - 56px - 48px - 92px);
+    min-height: 560px;
+  }
+}
