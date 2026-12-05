@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { fmtRelative, levelColors } from "@/lib/format";
 import type { Night, Patient, PatientState, TimelineEntry } from "@/lib/types";
+import { evaluateBp, evaluateCheckin, evaluateCombination, evaluateTemperature } from "@/lib/rules";
 import { criterionKind } from "./fmt";
 import { actionCopy, handoverNote, outreachLine, scheduleComparison, scheduleLine, unanswered, type CareInfo } from "./model";
 import { ackIntervalLine, routedLine, steppedLine, type RouteHistory } from "./extra";
@@ -43,6 +44,26 @@ export function ActionPanel({
   const { headline, body } = actionCopy(patient, state, care, night, t);
   const sched = scheduleComparison(patient, t);
   const published = criterionKind(state.criterion) === "published";
+  // Every other rule her answers and readings meet at level 3, so one of ours never hides a published one.
+  const alsoMet = (() => {
+    const kind = state.episode?.kind;
+    if (state.status !== "routed" || !kind || !state.criterion) return [];
+    const out = [];
+    if (state.answers) out.push(evaluateCheckin(kind, state.answers));
+    const temp = evaluateTemperature(state.temperature_c);
+    if (temp) out.push(temp);
+    if (state.cuff.length) {
+      out.push(evaluateBp(state.cuff));
+      const combo = evaluateCombination(kind, state.answers, state.cuff);
+      if (combo) out.push(combo);
+    }
+    const seen = new Set<string>([state.criterion]);
+    return out.filter((o) => {
+      if ((o.level ?? 0) < 3 || !o.criterion || seen.has(o.criterion)) return false;
+      seen.add(o.criterion);
+      return true;
+    }) as { criterion: string }[];
+  })();
   const routed = state.status === "routed";
   const acked = routed && state.acknowledged_t !== null;
   const ackLine = ackIntervalLine(route, state.acknowledged_t);
@@ -122,6 +143,15 @@ export function ActionPanel({
           <div className="mt-3 rounded-lg border border-hairline-strong bg-surface-2 p-3">
             <div className="eyebrow">{published ? "Published criterion" : "Our rule (not a published criterion)"}</div>
             <div className="mt-0.5 text-[0.95rem] font-bold">{state.criterion}</div>
+            {alsoMet.length ? (
+              <ul className="mt-2 space-y-1 border-t border-hairline pt-2 text-[0.88rem] text-ink-2" data-testid="also-met">
+                {alsoMet.map((o) => (
+                  <li key={o.criterion}>
+                    <strong>Also met ({criterionKind(o.criterion) === "published" ? "published criterion" : "our rule"}):</strong> {o.criterion}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 
