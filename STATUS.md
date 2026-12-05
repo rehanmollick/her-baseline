@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sat Dec 5, 12:55 AM CT
+**Cycle 1 finished. Cycle 2 critique running.**
+- All suites green: 65 Python tests, 15 web unit tests, 3 end-to-end walks. Fresh clone: `npm run demo` serves in 11 seconds.
+- Patient page: "In care" state, working Acknowledge button (her phone changes to "Your care team is on this"), handover note, driving signal first, schedule comparison ("next scheduled contact without the band"), three-wavelength PPG viewer and beat microscope on R-01. Page is about a third shorter.
+- Mother's app: Level 0 and Level 1 are text-identical (asserted by script), sleep described in stretches, 911 first where the rule says so, cuff hints, demo controls moved out of the phone, night mode from midnight to 5 AM, optional thermometer reading (38.0 C or more routes same-day and reaches the clinician).
+- Screens: `qa/screens/cycle1-ward/`, `qa/screens/cycle1-patient/`, `qa/screens/cycle1-mother/`. Video: `qa/video/demo-2026-12-05-06-47.mp4` (91 s, local).
+
 ## Sat Dec 5, 12:45 AM CT
 **Phase 2, cycle 1.** Independent four-seat critique scored the app 77/100 (`qa/critique-20261205-0000.md`). Acted on so far:
 - **Unsafe gap fixed:** headache or vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route same-day on their own; red-flag answers (very unwell, chest pain or breathless at rest, heavy bleeding) route call-now, with 911 first for the last two. A single low reading is repeated before it routes.
