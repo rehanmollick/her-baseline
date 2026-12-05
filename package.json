@@ -6,9 +6,10 @@
     "setup": "uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r engine/requirements.txt && npm --prefix web install",
     "sync": "cd engine && ../.venv/bin/python -m herbaseline.sensorbio.sync coverage && ../.venv/bin/python -m herbaseline.sensorbio.sync pull --top 12 && ../.venv/bin/python -m herbaseline.build",
     "build:data": "cd engine && ../.venv/bin/python -m herbaseline.build",
-    "test": "cd engine && ../.venv/bin/python -m pytest tests -q && cd ../web && npm test",
+    "test": "cd engine && ../.venv/bin/python -m pytest tests -q && cd ../web && npm test && cd .. && .venv/bin/python scripts/check_numbers.py",
     "demo": "npm --prefix web run demo",
     "dev": "npm --prefix web run dev",
-    "build:stats": "cd engine && ../.venv/bin/python -m herbaseline.stats && ../.venv/bin/python -m herbaseline.sensitivity && ../.venv/bin/python -m herbaseline.hybrid"
+    "build:stats": "cd engine && ../.venv/bin/python -m herbaseline.stats && ../.venv/bin/python -m herbaseline.sensitivity && ../.venv/bin/python -m herbaseline.hybrid",
+    "check:numbers": ".venv/bin/python scripts/check_numbers.py"
   }
 }

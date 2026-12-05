@@ -14,6 +14,8 @@ jobs:
       - run: pip install -r engine/requirements.txt
       - name: Engine tests (ground-truth nights, rules, state stories, PPG, API layer)
         run: cd engine && python -m pytest tests -q
+      - name: Headline numbers in docs match the built data
+        run: python scripts/check_numbers.py
   web:
     runs-on: ubuntu-latest
     steps:
