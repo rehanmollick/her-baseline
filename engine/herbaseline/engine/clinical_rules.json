@@ -119,7 +119,7 @@
           ],
           "level": 3,
           "urgency": "same_day",
-          "route": "possible breast infection, same-day call recommended",
+          "route": "breast symptoms with a rising temperature and heart rate: same-day call recommended",
           "criterion": "Rising temperature and heart rate against personal baseline plus breast symptoms"
         },
         {
@@ -128,7 +128,7 @@
           ],
           "level": 3,
           "urgency": "same_day",
-          "route": "possible uterine infection, same-day call recommended",
+          "route": "uterine symptoms (worsening lower belly pain or discharge) with a rising temperature and heart rate: same-day call recommended",
           "criterion": "Rising temperature and heart rate against personal baseline plus uterine symptoms"
         },
         {
@@ -137,7 +137,7 @@
           ],
           "level": 3,
           "urgency": "same_day",
-          "route": "possible wound infection, same-day call recommended",
+          "route": "wound symptoms with a rising temperature and heart rate: same-day call recommended",
           "criterion": "Rising temperature and heart rate against personal baseline plus wound symptoms"
         },
         {
@@ -146,7 +146,7 @@
           ],
           "level": 3,
           "urgency": "same_day",
-          "route": "possible infection, source unclear, same-day call recommended",
+          "route": "fever, chills or flu-like aches with a rising temperature and heart rate: same-day call recommended",
           "criterion": "Rising temperature and heart rate against personal baseline plus fever or flu-like symptoms"
         }
       ],
@@ -245,7 +245,7 @@
           "level": 3,
           "urgency": "now",
           "route": "dizziness or a racing heart reported with a rising heart rate: call now",
-          "criterion": "Dizziness or racing heart with a rising heart rate and falling pulse amplitude (possible blood loss: urgent evaluation)"
+          "criterion": "Dizziness or racing heart with a rising heart rate and falling pulse amplitude"
         }
       ],
       "none": {

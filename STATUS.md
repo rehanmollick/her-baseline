@@ -54,7 +54,8 @@ Newest first.
 - **A low cuff reading (top number under 90) needs the pulse**, and the repeat-reading screen now says to call if she feels faint or gets a headache while waiting.
 - **An unanswered bleeding check-in is the care team's after 30 minutes** (was 4 hours); the ward row says so.
 - **"Your answers say you are okay" is gone.** After all "no": "You told us you have none of the symptoms we asked about... If anything changes or you start to feel unwell, call your care team. You do not need to wait for this app."
-- Not changed, for you to decide (her items 7 to 10): clinician headlines that name a possible condition ("Possible breast infection"); "All steady" on her phone on a watch night (it is the invisible-watch claim, and a test asserts the two screens match); wrist temperature and oxygen tiles beside thermometer rules; "Most women who call are fine" on call-now.
+- Also done from her list: clinician headlines no longer name a possible condition ("Breast symptoms with a rising temperature and heart rate: same-day call recommended" instead of "Possible breast infection"), and call-now says "Please call now, even if you feel all right."
+- Not changed, for you to decide: "All steady" on her phone on a watch night (it is the invisible-watch claim, and a test asserts the two screens match); wrist temperature and oxygen tiles beside thermometer rules; "Most women who call are fine" on call-now.
 - 75 Python tests, 19 web unit tests, 8 end-to-end walks, mother's-app walk, number check: all green.
 
 ## Sat Dec 5, 5:33 AM CT

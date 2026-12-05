@@ -77,7 +77,7 @@ test("infection pattern: watch, then check-in, then routed the same day", async 
 
   // the clinician side now has her at Level 3 with the reason and the criterion
   await page.getByTestId("care-link").click();
-  await expect(page.getByTestId("action-headline")).toContainText(/breast infection, same-day call/i);
+  await expect(page.getByTestId("action-headline")).toContainText(/breast symptoms with a rising temperature and heart rate: same-day call/i);
   await expect(page.getByTestId("action-panel")).toContainText(/criterion/i);
   await expect(page.getByTestId("responses-panel")).toContainText("Yes");
   await expect(page.getByTestId("responses-panel")).toContainText("38.4");
@@ -154,7 +154,7 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 1) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toContainText("Watch");
     if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
     if (i === 3) test.setTimeout(90_000);
-    if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
+    if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast symptoms with a rising temperature and heart rate: same-day call/i);
     // the Acknowledge step: one button presses it on the page, and her phone changes
     if (i === 5) {
       await page.getByTestId("tour-play").click();

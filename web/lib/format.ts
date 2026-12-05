@@ -143,7 +143,7 @@ export function levelColors(level: number) {
   return LEVEL_COLORS[(Math.max(0, Math.min(3, level)) as Level)];
 }
 
-/** Sentence case for routing lines from the rules ("possible breast infection, ..." -> "Possible ..."). */
+/** Sentence case for routing lines from the rules ("breast symptoms with ..." -> "Breast symptoms with ..."). */
 export function capitalize(s: string | null | undefined): string {
   if (!s) return "";
   return s.charAt(0).toUpperCase() + s.slice(1);

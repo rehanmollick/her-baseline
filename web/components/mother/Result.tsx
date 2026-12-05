@@ -263,7 +263,7 @@ export function Result({
 
       {now && !acked && !emergencyFirst ? (
         <p className="px-1 text-[1.02rem] leading-snug text-ink" data-testid="calm-line">
-          Most {day !== null ? "women" : "people"} who call are fine after being checked. Calling now is the safe step.
+          Please call now, even if you feel all right. Most {day !== null ? "women" : "people"} who call are fine after being checked.
         </p>
       ) : null}
 
