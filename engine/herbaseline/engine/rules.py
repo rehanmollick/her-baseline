@@ -27,14 +27,17 @@ def evaluate_bp(readings: list[dict[str, float]]) -> dict[str, Any]:
     sev, same, low = bp["urgent"], bp["same_day"], bp["low"]
     if any(r["systolic"] >= sev["systolic"] or r["diastolic"] >= sev["diastolic"] for r in readings):
         return {"level": 3, "urgency": "now", "route": "severe-range blood pressure: call now", "criterion": sev["criterion"]}
-    if any(r["systolic"] < low["systolic"] for r in readings):
-        return {"level": 3, "urgency": "now", "route": "low blood pressure: call now", "criterion": low["criterion"]}
     if len(readings) < bp["readings_required"]:
         r = readings[-1]
         if r["systolic"] >= same["systolic"] or r["diastolic"] >= same["diastolic"]:
             return {"level": 2, "urgency": None, "route": "first reading is high: second reading needed", "criterion": None}
         return {"level": 2, "urgency": None, "route": "second reading needed", "criterion": None}
     last2 = readings[-2:]
+    # a low reading is confirmed by a second one before it routes (a single odd reading is repeated)
+    if all(r["systolic"] < low["systolic"] for r in last2):
+        return {"level": 3, "urgency": "now", "route": "low blood pressure on two readings: call now", "criterion": low["criterion"]}
+    if any(r["systolic"] < low["systolic"] for r in last2):
+        return {"level": 2, "urgency": None, "route": "one of two readings was low: repeat in 15 minutes", "criterion": None}
     if all(r["systolic"] >= same["systolic"] or r["diastolic"] >= same["diastolic"] for r in last2):
         return {"level": 3, "urgency": "same_day", "route": "blood pressure above range on two readings, same-day call recommended",
                 "criterion": same["criterion"]}
@@ -60,6 +63,7 @@ def evaluate_checkin(kind: str, answers: dict[str, bool]) -> dict[str, Any]:
     for r in spec["routing"]:
         if groups & set(r["when_any_group"]):
             return {"level": r["level"], "urgency": r["urgency"], "route": r["route"], "criterion": r["criterion"],
+                    "emergency_first": bool(r.get("emergency_first")),
                     "positive": sorted(k for k, v in answers.items() if v)}
     none = spec["none"]
     return {"level": none["level"], "urgency": None, "route": none["route"], "criterion": None,

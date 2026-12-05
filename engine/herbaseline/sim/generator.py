@@ -106,9 +106,9 @@ class SimPatient:
     end: str                      # last simulated date (inclusive)
     base: dict[str, float]        # sleeping hr, hrv, resp, temp, spo2, steps
     conditions: list[Condition] = field(default_factory=list)
-    bedtime: float = 22.4         # local hours
-    waketime: float = 6.4
-    feeds_per_night: int = 2
+    bedtime: float = 22.3         # local hours
+    waketime: float = 6.5
+    feeds_per_night: int = 3      # a newborn: sleep comes in 3 to 4 stretches
     variability: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_VARIABILITY))
 
 
@@ -140,7 +140,7 @@ def generate(p: SimPatient) -> dict[str, Any]:
         span = (wake - bed).total_seconds() / 3600
         for f in range(p.feeds_per_night):
             mid = bed + dt.timedelta(hours=span * (f + 1) / (p.feeds_per_night + 1) + rng.gauss(0, 0.4))
-            feeds.append((mid, mid + dt.timedelta(minutes=rng.uniform(18, 35))))
+            feeds.append((mid, mid + dt.timedelta(minutes=rng.uniform(35, 60))))
         windows.append({"date": date.isoformat(), "bed": bed, "wake": wake, "feeds": feeds, "day_index": i})
 
     def sleep_state(t: dt.datetime) -> tuple[bool, dict[str, Any] | None]:
@@ -197,6 +197,16 @@ def generate(p: SimPatient) -> dict[str, Any]:
         pulse_drift = rng.gauss(0, 0.9) + cond("pulse_drift")
         awake_min = sum((y - x).total_seconds() for x, y in w["feeds"]) / 60
         asleep_h = len(pts) * STEP_MIN / 60
+        # stretches of unbroken sleep, from the trace
+        stretches, run_len = [], 0
+        for x in [x for x in trace if a <= x["t"] <= b]:
+            if x["asleep"]:
+                run_len += 1
+            elif run_len:
+                stretches.append(run_len * STEP_MIN / 60)
+                run_len = 0
+        if run_len:
+            stretches.append(run_len * STEP_MIN / 60)
         day_a = ms(at((dt.date.fromisoformat(w["date"]) - dt.timedelta(days=1)).isoformat()))
         steps_prev = sum(x["steps"] for x in trace if day_a <= x["t"] < day_a + 86400000)
         hrs = [x["hr"] for x in pts]
@@ -205,6 +215,7 @@ def generate(p: SimPatient) -> dict[str, Any]:
             "start_local": w["bed"].strftime("%Y-%m-%dT%H:%M"), "end_local": w["wake"].strftime("%Y-%m-%dT%H:%M"),
             "hours": round((b - a) / 3.6e6, 2), "asleep_hours": round(asleep_h, 2),
             "fragmentation": round(awake_min / ((b - a) / 60000), 3), "awake_min": round(awake_min),
+            "sleep_stretches": len(stretches), "longest_stretch_hours": round(max(stretches), 2) if stretches else None,
             "hr": round(sum(hrs) / len(hrs), 1), "resting_hr": round(sorted(hrs)[len(hrs) // 10], 1),
             "hrv": round(hrv, 1), "resp": round(sum(x["resp"] for x in pts) / len(pts), 2),
             "temp": round(sum(x["temp"] for x in pts) / len(pts), 2), "spo2": round(spo2, 1),

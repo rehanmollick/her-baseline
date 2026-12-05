@@ -4,7 +4,7 @@
 | typical       | normal                                     | Level 0                                |
 | Nov 26 01:16  | a few drinks the evening before            | Level 1 at most, labeled mild          |
 | Nov 29 01:09  | long drive, hard late workout, poor food   | clear multi-signal flag (Level 1, strong) |
-| Nov 30 02:42  | short late sleep                           | low confidence, does not raise a level |
+| Nov 30 02:42  | short late sleep                           | low confidence, stepped down one grade, never a check-in |
 """
 import pytest
 
@@ -60,12 +60,14 @@ def test_nov29_explanation_reads_in_plain_english(r01_nights):
 
 
 @pytest.mark.parametrize("mode", ["auto", "loo"])
-def test_nov30_short_sleep_is_low_confidence_and_quiet(r01_nights, mode):
+def test_nov30_short_sleep_is_low_confidence_and_down_weighted(r01_nights, mode):
     n, r = by_start(r01_nights, run(r01_nights, mode), "2026-11-30T02:42")
     assert n["asleep_hours"] < 4.5
     assert r["confidence"]["label"] == "low"
-    assert r["level"] == 0
     assert any("short sleep" in x for x in r["confidence"]["reasons"])
+    assert r["level"] <= 1                      # never a check-in from a short night
+    assert r["grade"] in ("single", "mild")     # stepped down from whatever it would have scored
+    assert r["score"] < 50
 
 
 @pytest.mark.parametrize("mode", ["auto", "loo"])

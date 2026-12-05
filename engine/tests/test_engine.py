@@ -79,7 +79,8 @@ def test_short_sleep_downweights():
     nights[-1].update(asleep_hours=3.5, hr=nights[-1]["hr"] + 6, temp=nights[-1]["temp"] + 0.8)
     r = run(nights)[-1]
     assert r["confidence"]["label"] == "low"
-    assert r["level"] == 0
+    assert r["downgraded_from"] == "strong" and r["grade"] == "mild"   # stepped down one grade, not silenced
+    assert r["level"] == 1
 
 
 def test_flagged_nights_do_not_drag_the_baseline():
@@ -125,8 +126,11 @@ def test_level_3_only_from_responses():
     assert apply_responses(2, "infection", answers={"breast_red": True})["level"] == 3
     assert apply_responses(2, "infection", answers={})["level"] == 1
     assert apply_responses(1, None, answers={"breast_red": True})["level"] == 1
-    out = apply_responses(2, "hypertensive", answers={"headache": True})
-    assert out["level"] == 2 and out["status"] == "waiting"      # still needs the cuff
+    out = apply_responses(2, "hypertensive", answers={"swelling": True})
+    assert out["level"] == 2 and out["status"] == "waiting"      # swelling alone: still needs the cuff
+    out = apply_responses(2, "hypertensive", answers={"headache": True},
+                          cuff=[{"systolic": 118, "diastolic": 76}, {"systolic": 120, "diastolic": 78}])
+    assert (out["level"], out["urgency"]) == (3, "same_day")     # symptoms route even when the cuff is in range
     out = apply_responses(2, "hypertensive", answers={}, cuff=[{"systolic": 152, "diastolic": 96}, {"systolic": 164, "diastolic": 108}])
     assert (out["level"], out["urgency"]) == (3, "now")
     out = apply_responses(2, "hemorrhage", answers={}, cuff=[{"systolic": 104, "diastolic": 60}, {"systolic": 102, "diastolic": 60}], heart_rate=112)
@@ -186,3 +190,28 @@ def test_intraday_fast_pattern_flags_once():
     for s in samples:
         s["amp"] = 1.0
     assert detect_fast_pattern(samples) == []
+
+
+def test_red_flag_answers_route_now():
+    r = R.evaluate_checkin("infection", {"breast_pain": True, "very_unwell": True})
+    assert (r["level"], r["urgency"]) == (3, "now")
+    r = R.evaluate_checkin("heart_failure", {"chest_pain_rest": True})
+    assert (r["urgency"], r["emergency_first"]) == ("now", True)
+    r = R.evaluate_checkin("hemorrhage", {"bleeding_heavy": True})
+    assert (r["urgency"], r["emergency_first"]) == ("now", True)
+
+
+def test_low_blood_pressure_is_confirmed_before_it_routes():
+    assert R.evaluate_bp([{"systolic": 84, "diastolic": 50}])["level"] == 2
+    assert R.evaluate_bp([{"systolic": 84, "diastolic": 50}, {"systolic": 112, "diastolic": 70}])["level"] == 2
+    out = R.evaluate_bp([{"systolic": 84, "diastolic": 50}, {"systolic": 86, "diastolic": 52}])
+    assert (out["level"], out["urgency"]) == (3, "now")
+
+
+def test_printed_usual_range_never_contradicts_the_flag():
+    for seed in range(30):
+        for r in run(healthy(seed=seed)):
+            for s in r["signals"]:
+                outside = s["value"] < s["usual_low"] + 0.011 or s["value"] > s["usual_high"] - 0.011
+                if s["direction"] != "usual":
+                    assert outside, s

@@ -19,8 +19,11 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
     app (same shape as scripted responses); when present for an episode they replace the script."""
     entries = [e for e in patient["timeline"] if e["t"] <= t]
     responses_all = sorted((patient.get("scripted") or []) , key=lambda r: r["t"])
-    care = sorted([c for c in (patient.get("care") or []) if c["t"] <= t], key=lambda c: c["t"])
     live = sorted(live or [], key=lambda r: r["t"])
+    # care-team events: scripted ones, plus an acknowledgement clicked live in the clinician view
+    live_care = [c for c in live if str(c.get("type", "")).startswith("care_") and c["t"] <= t]
+    live = [r for r in live if not str(r.get("type", "")).startswith("care_")]
+    care = sorted([c for c in (patient.get("care") or []) if c["t"] <= t] + live_care, key=lambda c: c["t"])
 
     cur = entries[-1] if entries else None
     episode: dict[str, Any] | None = None
@@ -101,4 +104,5 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
         "episode": {"kind": episode["kind"], "start_t": episode["start_t"]} if episode else None,
         "prompt": prompt, "answers": (outcome or {}).get("answers"), "cuff": (outcome or {}).get("cuff") or [],
         "acknowledged_t": ack["t"] if ack else None,
+        "emergency_first": bool((outcome or {}).get("emergency_first")) if status == "routed" else False,
     }

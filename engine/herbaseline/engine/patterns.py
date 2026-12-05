@@ -11,7 +11,7 @@ from .signals import SIGNALS, Z_MILD, Z_STRONG
 
 PATTERN_TEXT = {
     "infection": "This pattern (warmer, faster heart rate, faster breathing, building over days) can be associated with an infection. Her care team should check.",
-    "hypertensive": "The pulse-shape screen suggests a blood pressure check. Postpartum high blood pressure can appear days to weeks after birth, often without a raised heart rate.",
+    "hypertensive": "Her pulse shape has drifted from her own baseline in the direction that goes with higher blood pressure, which suggests a cuff check. Postpartum high blood pressure can appear days to weeks after birth, often without a raised heart rate.",
     "hemorrhage": "Heart rate rising quickly with a weakening pulse and no rise in temperature. This flags a pattern that can be associated with blood loss.",
     "heart_failure": "Resting heart rate and night breathing rate creeping up over a week or more while activity falls. This trend can be associated with heart strain.",
     "general": "Several signals have moved away from her baseline without matching a specific pattern.",
@@ -72,7 +72,7 @@ def match_pattern(recent: list[dict[str, Any]], nights: list[dict[str, Any]] | N
     # hypertensive: pulse-shape screen positive on 2 or more of the recent nights; HR need not be raised
     pos = [n for n in nights[-4:] if n.get("pulse_screen_positive")]
     if len(pos) >= 2:
-        evidence = [f"pulse-shape screen positive on {len(pos)} of the last {len(nights[-4:])} nights"]
+        evidence = [f"pulse-shape drift past the threshold on {len(pos)} of the last {len(nights[-4:])} nights"]
         if _z(cur, "hr") < Z_MILD:
             evidence.append("heart rate not raised")
         return {"pattern": "hypertensive", "evidence": evidence, "text": PATTERN_TEXT["hypertensive"]}

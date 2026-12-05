@@ -42,10 +42,13 @@ def robust_stats(values: Iterable[float], sig: Signal) -> dict[str, float] | Non
     med = median(x)
     mad = median(abs(v - med) for v in x)
     sigma = max(mad * MAD_TO_SIGMA, sig.floor)
-    srt = sorted(vals)
-    q = lambda p: srt[min(len(srt) - 1, max(0, int(round(p * (len(srt) - 1)))))]
+    # "Usual" is the same band the scoring uses: one robust sigma either side of the median.
+    # A value printed outside "usually A to B" is therefore exactly a value that counts as moved.
+    lo, hi = med - sigma, med + sigma
+    if sig.log:
+        lo, hi = math.exp(lo), math.exp(hi)
     return {"median": math.exp(med) if sig.log else med, "center": med, "sigma": sigma,
-            "low": q(0.25), "high": q(0.75), "n": len(vals)}
+            "low": lo, "high": hi, "n": len(vals)}
 
 
 def baseline_for(nights: list[dict[str, Any]], i: int, mode: str = "loo",
@@ -106,6 +109,19 @@ def _usual(stats: dict[str, float], sig: Signal) -> str:
     return f"about {lo}" if lo == hi else f"{lo} to {hi}"
 
 
+def _sentence(v: float, st: dict[str, float], sig: Signal) -> str:
+    """'<signal> <value> <unit>, usually <low> to <high>', with enough decimals that a value outside
+    the range never prints as equal to its edge."""
+    for extra in (0, 1, 2):
+        d = sig.decimals + extra
+        val, lo, hi = f"{v:.{d}f}", f"{st['low']:.{d}f}", f"{st['high']:.{d}f}"
+        outside = v < st["low"] or v > st["high"]
+        if not outside or (float(val) < float(lo) or float(val) > float(hi)):
+            break
+    usual = f"about {lo}" if lo == hi else f"{lo} to {hi}"
+    return f"{sig.label} {val} {sig.unit}, usually {usual}"
+
+
 def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) -> dict[str, Any]:
     """Score one night against a baseline. Returns grade, 0 to 100 score and the explanation object."""
     signals: list[dict[str, Any]] = []
@@ -115,11 +131,6 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         if v is None or st is None:
             continue
         z = z_score(v, st, sig)
-        # a signal only counts as moved if it is also outside the usual range shown to the reader,
-        # so the sentence "X, usually A to B" can never contradict the flag
-        inside = st["low"] <= v <= st["high"]
-        if inside and abs(z) >= Z_MILD:
-            z = math.copysign(Z_MILD - 0.01, z)
         direction = "worse" if z >= Z_MILD else "better" if z <= -Z_MILD else "usual"
         moved_up = (v > st["median"])
         signals.append({
@@ -127,7 +138,7 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
             "usual_low": round(st["low"], 2), "usual_high": round(st["high"], 2),
             "baseline_median": round(st["median"], 2), "z": round(z, 2), "direction": direction,
             "delta": round(v - st["median"], 2),
-            "text": f"{sig.label} {_fmt(v, sig)} {sig.unit}, usually {_usual(st, sig)}",
+            "text": _sentence(v, st, sig),
             "word": sig.up_word if moved_up else sig.down_word,
         })
     if not signals:
@@ -155,13 +166,13 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         grade = GRADE_NONE
         rule = "within personal baseline"
 
-    # Low-confidence nights (short sleep, sparse data) are held back: they never raise a level
-    # on their own unless three signals are clearly off.
+    # Low-confidence nights (short sleep, sparse data) are stepped down one grade, not silenced:
+    # a new mother's worst night is often her shortest, so a strong short night is still a watch.
     downgraded = None
     if conf["label"] == "low" and grade in (GRADE_MILD, GRADE_STRONG):
         downgraded = grade
-        grade = GRADE_MILD if n_strong >= 3 else GRADE_SINGLE
-        rule += f"; held back because of low confidence ({', '.join(conf['reasons'])})"
+        grade = GRADE_MILD if grade == GRADE_STRONG else GRADE_SINGLE
+        rule += f"; stepped down one grade for low confidence ({', '.join(conf['reasons'])})"
 
     raw = sum(min(s["z"], Z_CAP) for s in adverse)
     score = 100 * min(1.0, raw / 8.0)
@@ -175,12 +186,16 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
 
     moved = [s["key"] for s in adverse]
     parts = [s["text"] for s in adverse]
-    if grade == GRADE_STRONG:
+    if downgraded == GRADE_STRONG:
+        headline = "Several signals moved, on a low-confidence night"
+    elif downgraded == GRADE_MILD:
+        headline = "Mild change on a low-confidence night. No action."
+    elif grade == GRADE_STRONG:
         headline = "Several signals moved away from her baseline together"
     elif grade == GRADE_MILD:
         headline = "Mild change from baseline"
     elif grade == GRADE_SINGLE:
-        headline = ("One signal moved on its own. No action." if n_mild == 1 and not downgraded
+        headline = ("One signal moved on its own. No action." if n_mild == 1
                     else "Small changes, not enough to act on. No action.")
     else:
         headline = "Within her usual range"

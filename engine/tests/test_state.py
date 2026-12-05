@@ -51,8 +51,10 @@ def test_s02_pulse_screen_then_cuff_then_call_now():
     assert (s["level"], s["prompt"]) == (1, None)                              # one positive night: watch only
     s = state_at(p, T("2026-12-01T07:30"))
     assert s["level"] == 2 and s["prompt"]["kind"] == "hypertensive"
-    s = state_at(p, T("2026-12-01T08:04"))                                      # 152/96 in, second reading needed
-    assert (s["level"], s["status"]) == (2, "checkin") and len(s["cuff"]) == 1
+    s = state_at(p, T("2026-12-01T07:55"))                                      # she reported a headache: already same-day
+    assert (s["level"], s["urgency"]) == (3, "same_day")
+    s = state_at(p, T("2026-12-01T08:04"))                                      # 152/96 in
+    assert (s["level"], s["urgency"]) == (3, "same_day") and len(s["cuff"]) == 1
     s = state_at(p, T("2026-12-01T08:10"))                                      # 164/108
     assert (s["level"], s["urgency"]) == (3, "now")
     assert "160" in s["criterion"]
@@ -67,6 +69,24 @@ def test_s02_in_range_cuff_readings_reassure():
     assert (s["level"], s["status"]) == (1, "reassured")
 
 
+def test_s02_symptoms_route_even_with_an_in_range_cuff():
+    p = patient("S-02")
+    live = [{"t": T("2026-12-01T07:25"), "type": "checkin", "kind": "hypertensive", "answers": {"headache": True, "vision": True}},
+            {"t": T("2026-12-01T07:27"), "type": "cuff", "systolic": 118, "diastolic": 76},
+            {"t": T("2026-12-01T07:33"), "type": "cuff", "systolic": 120, "diastolic": 78}]
+    s = state_at(p, T("2026-12-01T07:40"), live)
+    assert (s["level"], s["urgency"]) == (3, "same_day")
+
+
+def test_live_acknowledgement_from_the_clinician_view():
+    p = patient("S-01")
+    live = [{"t": T("2026-11-30T07:25"), "type": "checkin", "kind": "infection", "answers": {"breast_red": True}},
+            {"t": T("2026-11-30T07:31"), "type": "care_ack", "text": "Acknowledged in the clinician view"}]
+    s = state_at(p, T("2026-11-30T07:35"), live)
+    assert s["status"] == "routed" and s["acknowledged_t"] == T("2026-11-30T07:31")
+    assert state_at(p, T("2026-11-30T07:28"), live)["acknowledged_t"] is None
+
+
 def test_s03_fast_pattern_flag_and_shock_index():
     p = patient("S-03")
     flag = next(e for e in p["timeline"] if e["kind"] == "intraday")
@@ -74,7 +94,7 @@ def test_s03_fast_pattern_flag_and_shock_index():
     assert state_at(p, flag["t"] - 3600_000)["level"] == 0
     assert state_at(p, flag["t"] + 60_000)["prompt"]["kind"] == "hemorrhage"
     s = state_at(p, flag["t"] + 20 * 60_000)
-    assert (s["level"], s["urgency"]) == (3, "now")
+    assert (s["level"], s["urgency"]) == (3, "now") and s["emergency_first"]
     cuff = s["cuff"][-1]
     assert cuff["heart_rate"] / cuff["systolic"] >= 1.0
 
@@ -87,7 +107,7 @@ def test_s04_general_checkin_reassures_then_targeted_checkin_routes():
     s = state_at(p, first + 2 * 3600_000)
     assert (s["level"], s["status"]) == (1, "reassured")
     second = moment(p, "targeted check-in")
-    assert second - first >= 2 * 86400_000
+    assert second - first >= 36 * 3600_000
     assert state_at(p, second)["prompt"]["kind"] == "heart_failure"
     s = state_at(p, second + 2 * 3600_000)
     assert (s["level"], s["urgency"]) == (3, "same_day")

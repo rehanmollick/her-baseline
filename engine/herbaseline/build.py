@@ -25,11 +25,12 @@ from .state import state_at
 
 ARTIFACT_VERSION = 1
 SYNC_DELAY_MS = 20 * 60 * 1000
-DEMO = {"start": "2026-11-26T00:00", "end": "2026-12-05T12:00", "default": "2026-12-01T18:00"}
+DEMO = {"start": "2026-11-23T00:00", "end": "2026-12-05T12:00", "default": "2026-11-28T09:00"}
 BACKGROUND_MAX = 7
 HALF_HOUR = 30 * 60 * 1000
 
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
+              "sleep_stretches", "longest_stretch_hours",
               "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
               "steps", "late_workout", "late_workout_note", "sensorbio_scores", "sources"]
 
@@ -142,6 +143,27 @@ def add_export_temp(trace: list[dict[str, Any]], step_ms: int) -> list[dict[str,
     return [by_t[k] for k in sorted(by_t)]
 
 
+WEARER_CONTEXT = {   # what the wearer told us about these days (from the build spec)
+    "2026-11-26": "Mild watch: a few drinks the evening before",
+    "2026-11-29": "Clear flag: long drive, hard late workout",
+    "2026-11-30": "Short sleep: stepped down, low confidence",
+}
+
+
+def wearer_moments(nights: list[dict[str, Any]], results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    by = {n["date"]: (n, r) for n, r in zip(nights, results)}
+    if "2026-11-25" in by:
+        out.append({"label": "A typical night", "t": by["2026-11-25"][0]["end_ms"] + SYNC_DELAY_MS + 3600_000})
+    for d, label in WEARER_CONTEXT.items():
+        if d in by:
+            out.append({"label": label, "t": by[d][0]["end_ms"] + SYNC_DELAY_MS + 3600_000})
+    first2 = next(((n, r) for n, r in zip(nights, results) if r["level"] >= 2), None)
+    if first2:
+        out.append({"label": "Hackathon week: a real check-in", "t": first2[0]["end_ms"] + SYNC_DELAY_MS + 3600_000})
+    return sorted(out, key=lambda m: m["t"])
+
+
 def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, Any]], thr: float) -> dict[str, Any] | None:
     nights = features.nights_for(pseud)
     if len(nights) < 5:
@@ -193,7 +215,7 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
         "signals_available": sorted({k for n in nights for k in ("hr", "hrv", "resp", "temp", "spo2") if n.get(k) is not None}),
         "nights": night_records(nights, results), "timeline": timeline_from(nights, results),
         "trace": trace, "trace_step_min": 15 if is_wearer else 60,
-        "scripted": [], "care": [], "key_moments": [], "last_data_t": last_t,
+        "scripted": [], "care": [], "key_moments": wearer_moments(nights, results) if is_wearer else [], "last_data_t": last_t,
     }
 
 

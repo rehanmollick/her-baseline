@@ -59,12 +59,12 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
         # patterns that escalate on their own evidence
         if level == 0 and nights[i].get("pulse_screen_positive") and pat["pattern"] != "hypertensive":
             level = 1
-            reason = "Pulse-shape screen positive on one night. Watching quietly; a second night would prompt a cuff reading."
-            pat = {"pattern": "pulse_watch", "evidence": ["pulse-shape screen positive on 1 night"],
-                   "text": "The pulse-shape screen was positive on one night. One night alone is not acted on."}
+            reason = "Her pulse shape drifted on one night. Watching quietly; a second night would prompt a cuff reading."
+            pat = {"pattern": "pulse_watch", "evidence": ["pulse-shape drift past the threshold on 1 night"],
+                   "text": "Her pulse shape drifted from her own baseline on one night. One night alone is not acted on."}
         if pat["pattern"] == "hypertensive":
             level = max(level, 2)
-            reason = "Pulse-shape screen positive on 2 or more nights. A cuff reading is the next step."
+            reason = "Her pulse shape has drifted on 2 or more nights. A cuff reading is the next step."
         if pat["pattern"] == "hemorrhage":
             level = max(level, 2)
             reason = "Heart rate rising fast with a weakening pulse. A quick bleeding check and cuff reading are the next step."
@@ -72,7 +72,13 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
             level = max(level, 2)
             reason = "Slow upward trend over more than a week. Time to ask about breathing and swelling."
         if level == 0 and prev_level >= 1:
-            reason = "Back within her usual range. The watch cleared on its own."
+            reason = ("Back within her usual range." if r["grade"] == "none"
+                      else "No longer enough to watch: " + r["rule"].split(";")[0] + ".")
+        elif level == 0 and r["grade"] == "single":
+            reason = r["rule"][0].upper() + r["rule"][1:] + "."
+        if r.get("downgraded_from") and level <= 1:
+            reason = ("Low-confidence night (" + ", ".join(r["confidence"]["reasons"]) + "), so it is stepped down one grade. "
+                      + ("Watching quietly; she is not alerted." if level == 1 else "No action."))
         # when a pattern (not the nightly deviation) raised the level, lead with the pattern
         if level >= 1 and not dev:
             r["headline"] = {"hypertensive": "Pulse shape changed on 2 or more nights",
