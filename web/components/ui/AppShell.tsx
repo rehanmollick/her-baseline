@@ -17,6 +17,7 @@ export const NAV_PRIMARY = [
 export const NAV_SECONDARY = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/sensor-bio", label: "Sensor Bio" },
+  { href: "/tonight", label: "Replay a night" },
   { href: "/quiet", label: "Quiet by design" },
   { href: "/model-card", label: "Model card" },
   { href: "/sources", label: "Sources" },

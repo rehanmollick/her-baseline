@@ -126,7 +126,7 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   await beat(page, PACE * 2);
 
   for (const route of ["/ward", "/patient/S-01", "/patient/S-03", "/patient/S-04", "/patient/R-01", "/mother?patient=S-01",
-    "/quiet", "/how-it-works", "/sensor-bio", "/model-card", "/sources", "/limitations", "/roadmap"]) {
+    "/quiet", "/how-it-works", "/sensor-bio", "/tonight", "/model-card", "/sources", "/limitations", "/roadmap"]) {
     await page.goto(route);
     await expect(page.locator("body")).toContainText(FOOTER);
   }
