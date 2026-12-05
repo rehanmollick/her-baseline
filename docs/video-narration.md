@@ -23,8 +23,8 @@ Opening card (0:00): "Many serious complications after birth begin at home, afte
 | 1:03 | Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found. |
 | 1:08 | Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off. |
 | 1:13 | One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's. |
-| 1:19 | Why her own baseline? On the same nights, standard alarm limits stay silent for all four mothers, and an oxygen limit would alarm 23 times on healthy volunteers. |
-| 1:25 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
+| 1:19 | Why her own baseline? On the same nights the awake heart rate and breathing limits stay silent for all four simulated mothers, and an oxygen limit would alarm 23 times on healthy volunteers. |
+| 1:24 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
 
 Result card: "Routed 10 to 16 days before her next routine visit. That is four simulated mothers. On 106 real nights from real bands, the phone asked 3 times."
 
