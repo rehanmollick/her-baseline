@@ -170,7 +170,7 @@ export function Ward() {
           >
             Start the guided demo
           </button>
-          <span className="pz-hide text-center text-[0.8rem] text-muted">12 steps, about 4 minutes</span>
+          <span className="pz-hide text-center text-[0.8rem] text-muted">12 steps, about 5 minutes</span>
           <button type="button" className="btn mt-1 whitespace-nowrap !py-2" onClick={() => play()} data-testid="hero-play">
             ▶ Or play the week
           </button>
@@ -323,7 +323,7 @@ export function Ward() {
           <WardGroup
             id="background"
             title="Background: real bands, not postpartum patients"
-            sub="Sensor Bio bands worn by hackathon volunteers, under pseudonyms. They show how the same engine behaves on real nights."
+            sub="Sensor Bio bands worn by hackathon volunteers, under pseudonyms. They show how the same engine behaves on real nights. &ldquo;She&rdquo; and &ldquo;her&rdquo; in these rows are the product&apos;s voice, not a description of the wearer."
             rows={groups.background}
             t={clock.t}
             foldWatches

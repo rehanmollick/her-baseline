@@ -178,7 +178,11 @@ export function Together() {
         {p.key_moments.map((k, n) => {
           // the stage the clock is in now: at or after this moment and before the next one
           const next = p.key_moments[n + 1];
-          const current = clock.t >= k.t && (!next || clock.t < next.t);
+          const byClock = clock.t >= k.t && (!next || clock.t < next.t);
+          // answers entered live can route her before the scripted moment: mark the stage she is actually in
+          const routedIdx = p.key_moments.findIndex((m) => /routed|call now|severe/i.test(m.label));
+          const liveRouted = state.status === "routed" && routedIdx >= 0 && clock.t < p.key_moments[routedIdx].t;
+          const current = liveRouted ? n === routedIdx : byClock;
           return (
             <button
               key={`${k.t}:${k.label}`}

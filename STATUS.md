@@ -6,7 +6,7 @@ Newest first.
 
 **Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now (7:20 AM): 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
-**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82, 81, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
+**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82, 81, 82, 80. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
 **Look at these first** (in `qa/screens/morning/`):
 - [01-ward-home.png](qa/screens/morning/01-ward-home.png): home, with the pitch, the rule and "Start the guided demo"
@@ -44,6 +44,13 @@ Newest first.
 5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
+
+## Sat Dec 5, 10:00 AM CT
+**Cycle 18: seventh first-time judge, 80/100** (27, 21, 17, 15). File: `qa/naive-judge-20261205-0945.md`. Seven judges told nothing: 81, 81, 82, 82, 81, 82, 80. Both paths ran to the end with nothing broken.
+- **Decision: stop reshuffling the guided demo.** The first-time judges now contradict each other on order (three asked for the real-band block last; this one wants raw PPG at step 2) and on length (15, 12, 10, 8, 7). The scores have not moved with any reorder. The tour stays at 12 steps in the current order; further changes are bug fixes only.
+- Fixed from it: four captions that promised something the screen did not show; the dial step holds at the sensitive setting for three seconds with its result cards in view; "All three views" marks the stage she is actually in when her answers were entered early; the real-band section says that "she" and "her" are the product's voice; the home page says "about 5 minutes".
+- What every first-time judge marks down and code cannot fix: clinical outcomes are simulated, pulse-shape drift fires on one real night of one wearer, nothing streams live, and the video is silent with no person in it. Items 1 and 2 under "What I want from you" are the only way to move those.
+- Regression at 9:40 AM: all suites, fresh-clone build and route check, no secrets or names, CI green. The pre-commit hook now also refuses home-directory paths.
 
 ## Sat Dec 5, 8:55 AM CT
 **Cycle 17: designer-seat visual review, polish 16/20** (18.5 with its top eight fixes). File: `qa/critique-20261205-0900-design.md`. Done:

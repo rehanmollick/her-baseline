@@ -90,7 +90,7 @@ const STEPS: Step[] = [
     path: "/together?patient=S-01",
     moment: { id: "S-01", label: /Watch: first night/ },
     title: "One night off her baseline",
-    text: "Heart rate and breathing moved together against her own usual range. Her care team sees a Watch, with the numbers. Her phone stays exactly as calm as any other day.",
+    text: "Heart rate and breathing moved together against her own usual range. Her care team sees a Watch. Her phone stays exactly as calm as any other day.",
   },
   {
     path: "/mother?patient=S-01",
@@ -134,8 +134,8 @@ const STEPS: Step[] = [
     path: "/quiet",
     title: "How often does it ask her?",
     text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
-    focus: "quiet-headline",
-    auto: [{ click: "sens-chip-1", hold: 1800 }, { click: "sens-chip-1_5" }],
+    focus: "sensitivity-dial",
+    auto: [{ click: "sens-chip-1", hold: 3200 }, { click: "sens-chip-1_5" }],
     autoLabel: "Turn the dial to 1 and back",
     after: "At the most sensitive setting the same real nights raise about twice as many check-ins. The app ships at 1.5.",
   },
@@ -167,7 +167,7 @@ const STEPS: Step[] = [
     path: "/patient/S-02",
     moment: { id: "S-02", label: /Severe range/ },
     title: "Severe range: call now",
-    text: "A published threshold crossed on a cuff reading. The clinician sees both readings and the criterion; her phone already shows call-now guidance.",
+    text: "A published threshold crossed on a cuff reading. The clinician sees the criterion and what her phone told her; both readings are in the panel below.",
     auto: [{ click: "ack-button" }],
     autoLabel: "Press Acknowledge",
     focus: "action-panel",
@@ -185,7 +185,6 @@ const STEPS: Step[] = [
       const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
       return `Raw 50 Hz PPG in three colours from our own wearer, with the beats our own code found: ${agree} that night, and the pulse shape crossed our threshold on this night only. One night, one person: an anecdote.`;
     },
-    tryIt: "Then jump to Hackathon week: the same engine sent our own wearer a real check-in.",
     focus: "ppg-panel",
     auto: [{ click: "ppg-channel-green", hold: 1400 }, { click: "ppg-channel-green" }],
     autoLabel: "Toggle green off and on",
@@ -202,7 +201,7 @@ const STEPS: Step[] = [
     title: "That is the loop",
     ackPatient: "S-02",
     text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the three in care are the two you saw and Patient S-04, routed on a slow heart-strain trend.",
-    tryIt: "Patient S-03 shows delayed bleeding, later that day.",
+    tryIt: "Not shown in this tour: Patient S-03, delayed bleeding, later that afternoon.",
   },
 ];
 
