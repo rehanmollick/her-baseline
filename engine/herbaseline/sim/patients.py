@@ -35,7 +35,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
                                   {"hr": 12, "temp": 1.15, "resp": 2.4, "hrv_frac": -0.38, "spo2": -0.6, "steps_frac": -0.3},
                                   inf_sev, treated_at=at("2026-11-30", "13:00"), recovery_half_life_h=26, shape_source=inf_src)]),
         "meta": {
-            "story": "Breast infection pattern building over 3 days",
+            "story": "Breast symptoms and a rising temperature over 3 days",
             "condition": "infection",
             "delivered": "2026-11-22",
             "vignette": {"age": 29, "delivery": "Vaginal birth at 39 weeks, first baby", "feeding": "Breastfeeding",

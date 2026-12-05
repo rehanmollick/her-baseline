@@ -151,7 +151,7 @@ export function ResponsesPanel({
                       <li key={q.id} className="flex items-start justify-between gap-3 py-1.5">
                         <span className={`text-[0.92rem] leading-snug ${a ? "font-bold" : "text-ink-2"}`}>{q.text}</span>
                         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[0.82rem] font-bold ${a ? "bg-ink text-white" : a === false ? "border border-hairline-strong text-muted" : "border border-dashed border-hairline-strong text-muted"}`}>
-                          {a ? "Yes" : a === false ? "No" : "No answer"}
+                          {a ? "Yes" : a === false ? "No" : "Not asked"}
                         </span>
                       </li>
                     );
@@ -224,7 +224,7 @@ export function ResponsesPanel({
                   <BpScale cuffs={cuffs} />
                   {verdict ? (
                     <p className="mt-2 text-[0.92rem] text-ink-2" data-testid="cuff-verdict">
-                      <strong>Reading of the rule:</strong> {verdict.text}.{verdict.criterion ? <span className="text-muted"> {criterionLabel(verdict.criterion)}: {verdict.criterion}.</span> : null}
+                      <strong>By the cuff readings alone:</strong> {verdict.text}.{verdict.criterion ? <span className="text-muted"> {criterionLabel(verdict.criterion)}: {verdict.criterion}.</span> : null}
                     </p>
                   ) : null}
                   {showShock ? (
@@ -235,7 +235,7 @@ export function ResponsesPanel({
                 </>
               ) : (
                 <div className="mt-1 rounded-lg border border-dashed border-hairline-strong p-3 text-[0.92rem] text-muted">
-                  No cuff reading yet. Her phone is asking for two readings, a few minutes apart.
+                  {state.status === "routed" ? "No cuff reading. Her answers already routed her, so her phone says to call first and add a reading after if she can." : "No cuff reading yet. Her phone is asking for two readings, a few minutes apart."}
                   <BpScale cuffs={[]} />
                 </div>
               )}

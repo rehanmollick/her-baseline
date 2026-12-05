@@ -351,7 +351,7 @@ export function CuffFlow({
       <div className="mt-4 space-y-4">
         <NumberField label="Top number" hint="(SYS)" value={sys} onChange={edit(setSys)} start={120} range={SYS_RANGE} testId="cuff-sys" />
         <NumberField label="Bottom number" hint="(DIA)" value={dia} onChange={edit(setDia)} start={80} range={DIA_RANGE} testId="cuff-dia" />
-        <NumberField label="Pulse" hint={kind === "hemorrhage" ? "(needed for this check)" : "(optional)"} value={pulse} onChange={edit(setPulse)} start={75} range={PULSE_RANGE} testId="cuff-pulse" small />
+        <NumberField label="Pulse" hint={kind === "hemorrhage" ? "(needed for this check)" : Number(sys) > 0 && Number(sys) < 90 ? "(needed with a low top number)" : "(optional)"} value={pulse} onChange={edit(setPulse)} start={75} range={PULSE_RANGE} testId="cuff-pulse" small />
       </div>
 
       <div className="mt-auto pt-6">

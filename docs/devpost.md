@@ -12,7 +12,7 @@ Most serious postpartum complications show up at home, days or weeks after disch
 
 ## What it does
 
-Her Baseline is two views on one engine.
+Her Baseline is three views on one engine: her phone, her care team's ward, and a hand-off page for whoever is awake with her.
 
 **The mother's app** stays calm. One rough night changes nothing on her phone. If a change continues, it asks a few plain questions, one per screen, or walks her through two cuff readings. Then it gives one next step with how soon: nothing more needed, call today, or call now.
 
@@ -42,7 +42,7 @@ It flags and routes. It never diagnoses.
 - **Real noise, injected change.** The infection pattern injected onto every run of three clean real nights: at full size the engine reaches a check-in by the third night in 11 of 11 runs; at half size 5 of 11. Small n, stated in the app.
 - **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 25 on check-in nights.
 
-- **Three seats, one moment.** Her phone, the page she sends to someone she trusts, and her row on the ward, side by side on one clock: the whole loop in one screen.
+- **All three views, one moment.** Her phone, the page she sends to someone she trusts, and her row on the ward, side by side on one clock: the whole loop in one screen.
 - **The failure path, shown.** If she calls and nobody picks up, one tap tells the ward so, and the nurse's row says when.
 - **A hand-off page for whoever is awake.** She can send the call to someone she trusts: the number, the words and her readings on one screen, and one tap that tells her phone and her care team the call was made.
 - **A real night, replayed.** One page plays a real night burst by burst: three wavelengths and pulse size per burst, our heart rate against Sensor Bio's, then the engine's verdict in the morning.

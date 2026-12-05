@@ -62,6 +62,13 @@ export default function Page() {
             heavy bleeding: call the care team. Used for the red-flag questions, the symptom routing and the
             thermometer threshold.
           </li>
+          <li>
+            <strong>Maternal sepsis warning signs.</strong> Obstetric sepsis screens (for example the CMQCC maternal
+            sepsis toolkit) look for a temperature of 38.0 °C or more or under 36.0 °C, a fast heart rate and fast
+            breathing together. Our infection routes, the low-temperature tier and the &ldquo;short of breath or
+            confused&rdquo; question borrow that idea, not its exact cut-offs, so the app labels them &ldquo;Our
+            rule&rdquo; and not &ldquo;Published criterion&rdquo;.
+          </li>
         </ul>
         <p>The thresholds the app routes on are in one shared file, clinical_rules.json, read by both the Python engine and this app.</p>
       </Section>

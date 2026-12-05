@@ -1,6 +1,6 @@
 # Video narration
 
-Timed to `qa/video/demo-latest.mp4` (94 seconds). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
+Timed to `qa/video/demo-latest.mp4` (about a minute and a half). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
 
 Opening card (0:00): "Many serious complications after birth begin at home, after discharge. The next routine visit can be weeks away. The band she already wears sees every night."
 

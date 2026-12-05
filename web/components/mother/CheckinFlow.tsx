@@ -166,9 +166,8 @@ export function CheckinFlow({
     // A yes that already means "call now" ends the questions at once: nothing should stand between her and the result.
     const nowGroups = new Set((spec.routing ?? []).filter((r) => r.urgency === "now").flatMap((r) => r.when_any_group));
     if (value && nowGroups.has(q.group)) {
-      const early: Answers = {};
-      for (const item of spec.questions) early[item.id] = Boolean(next[item.id]);
-      onDone(early, null);
+      // Only what she was actually asked is recorded: the care team must not read an unasked question as "No".
+      onDone({ ...next }, null);
       return;
     }
     if (index + 1 >= total) {

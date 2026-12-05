@@ -145,7 +145,7 @@ export function routeCause(responses: Response[], cuffIndex: number, route?: str
   const last = responses[responses.length - 1];
   if (!last) return "";
   if (last.type === "cuff") return `on the ${ORDINAL[cuffIndex - 1] ?? `${cuffIndex}th`} reading`;
-  if (/temperature/i.test(route ?? "")) return "on her thermometer reading";
+  if (/^(low )?temperature/i.test(route ?? "")) return "on her thermometer reading";
   return "on her symptoms";
 }
 

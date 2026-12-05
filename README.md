@@ -16,7 +16,7 @@ Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: T
 |---|---|
 | ![Call your care team now, after two cuff readings](docs/img/mother.png) | ![Why it flagged, in real units, with the suggested action](docs/img/patient.png) |
 
-A 94-second captioned walkthrough is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
+A captioned walkthrough of about a minute and a half is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
 
 ## What it does
 

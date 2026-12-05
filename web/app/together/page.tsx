@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Together } from "@/components/together/Together";
 
-export const metadata: Metadata = { title: "Three seats, one moment" };
+export const metadata: Metadata = { title: "All three views" };
 
 export default function TogetherPage() {
   return (

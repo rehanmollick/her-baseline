@@ -151,7 +151,7 @@ export function Together() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <div className="eyebrow">One loop, three people</div>
-          <h1 className="page-title mt-1 !text-[clamp(1.6rem,1.2rem+1.2vw,2.1rem)]">Three seats, one moment</h1>
+          <h1 className="page-title mt-1 !text-[clamp(1.6rem,1.2rem+1.2vw,2.1rem)]">All three views, one moment</h1>
           <p className="mt-1 max-w-[70ch] text-[0.95rem] leading-snug text-muted">
             Her phone, the page she sends to someone she trusts, and her row on the ward, on one clock. Tap in any seat and watch the others.
           </p>

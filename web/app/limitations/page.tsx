@@ -84,15 +84,15 @@ export default function Page() {
       </Section>
       <Section title="The clinical rules">
         <ul>
-          <li>Blood pressure, shock index and the red-flag symptom rules come from published criteria (see <Link className="link" href="/sources">Sources</Link>). The rules that combine a baseline change with her answers are our own, and the app labels them &quot;Our rule&quot;. They route; a clinician decides.</li>
+          <li>Blood pressure, shock index, the 38.0 °C temperature and the warning-sign symptoms (persistent headache, vision changes, upper belly pain, chest pain or breathlessness at rest) come from published criteria (see <Link className="link" href="/sources">Sources</Link>). The rules that combine a baseline change with her answers, including the infection, bleeding and low-temperature routes, are our own, and the app labels them &quot;Our rule&quot;. They route; a clinician decides.</li>
           <li><strong>The check-in questions have not been reviewed by an obstetric team</strong>, and have not been tested with patients. They are short by design.</li>
           <li>
             Escalation depends on her answering. An unanswered check-in becomes the care team&apos;s to chase after {H_GENERAL} hours, {H_URGENT} hours
             when it asks for a cuff reading, or {MIN_BLEEDING} minutes for the bleeding check: the clinician view says so, but nothing here calls or messages her, and
-            both windows are our own choice.
+            all three windows are our own choice.
           </li>
           <li>
-            Thermometer tiers{TEMP ? `: ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes the same day` : ""}.
+            Thermometer tiers{TEMP ? `: ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes now` : ""}.
             The reading is typed in by her and is optional; a reading in the wrong unit or a broken thermometer is not caught beyond a range check.
           </li>
           <li>

@@ -129,10 +129,13 @@ export function answersSummary(kind: CheckinKind, answers: Answers, list = true)
   if (!spec) return "";
   const yes = spec.questions.filter((q) => answers[q.id]);
   const total = spec.questions.length;
+  // a red-flag yes ends the check-in at once, so later questions were never asked
+  const asked = spec.questions.filter((q) => answers[q.id] !== undefined).length;
+  const of = asked < total ? `${asked} asked (a red-flag answer ended the questions; ${total - asked} not asked)` : `${total} questions`;
   if (yes.length === 0) return `No to all ${total} questions`;
   if (yes.every((q) => q.group === "context")) return "She answered: an everyday reason, no worrying symptoms";
   const symptoms = yes.filter((q) => q.group !== "context");
-  return `Yes to ${symptoms.length} of ${total} questions${list ? `: ${symptoms.map((q) => q.text).join(" · ")}` : ""}`;
+  return `Yes to ${symptoms.length} of ${of}${list ? `: ${symptoms.map((q) => q.text).join(" · ")}` : ""}`;
 }
 
 // ---------------------------------------------------------------- events

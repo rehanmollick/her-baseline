@@ -16,7 +16,7 @@ Newest first.
 - [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page someone she trusts opens
 - [06-real-band.png](qa/screens/morning/06-real-band.png), [09-replay.png](qa/screens/morning/09-replay.png), [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): real band, a night replayed, three wavelengths
 - [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
-- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (94 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
+- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (about 1 min 35 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
 - Fastest way to see everything: `npm run demo`, open the ward, press **Start the guided demo** (12 steps, about 4 minutes; it plays her answers and cuff readings itself and you press Acknowledge).
 
 **What changed overnight.**
@@ -45,13 +45,22 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
+## Sat Dec 5, 8:15 AM CT
+**Cycle 15: consistency review after the rule changes, 89/100 mean** (engineer 90, nurse 88, mother 91, designer 88). File: `qa/critique-20261205-0800.md`. No unsafe routing: all ten new-rule cases routed as written through the real phone, and both sides agreed every time. Fixed from it:
+- **Questions she was never asked no longer read "No" for the nurse.** When a red-flag yes ends the check-in, only what she was asked is recorded; the panel shows "Not asked" and the summary says "Yes to 1 of 1 asked (a red-flag answer ended the questions; 2 not asked)".
+- A clinician label said "on her thermometer reading" when she was routed on her symptoms (a wording bug introduced by this morning's route rename).
+- "Reading of the rule: first reading is high, second reading needed" under a call-now headline now reads "By the cuff readings alone".
+- Limitations now matches rules version 4 (low temperature routes now; three unanswered windows; which rules are published and which are ours). Sources lists the maternal sepsis screens our own infection rules borrow from.
+- Smaller: pulse field says "needed with a low top number"; "All three views" is the page's name everywhere; her phone's patient chooser no longer shows a condition name for S-01; docs no longer state the video length to the second.
+- Play the week has an ending banner with "Replay the week" and the pause note has "carry on" (done in the 7:35 cycle).
+- 75 Python tests, 19 web unit tests, 8 end-to-end walks, mother's-app walk, tour check: all green.
+
 ## Sat Dec 5, 7:35 AM CT
 **Cycle 14: fifth first-time judge, 81/100** (27, 22, 17, 15). File: `qa/naive-judge-20261205-0730.md`. Five judges told nothing have now scored 81, 81, 82, 82, 81: stable, and its advice to the other judges was "press play the week: one minute and you get it". Done from its list:
 - **Home headline is now the rule itself:** "The band can only ask her a question. Only her answers or a cuff reading reach a nurse." Each button has its own caption (guided: 12 steps, about 4 minutes; play the week: 1 minute).
 - **Guided demo is 12 steps** (was 15): the watch night is one step on "All three views" (nurse sees a Watch, her phone stays calm, side by side); "How often does it ask her?" (106 real nights, 3 times) moved up to right after the first mother's story; the second mother's drift and cuff readings are one step; the real-band block is two steps.
 - After the demo plays her answers or presses a button, the caption changes to say what just happened. Buttons the demo presses are scrolled into view and outlined first.
 - The routed-patient steps open scrolled to the evidence the caption names. "Done" is the closing button.
-- Not done: a stated ending for "play the week" and a "Carry on" button in the pause note (next).
 - 75 Python tests, 19 web unit tests, 8 end-to-end walks green.
 
 ## Sat Dec 5, 7:17 AM CT
