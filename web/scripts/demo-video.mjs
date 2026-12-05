@@ -23,8 +23,32 @@ const ctx = await browser.newContext({
   recordVideo: { dir: path.join(OUT, "raw"), size: { width: VW, height: VH } },
 });
 const page = await ctx.newPage();
+// Client-side navigation keeps earlier pages mounted but hidden, so every lookup means "the visible one".
+const byTestId = page.getByTestId.bind(page);
+page.getByTestId = (id) => byTestId(id).filter({ visible: true }).first();
 const t0 = Date.now();
 const marks = [];
+
+// Change page the way a click does (client-side), so the recording has no white "Loading" frame.
+async function nav(pathAndQuery) {
+  // the last caption belongs to the page we are leaving
+  await page.evaluate(() => {
+    const c = document.getElementById("__cap");
+    if (c) c.style.display = "none";
+  });
+  const ok = await page.evaluate((u) => {
+    const r = window.next && window.next.router;
+    if (!r || typeof r.push !== "function") return false;
+    r.push(u);
+    return true;
+  }, pathAndQuery);
+  if (!ok) {
+    await page.goto(`${BASE}${pathAndQuery}`);
+    return;
+  }
+  await page.waitForURL((url) => url.pathname + url.search === pathAndQuery, { timeout: 15000 });
+  await page.waitForLoadState("networkidle").catch(() => {});
+}
 
 async function caption(text) {
   marks.push({ s: ((Date.now() - t0) / 1000).toFixed(1), text });
@@ -46,7 +70,7 @@ async function caption(text) {
 const wait = (ms) => page.waitForTimeout(ms);
 const app = page.getByTestId("mother-app");
 async function moment(label) {
-  await page.getByRole("button", { name: label }).first().click();
+  await page.getByRole("button", { name: label }).filter({ visible: true }).first().click();
 }
 async function scrollTo(testid) {
   await page.getByTestId(testid).first().scrollIntoViewIfNeeded();
@@ -112,7 +136,7 @@ await caption("Her Baseline. The band alone can only ask her a question. Only he
 await wait(4200);
 
 // ---- the thesis: one rough night is a watch for the clinician, and her phone stays calm
-await page.goto(`${BASE}/patient/S-01`);
+await nav("/patient/S-01");
 await page.getByTestId("patient-detail").waitFor();
 await moment(/Watch: first night/);
 await caption("A simulated mother, day 7. Heart rate and breathing moved together against her own baseline: a watch, for the clinician only.");
@@ -133,20 +157,20 @@ await caption("Her answers, not the signals, decide the routing: call your care 
 await wait(3600);
 
 // ---- real band data: raw PPG, three wavelengths
-await page.goto(`${BASE}/patient/R-01`);
+await nav("/patient/R-01");
 await page.getByTestId("patient-detail").waitFor();
 await moment(/Mild watch/);
 await scrollTo("ppg-panel");
 await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
 await wait(4300);
-await page.goto(`${BASE}/sensor-bio`);
+await nav("/sensor-bio");
 await page.getByTestId("wavelength-agreement").waitFor();
 await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
 await scrollTo("wavelength-agreement");
 await wait(400);
 await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off.");
 await wait(4400);
-await page.goto(`${BASE}/tonight?night=2026-11-26`);
+await nav("/tonight?night=2026-11-26");
 await page.getByTestId("replay-stage").waitFor();
 await page.getByTestId("replay-restart").click();
 await wait(300);
@@ -159,7 +183,7 @@ await caption("One real night, replayed as it arrived: every burst of raw PPG ch
 await wait(6500);
 
 // ---- the climax: pulse-shape drift, cuff, call now, and the loop closes
-await page.goto(`${BASE}/patient/S-02`);
+await nav("/patient/S-02");
 await page.getByTestId("patient-detail").waitFor();
 await moment(/Cuff reading requested/);
 await caption("Another simulated mother, day 5. Heart rate normal. The shape of her pulse has drifted from her own baseline for two nights.");
@@ -194,7 +218,7 @@ await caption("And her phone changes: your care team is on this.");
 await wait(3800);
 
 // ---- three seats, one moment
-await page.goto(`${BASE}/together?patient=S-01`);
+await nav("/together?patient=S-01");
 await page.getByTestId("together").waitFor();
 await page.getByTestId("together-moments").getByRole("button", { name: /Routed to care team/ }).click();
 await page.getByTestId("seat-waiting").waitFor();
@@ -208,7 +232,7 @@ await caption("The nurse acknowledges, and her phone changes.");
 await wait(3400);
 
 // ---- quiet by design
-await page.goto(`${BASE}/quiet`);
+await nav("/quiet");
 await page.getByTestId("quiet-headline").waitFor();
 await scrollTo("sensitivity-dial");
 await caption("Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights.");
