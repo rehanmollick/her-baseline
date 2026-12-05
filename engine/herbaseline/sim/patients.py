@@ -169,10 +169,10 @@ def build_sim_patients() -> list[dict[str, Any]]:
                    "kind_by": {"heart_failure": ("2026-11-27", "2026-11-30")}},
         "scripted_by_kind": {
             "general": {"after_min": 50, "answers": {"unwell": False, "pain": False, "context": True}},
-            "heart_failure": {"after_min": 45, "answers": {"chest_pain_rest": False, "orthopnea": True, "swelling_legs": True, "weight_gain": False, "cough": True}},
+            "heart_failure": {"after_min": 150, "answers": {"chest_pain_rest": False, "orthopnea": True, "swelling_legs": True, "weight_gain": False, "cough": True}},
         },
         "care_after_kind": {"heart_failure": [
-            {"after_min": 80, "type": "care_ack", "text": "Care team called her. Same-day review booked."},
+            {"after_min": 185, "type": "care_ack", "text": "Care team called her. Same-day review booked."},
             {"after_min": 60 * 28, "type": "care_note", "text": "Reviewed in clinic. Referred to cardiology by her clinician."},
             {"after_min": 60 * 24 * 4, "type": "care_resolved", "text": "Under cardiology follow-up. Monitoring continues."},
         ]},

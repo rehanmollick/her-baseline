@@ -109,7 +109,9 @@ def test_s04_general_checkin_reassures_then_targeted_checkin_routes():
     second = moment(p, "targeted check-in")
     assert second - first >= 36 * 3600_000
     assert state_at(p, second)["prompt"]["kind"] == "heart_failure"
-    s = state_at(p, second + 2 * 3600_000)
+    # she answers the targeted check-in two and a half hours after it is sent
+    assert state_at(p, second + 2 * 3600_000)["status"] == "checkin"
+    s = state_at(p, second + 3 * 3600_000)
     assert (s["level"], s["urgency"]) == (3, "same_day")
 
 
