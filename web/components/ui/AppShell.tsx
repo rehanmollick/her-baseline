@@ -12,6 +12,7 @@ import { GuidedTour } from "./GuidedTour";
 export const NAV_PRIMARY = [
   { href: "/", label: "Clinician ward" },
   { href: "/mother", label: "Mother's app" },
+  { href: "/together", label: "Three seats" },
 ];
 
 export const NAV_SECONDARY = [
@@ -48,7 +49,8 @@ export function showsClock(pathname: string): boolean {
     pathname.startsWith("/ward") ||
     pathname.startsWith("/patient") ||
     pathname.startsWith("/mother") ||
-    pathname.startsWith("/partner")
+    pathname.startsWith("/partner") ||
+    pathname.startsWith("/together")
   );
 }
 

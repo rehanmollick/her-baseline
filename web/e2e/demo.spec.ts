@@ -126,7 +126,7 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   await beat(page, PACE * 2);
 
   for (const route of ["/ward", "/patient/S-01", "/patient/S-03", "/patient/S-04", "/patient/R-01", "/mother?patient=S-01",
-    "/quiet", "/how-it-works", "/sensor-bio", "/tonight", "/model-card", "/sources", "/limitations", "/roadmap", "/partner?patient=S-01"]) {
+    "/quiet", "/how-it-works", "/sensor-bio", "/tonight", "/model-card", "/sources", "/limitations", "/roadmap", "/partner?patient=S-01", "/together?patient=S-01"]) {
     await page.goto(route);
     await expect(page.locator("body")).toContainText(FOOTER);
   }
@@ -188,4 +188,22 @@ test("hand-off: the person she sends it to makes the call, and her phone and the
   await expect(detail).toHaveAttribute("data-status", "routed");
   await expect(detail).toContainText(/Hand-off: someone/);
   await expect(page.getByTestId("action-panel").filter({ visible: true })).not.toHaveAttribute("data-acknowledged", "1");
+});
+
+test("three seats: a tap in one seat shows in the other two", async ({ page }) => {
+  await fresh(page);
+  await page.goto("/together?patient=S-01");
+  await page.getByTestId("together-moments").getByRole("button", { name: /Routed to care team/ }).click();
+  const care = page.getByTestId("seat-clinician");
+  await expect(care).toHaveAttribute("data-status", "routed");
+  await expect(page.getByTestId("seat-waiting")).toBeVisible();
+  // the hand-off tap reaches her phone and the care team, and is not an acknowledgement
+  await page.getByTestId("partner-called").click();
+  await expect(page.getByTestId("partner-called-note")).toBeVisible();
+  await expect(page.getByTestId("seat-events")).toContainText(/Hand-off/);
+  await expect(care).toHaveAttribute("data-acknowledged", "0");
+  // the nurse acknowledges, and her phone changes
+  await page.getByTestId("seat-acknowledge").click();
+  await expect(care).toHaveAttribute("data-acknowledged", "1");
+  await expect(page.getByTestId("seat-mother")).toContainText(/care team is on this/i);
 });

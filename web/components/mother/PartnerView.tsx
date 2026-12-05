@@ -5,45 +5,30 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { PhoneFrame } from "@/components/ui/PhoneFrame";
-import { useClock, useLive } from "@/lib/clock";
+import { type Live, useClock, useLive } from "@/lib/clock";
 import { daysPostpartum } from "@/lib/format";
 import { usePatient } from "@/lib/hooks";
 import { stateAt } from "@/lib/state";
+import type { Patient, PatientState } from "@/lib/types";
 import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, forHer, lastReadings, whatToSay } from "./copy";
 import { useFrameHeight, useIsPhone } from "./MotherView";
 import { PhoneIcon } from "./parts";
 
-/**
- * The page behind "Send this to someone": one screen for the person she trusted with the call.
- * Who to call, how soon, what to say, and one button that tells her phone the call was made.
- * It shows what she chose to send and nothing else. It never names a condition.
- */
-export function PartnerView() {
-  const id = useSearchParams().get("patient") ?? "S-01";
-  const patient = usePatient(id);
-  const clock = useClock();
-  const live = useLive(id);
-  const p = patient.data;
-  const frameHeight = useFrameHeight();
-  const isPhone = useIsPhone();
-  const state = useMemo(() => (p && clock.ready ? stateAt(p, clock.t, live.responses) : null), [p, clock.ready, clock.t, live.responses]);
-
-  if (patient.error) return <div className="p-8 text-muted">This hand-off could not be opened.</div>;
-  if (!p || !state) return <div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>;
-
+/** The hand-off screen itself, without a frame: used by the hand-off page and the three-seat page. */
+export function PartnerScreen({ p, state, t, live }: { p: Patient; state: PatientState; t: number; live: Live }) {
   const routed = state.status === "routed";
   const seenByNurse = state.acknowledged_t !== null;
   const start = state.episode?.start_t ?? -Infinity;
-  const called = live.responses.some((r) => r.type === "care_partner" && r.t >= start && r.t <= clock.t);
+  const called = live.responses.some((r) => r.type === "care_partner" && r.t >= start && r.t <= t);
   const now = state.urgency === "now";
   const emergencyFirst = now && Boolean(state.emergency_first);
   const acked = seenByNurse && !emergencyFirst;
-  const day = p.delivered ? daysPostpartum(p.delivered, clock.t) : null;
+  const day = p.delivered ? daysPostpartum(p.delivered, t) : null;
   const say = forHer(whatToSay(state, day, null));
   const readings = lastReadings(state, null);
 
-  const screen = (
-          <div className="flex h-full flex-col gap-3 overflow-y-auto bg-[var(--bg,#f3f5f3)] px-4 pb-5 pt-11" data-testid="partner" data-called={called ? "1" : "0"}>
+  return (
+          <div className="flex h-full flex-col gap-3 overflow-y-auto bg-[var(--bg,#f3f5f3)] px-4 pb-5 pt-9" data-testid="partner" data-called={called ? "1" : "0"}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-title text-[1.15rem]">Her Baseline</span>
               <DataTag tag={p.tag} size="sm" />
@@ -117,6 +102,27 @@ export function PartnerView() {
             <p className="mt-auto pt-2 text-center text-[0.8rem] leading-snug text-muted">Shows only what she chose to send. Not a medical device.</p>
           </div>
   );
+}
+
+/**
+ * The page behind "Send this to someone": one screen for the person she trusted with the call.
+ * Who to call, how soon, what to say, and one button that tells her phone the call was made.
+ * It shows what she chose to send and nothing else. It never names a condition.
+ */
+export function PartnerView() {
+  const id = useSearchParams().get("patient") ?? "S-01";
+  const patient = usePatient(id);
+  const clock = useClock();
+  const live = useLive(id);
+  const p = patient.data;
+  const frameHeight = useFrameHeight();
+  const isPhone = useIsPhone();
+  const state = useMemo(() => (p && clock.ready ? stateAt(p, clock.t, live.responses) : null), [p, clock.ready, clock.t, live.responses]);
+
+  if (patient.error) return <div className="p-8 text-muted">This hand-off could not be opened.</div>;
+  if (!p || !state) return <div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>;
+
+  const screen = <PartnerScreen p={p} state={state} t={clock.t} live={live} />;
 
   if (isPhone)
     return (

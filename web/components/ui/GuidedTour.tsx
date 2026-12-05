@@ -163,7 +163,8 @@ const STEPS: Step[] = [
     path: "/ward",
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
-    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. The four simulated mothers reached a nurse 10 to 16 days before their next routine visit; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
+    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. In simulation, the four mothers reached a nurse 10 to 16 days before their next routine visit; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
+    tryIt: "Open Three seats in the menu: her phone, the page she sends to someone she trusts, and the ward, side by side.",
   },
 ];
 

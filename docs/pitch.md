@@ -18,6 +18,8 @@ Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the ti
 | 2:35 to 2:50 | Model card, top three numbers. | "The honest result: pulse shape alone scores 0.70, the same as age and BMI. On the wrist the classifier abstains on every night. So we use change against herself, and it can only ever ask for a cuff." |
 | 2:50 to 3:00 | Back to the ward at Dec 1, 8:10 AM. | "It flags and routes. It does not diagnose. Built on your API and your raw signal." |
 
+The strongest single screen for a closing shot is **Three seats** in the menu: pick Patient S-01, jump to "Routed to care team", tap "I've called them" in the middle, then Acknowledge on the right, and all three change.
+
 If there are 15 spare seconds: on S-01's "Call your care team today" screen tap "See the page they open". That is the hand-off page for whoever is awake with her: the number, her words in the third person, and "I've called them", which shows on her phone and in the clinician's timeline.
 
 Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after two rough nights in a row during hackathon week the engine raised a real check-in on our own teammate.

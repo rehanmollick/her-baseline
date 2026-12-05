@@ -193,21 +193,35 @@ await app.waitFor();
 await caption("And her phone changes: your care team is on this.");
 await wait(3800);
 
+// ---- three seats, one moment
+await page.goto(`${BASE}/together?patient=S-01`);
+await page.getByTestId("together").waitFor();
+await page.getByTestId("together-moments").getByRole("button", { name: /Routed to care team/ }).click();
+await page.getByTestId("seat-waiting").waitFor();
+await caption("One loop, three people, one clock: her phone, whoever is awake with her, and her nurse.");
+await wait(3200);
+await page.getByTestId("partner-called").click();
+await caption("Someone she trusts makes the call. Her phone and her care team both see it.");
+await wait(3600);
+await page.getByTestId("seat-acknowledge").click();
+await caption("The nurse acknowledges, and her phone changes.");
+await wait(3400);
+
 // ---- quiet by design
 await page.goto(`${BASE}/quiet`);
 await page.getByTestId("quiet-headline").waitFor();
 await scrollTo("sensitivity-dial");
 await caption("Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights.");
 await page.getByTestId("sens-range").focus();
-await wait(2000);
+await wait(1500);
+await page.keyboard.press("ArrowLeft");
+await wait(1000);
 await page.keyboard.press("ArrowLeft");
 await wait(1200);
-await page.keyboard.press("ArrowLeft");
-await wait(1500);
 await page.keyboard.press("ArrowRight");
-await wait(700);
+await wait(600);
 await page.keyboard.press("ArrowRight");
-await wait(2200);
+await wait(1600);
 await caption("");
 await card(["Routed 10 to 16 days before her next routine visit.", "Four simulated mothers, simulated data. On 106 real nights from real bands, the phone asked 3 times."], 4200);
 await card(["Her Baseline", "A postpartum monitor on the band she already wears. It flags and routes; it never diagnoses.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);

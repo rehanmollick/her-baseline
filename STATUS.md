@@ -192,6 +192,7 @@ Built:
 - Red-flag tier and 911-first routing; symptoms route without waiting for the cuff.
 - Trust rule from the raw signal: three wavelengths must agree AND the pulse must not be weak. It caught the one night our numbers were off (a loose band) and nothing else; the engine then drops that night's pulse-shape drift.
 - One-tap "rough night, I'm fine" answer; recorded outreach for unanswered check-ins; a loose-band tip for the wearer.
+- Three seats (`/together`): her phone, the hand-off page and the care team's row side by side on one clock (from critique 6, idea A).
 - Hand-off page (`/partner`): the person she sends the call to gets one screen and an "I've called them" button that her phone and the clinician see. Display only; it never changes a level or counts as the care team's acknowledgement.
 - Replay a real night burst by burst (`/tonight`).
 - "Without the band" schedule comparison; an error log of what our own reviews caught; one engine miss shown on purpose.

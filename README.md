@@ -43,6 +43,8 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 
 ![Three wavelengths, three independent heart rates, and the trust rule](docs/img/wavelengths.png)
 
+**Three seats, one moment.** `/together` puts her phone, the hand-off page and her care team's row side by side on one clock. Tap in any seat and the other two change.
+
 **Hand-off page.** "Send this to someone" on her result screen opens a one-screen page for the person she trusts: who to call, how soon, what to say in the third person, and "I've called them", which shows on her phone and in the clinician's timeline without standing in for the care team's acknowledgement.
 
 **Replay a night.** The "Replay a night" page plays one real night from our wearer in about 20 seconds: every burst of raw PPG as it arrived, checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's, and the verdict the engine reached in the morning.
