@@ -43,6 +43,7 @@ It flags and routes. It never diagnoses.
 - **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 25 on check-in nights.
 
 - **Three seats, one moment.** Her phone, the page she sends to someone she trusts, and her row on the ward, side by side on one clock: the whole loop in one screen.
+- **The failure path, shown.** If she calls and nobody picks up, one tap tells the ward so, and the nurse's row says when.
 - **A hand-off page for whoever is awake.** She can send the call to someone she trusts: the number, the words and her readings on one screen, and one tap that tells her phone and her care team the call was made.
 - **A real night, replayed.** One page plays a real night burst by burst: three wavelengths and pulse size per burst, our heart rate against Sensor Bio's, then the engine's verdict in the morning.
 

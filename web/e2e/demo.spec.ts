@@ -202,6 +202,12 @@ test("three seats: a tap in one seat shows in the other two", async ({ page }) =
   await expect(page.getByTestId("partner-called-note")).toBeVisible();
   await expect(page.getByTestId("seat-events")).toContainText(/Hand-off/);
   await expect(care).toHaveAttribute("data-acknowledged", "0");
+  // the failure path: she calls, nobody picks up, and the care team sees that too
+  await page.getByTestId("seat-mother").getByTestId("nobody-answered").click();
+  await expect(page.getByTestId("seat-no-answer")).toContainText(/nobody picked up/);
+  await page.goto("/ward");
+  await expect(page.getByTestId("ward-row-S-01").getByTestId("no-answer-flag")).toBeVisible();
+  await page.goto("/together?patient=S-01");
   // the nurse acknowledges, and her phone changes
   await page.getByTestId("seat-acknowledge").click();
   await expect(care).toHaveAttribute("data-acknowledged", "1");

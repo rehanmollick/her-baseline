@@ -7,7 +7,7 @@ import { LevelChip } from "@/components/ui/LevelChip";
 import { pause, setT, useAllLive, useClock, useLive } from "@/lib/clock";
 import { DAY_MS } from "@/lib/config";
 import { buildWardRows, quickAnswerText, routedSince, splitWard, type WardRow } from "@/lib/derive";
-import { daysPostpartum, fmtDateTime, fmtRelative, levelName } from "@/lib/format";
+import { daysPostpartum, fmtDateTime, fmtRelative, fmtTime, levelName } from "@/lib/format";
 import { useAllPatients, useIndex } from "@/lib/hooks";
 import { useFlip } from "@/lib/useFlip";
 import type { Patient } from "@/lib/types";
@@ -359,7 +359,14 @@ function CareMarker({ row, t }: { row: WardRow; t: number }) {
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--l3-solid)] opacity-60" />
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--l3-solid)]" />
         </span>
-        Not yet acknowledged{row.routedT !== null ? ` · routed ${fmtRelative(row.routedT, t)}` : ""}
+        <span>
+          Not yet acknowledged{row.routedT !== null ? ` · routed ${fmtRelative(row.routedT, t)}` : ""}
+          {row.noAnswerT ? (
+            <span className="block" data-testid="no-answer-flag">
+              She called at {fmtTime(row.noAnswerT)} and nobody picked up
+            </span>
+          ) : null}
+        </span>
       </div>
     );
   }

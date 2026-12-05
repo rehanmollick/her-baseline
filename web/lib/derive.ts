@@ -129,6 +129,8 @@ export interface WardRow {
   care: { sinceT: number; how: "acknowledged" | "updated" } | null;
   /** Routed and not acknowledged: when it was routed. */
   routedT: number | null;
+  /** Routed, not acknowledged, and she has since reported that nobody picked up the care line: when. */
+  noAnswerT?: number | null;
   /** Ranking tier: unacknowledged Level 3 first, then Level 2, then acknowledged Level 3, then the rest. */
   attention: number;
   /** Last band data at or before the clock. */
@@ -167,6 +169,15 @@ export function lastScoredT(p: { timeline: TimelineEntry[] }, t: number): number
 }
 
 /** When the patient first became routed in the current episode (the moment both sides were notified). */
+/** When she last reported that nobody picked up the care line, in this episode and before any acknowledgement. */
+export function noAnswerSince(state: PatientState, t: number, live?: LiveEvent[] | null): number | null {
+  if (state.status !== "routed" || state.acknowledged_t !== null) return null;
+  const start = state.episode?.start_t ?? -Infinity;
+  let last: number | null = null;
+  for (const r of live ?? []) if (r.type === "care_noanswer" && r.t >= start && r.t <= t) last = r.t;
+  return last;
+}
+
 export function routedSince(p: PatientIndex, state: PatientState, t: number, live?: LiveEvent[] | null): number | null {
   if (state.status !== "routed" || !state.episode) return null;
   const start = state.episode.start_t;
@@ -233,7 +244,7 @@ export function wardReason(
   entry: TimelineEntry | null,
   t: number,
   opts: { live?: LiveEvent[] | null; night?: Night | null } = {},
-): Pick<WardRow, "kind" | "reason" | "care" | "routedT"> {
+): Pick<WardRow, "kind" | "reason" | "care" | "routedT" | "noAnswerT"> {
   const none = { care: null, routedT: null };
   if (!entry) return { kind: "nodata", reason: { title: "No nights scored yet.", detail: null }, ...none };
   const care = latestCare(p, t, opts.live);
@@ -258,6 +269,7 @@ export function wardReason(
         reason: { title: `${capitalize(state.route)}.`, detail: state.criterion ? labelCriterion(state.criterion) : null },
         care: null,
         routedT: routedSince(p, state, t, opts.live),
+        noAnswerT: noAnswerSince(state, t, opts.live),
       };
     }
     case "under_care": {
@@ -587,7 +599,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
       out.push({
         t: s.c.t,
         kind: "care",
-        title: s.c.type === "care_ack" ? "Care team acknowledged" : s.c.type === "care_resolved" ? "Care team closed the episode" : s.c.type === "care_partner" ? "Hand-off: someone reports having called for her" : "Care team note",
+        title: s.c.type === "care_ack" ? "Care team acknowledged" : s.c.type === "care_resolved" ? "Care team closed the episode" : s.c.type === "care_partner" ? "Hand-off: someone reports having called for her" : s.c.type === "care_noanswer" ? "She called the care line and nobody picked up" : "Care team note",
         detail: s.c.text,
       });
     }

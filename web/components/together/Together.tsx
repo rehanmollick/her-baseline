@@ -10,7 +10,7 @@ import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PhoneFrame } from "@/components/ui/PhoneFrame";
 import { type Live, useClock, useLive } from "@/lib/clock";
-import { routedSince } from "@/lib/derive";
+import { noAnswerSince, routedSince } from "@/lib/derive";
 import { fmtDateTime, fmtRelative, fmtTime } from "@/lib/format";
 import { useIndex, usePatient } from "@/lib/hooks";
 import { stateAt } from "@/lib/state";
@@ -24,6 +24,7 @@ function eventLine(r: LiveEvent): { who: string; text: string } {
   }
   if (r.type === "cuff") return { who: "Her phone", text: `Cuff reading ${r.systolic}/${r.diastolic}${r.heart_rate ? `, pulse ${r.heart_rate}` : ""}` };
   if (r.type === "care_partner") return { who: "Hand-off", text: "Someone she sent it to reports having called. Not an acknowledgement." };
+  if (r.type === "care_noanswer") return { who: "Her phone", text: "She called the care line and nobody picked up." };
   if (r.type === "care_ack") return { who: "Care team", text: "Acknowledged" };
   if (r.type === "care_outreach") return { who: "Care team", text: r.text };
   return { who: "Care team", text: r.text };
@@ -36,6 +37,7 @@ function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState;
   const start = state.episode?.start_t ?? Infinity;
   const events = live.responses.filter((r) => r.t <= t && r.t >= start).slice(-6);
   const waiting = routed && !acked;
+  const noAnswer = noAnswerSince(state, t, live.responses);
   return (
     <section
       className={`card flex flex-col gap-3 p-4 ${waiting ? "!border-[var(--l3-solid)] bg-l3-bg" : ""}`}
@@ -59,6 +61,11 @@ function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState;
           {state.status === "checkin" ? "Check-in sent to her phone; waiting for her answers." : state.level === 1 ? "Watching quietly; she is not alerted." : "Nothing is waiting on anyone."}
         </p>
       )}
+      {waiting && noAnswer !== null ? (
+        <p className="text-[0.98rem] font-bold text-l3" data-testid="seat-no-answer">
+          She called at {fmtTime(noAnswer)} and nobody picked up
+        </p>
+      ) : null}
       {state.route ? <p className="text-[0.98rem] leading-snug first-letter:uppercase">{state.route}</p> : null}
       {waiting ? (
         <button type="button" className="btn btn-primary !min-h-[48px] !text-[1.05rem]" onClick={() => live.addCareAck()} data-testid="seat-acknowledge">

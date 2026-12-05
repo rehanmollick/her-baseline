@@ -63,7 +63,8 @@ export interface LiveCareEvent {
   t: number;
   /** care_partner: someone she sent the hand-off to reports having made the call. Display only;
    * it never changes a level or stands in for the care team's acknowledgement. */
-  type: "care_ack" | "care_resolved" | "care_outreach" | "care_partner";
+  /** care_noanswer: she tapped "No one picked up" after calling the care line. Display only. */
+  type: "care_ack" | "care_resolved" | "care_outreach" | "care_partner" | "care_noanswer";
   text: string;
 }
 
@@ -76,7 +77,7 @@ export function isCareEvent(r: { type: string }): r is LiveCareEvent {
 
 export interface CareEvent {
   t: number;
-  type: "care_ack" | "care_note" | "care_resolved" | "care_outreach" | "care_partner";
+  type: "care_ack" | "care_note" | "care_resolved" | "care_outreach" | "care_partner" | "care_noanswer";
   text: string;
 }
 

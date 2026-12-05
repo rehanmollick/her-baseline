@@ -27,7 +27,10 @@ export function Result({
   onAddReading,
   partnerHref,
   partnerCalled = false,
+  onNoAnswer,
 }: {
+  /** Tell the care team that she called and nobody picked up. */
+  onNoAnswer?: () => void;
   /** Demo link to the page her hand-off opens for the person she sent it to. */
   partnerHref?: string;
   /** Someone she sent the hand-off to has tapped "I've called them". */
@@ -149,7 +152,10 @@ export function Result({
           ) : (
             <button
               type="button"
-              onClick={() => setNoAnswer(true)}
+              onClick={() => {
+                setNoAnswer(true);
+                onNoAnswer?.();
+              }}
               data-testid="nobody-answered"
               className="flex min-h-[56px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-2xl border-2 border-hairline-strong bg-surface px-1 text-center text-[1rem] font-bold leading-tight text-ink"
             >
@@ -180,11 +186,15 @@ export function Result({
             <p className="mt-1 text-[1.02rem] leading-snug text-ink-2">
               If you feel worse, <a href="tel:911" className="inline-flex min-h-[48px] items-center font-bold !text-l3 underline underline-offset-4" data-testid="no-answer-911">call 911</a>.
             </p>
+            {onNoAnswer ? <p className="text-[0.98rem] leading-snug text-ink-2" data-testid="no-answer-told">Your care team can see that nobody picked up.</p> : null}
           </div>
         ) : (
           <button
             type="button"
-            onClick={() => setNoAnswer(true)}
+            onClick={() => {
+                setNoAnswer(true);
+                onNoAnswer?.();
+              }}
             data-testid="nobody-answered"
             className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border-2 border-hairline-strong bg-surface px-3 text-[1.05rem] font-bold text-ink"
           >
