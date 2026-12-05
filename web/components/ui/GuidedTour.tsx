@@ -74,7 +74,7 @@ function nightsOffBaseline(p: { timeline: TimelineEntry[] } | undefined, t: numb
   return n >= 2 ? n : null;
 }
 
-type AutoAction = { click: string; hold?: number } | { fill: string; value: string };
+type AutoAction = { click: string; hold?: number; show?: string } | { fill: string; value: string };
 
 const yes: AutoAction = { click: "answer-yes" };
 const no: AutoAction = { click: "answer-no" };
@@ -133,9 +133,9 @@ const STEPS: Step[] = [
   {
     path: "/quiet",
     title: "How often does it ask her?",
-    text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
-    focus: "sensitivity-dial",
-    auto: [{ click: "sens-chip-1", hold: 3200 }, { click: "sens-chip-1_5" }],
+    text: "A fixed oxygen limit would have alarmed on 23 of 106 real nights; her own baseline asked 3 times. The standard heart rate and breathing limits never fire on our four simulated mothers.",
+    focus: "threshold-comparison",
+    auto: [{ click: "sens-chip-1", hold: 3200, show: "sensitivity-dial" }, { click: "sens-chip-1_5", show: "sensitivity-dial" }],
     autoLabel: "Turn the dial to 1 and back",
     after: "At the most sensitive setting the same real nights raise about twice as many check-ins. The app ships at 1.5.",
   },
@@ -411,7 +411,12 @@ export function GuidedTour() {
         return;
       }
       // bring the button into view and mark it for a moment, so the viewer sees what is pressed
-      el.scrollIntoView({ block: "nearest" });
+      // `show` names the section the press changes: bring that to the top so the change is in view
+      const section = a.show ? visibleByTestId(a.show) : null;
+      if (section) {
+        section.style.scrollMarginTop = "4.5rem";
+        section.scrollIntoView({ block: "start" });
+      } else el.scrollIntoView({ block: "nearest" });
       const outline = el.style.outline;
       const offset = el.style.outlineOffset;
       el.style.outline = "3px solid #0e5a52";
