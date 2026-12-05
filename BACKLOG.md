@@ -71,3 +71,25 @@ Bold ideas, not started
 - [x] Sensitivity dial on the Quiet page
 - [ ] Live sync on stage with a safe fallback
 - [ ] Support-person route for an unanswered urgent check-in
+
+## Phase 2, cycle 2 (from qa/critique-20261205-0100.md, score 83/100)
+
+- [x] Thermometer tiers, swelling alone, shock index on any reading
+- [x] Absolute band limits; persistent single-signal watch
+- [x] Dead zone at the band edge; at most one extra decimal
+- [x] Prospective drift beside hindsight; worst validation night named; R instead of a percent-like index (data)
+- [x] One simulated cohort for the dial and the stats (data)
+- [x] Wavelength agreement (multi-wavelength trust check)
+- [x] Injected-change test on real nights
+- [x] Guided demo; unanswered check-in rule; CI
+- [ ] Mother's app: emergency eyebrow, copy, wrong-unit path, partner hand-off (agent)
+- [ ] Patient page: rule box, drift toggle, type floor, in-care color (agent)
+- [ ] Shell: Evidence menu, presentation size, stats wording, nurse load (agent)
+- [ ] Video recut (script written; record after agents finish)
+- [ ] Critique 3
+
+Ideas parked
+- Wear it on stage (live sync works: `npm run sync`; needs the human on site)
+- Replay real nights with an edited rule
+- Printable one-page handover
+- Skin tone and fit panel (needs more wearers with raw exports)

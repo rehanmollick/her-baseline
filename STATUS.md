@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sat Dec 5, 2:20 AM CT
+**Cycle 2.** Second independent critique: **83/100** (was 77): creativity 28, SDK and data use 21, working demo 17, polish 17. File: `qa/critique-20261205-0100.md`. Acting on it:
+- Done in the engine: thermometer tiers (39.0 C or more is call-now, under 36.0 C routes too), face or hand swelling routes on its own, absolute band limits on one night (sleeping heart rate 110, breathing 26) send a check-in, the same single signal off three nights running becomes a watch, a dead zone so a value 0.02 outside the band no longer counts as moved, pulse-shape drift computed prospectively as well as in hindsight (Nov 26 is positive both ways), the worst raw-validation night named instead of claiming "no scatter".
+- New real-data result: **green, red and infrared agree on heart rate in 87% of still bursts (381 of 440) and 5% of moving ones (3 of 59).** The light itself says when to trust a beat.
+- New real-noise test: infection pattern injected onto real nights. Full size: asked by night 3 in 11 of 11 runs. Half size: 5 of 11. On the Quiet page.
+- Running now (3 agents): mother's app copy and thermometer flows, patient page honesty fixes and type size, shell (Evidence menu, presentation size, Sensor Bio and model card statistics wording, one simulated cohort, nurse load).
+- Then: recut video (stakes card, raw PPG first, acknowledge loop, closing card), full regression, critique 3.
+
 ## Sat Dec 5, 2:05 AM CT
 - **Guided demo** button (top right): the whole story as 15 captioned steps that drive the clock and pages. A stranger can run the demo with one button. Covered by an end-to-end test.
 - **CI on GitHub** (engine and web tests) is green. It caught a real problem: the lockfile only installed on this Mac. Fixed, so a fresh clone installs on Linux too.
