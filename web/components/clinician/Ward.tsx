@@ -113,16 +113,17 @@ export function Ward() {
         className="mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 [@media(max-height:780px)_and_(min-width:640px)]:mb-3 [@media(max-height:780px)_and_(min-width:640px)]:py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
         data-testid="pitch"
       >
-        <div className="min-w-0">
-          <p className="font-title text-[1.32rem] leading-snug sm:text-[1.5rem] [@media(max-height:780px)_and_(min-width:640px)]:text-[1.2rem]">
+        <div className="min-w-0 flex-1">
+          <p className="font-title text-[1.25rem] leading-snug sm:text-[1.32rem] [@media(max-height:780px)_and_(min-width:640px)]:text-[1.2rem]">
             It learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
             together, asks her the right question, and puts her in front of her care team before she feels sick enough to call.
           </p>
-          <p className="mt-1 text-[0.92rem] text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
-            Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.
+          <p className="mt-1.5 text-[0.95rem] leading-snug text-muted">
+            <strong className="text-ink">The rule behind it: the band alone can only ask her a question. Only her answers or a cuff reading can route her to a nurse.</strong>{" "}
+            <span className="[@media(max-height:780px)_and_(min-width:640px)]:hidden">Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.</span>
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-1.5">
+        <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:w-[19rem]">
           <button
             type="button"
             className="btn btn-primary whitespace-nowrap !px-5 !py-3 !text-[1.05rem]"
