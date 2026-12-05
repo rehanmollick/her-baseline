@@ -29,7 +29,7 @@ BACKGROUND_MAX = 7
 HALF_HOUR = 30 * 60 * 1000
 
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
-              "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_prob", "pulse_screen_positive",
+              "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_prob", "pulse_screen_positive", "pulse_ood", "raw_ppg",
               "steps", "late_workout", "late_workout_note", "sources"]
 
 
@@ -141,11 +141,17 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
             n["steps"] = steps[prev]
         if is_wearer and n["date"] in pulse_by_date:
             pb = pulse_by_date[n["date"]]
+            # the screen abstains when the wrist pulse is outside its training distribution
+            n["pulse_ood"] = bool(pb.get("ood_flag"))
             if pb.get("probability") is not None and not pb.get("ood_flag"):
                 n["pulse_prob"] = pb["probability"]
                 n["pulse_screen_positive"] = bool(pb.get("positive"))
             if pb.get("pulse_amplitude") is not None:
                 n["pulse_amp"] = pb["pulse_amplitude"]
+            n["raw_ppg"] = {"channel": "ir", "n_clean_beats": pb.get("n_clean_beats"),
+                            "hr_bpm": round(pb["features"]["hr_bpm"], 1) if pb.get("features") else None,
+                            "r_ratio": pb.get("r_ratio"), "relative_oxygen_index": pb.get("relative_oxygen_index"),
+                            "screen_probability_raw": pb.get("probability"), "abstained": bool(pb.get("abstained"))}
         if not is_wearer:   # coarse times for other real people
             for k in ("start_ms", "end_ms", "onset_ms", "wake_ms"):
                 n[k] = int(round(n[k] / HALF_HOUR) * HALF_HOUR)
@@ -292,6 +298,46 @@ def state_vectors(patients: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return vec
 
 
+def _spearman(a: list[float], b: list[float]) -> float | None:
+    if len(a) < 5:
+        return None
+    def rank(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0.0] * len(v)
+        for pos, i in enumerate(order):
+            r[i] = pos
+        return r
+    ra, rb = rank(a), rank(b)
+    ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
+    num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    den = (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+    return round(num / den, 2) if den else None
+
+
+def raw_validation(wearer: dict[str, Any] | None) -> dict[str, Any] | None:
+    """How our own raw-PPG processing compares with Sensor Bio's nightly numbers on the same nights."""
+    if not wearer:
+        return None
+    rows = [n for n in wearer["nights"] if n.get("raw_ppg") and n["raw_ppg"].get("hr_bpm")]
+    if len(rows) < 5:
+        return None
+    hr_pairs = [(n["raw_ppg"]["hr_bpm"], n["hr"]) for n in rows if n.get("hr")]
+    ox_pairs = [(n["raw_ppg"]["relative_oxygen_index"], n["spo2"]) for n in rows
+                if n["raw_ppg"].get("relative_oxygen_index") is not None and n.get("spo2")]
+    diffs = [a - b for a, b in hr_pairs]
+    return {
+        "n_nights": len(rows),
+        "heart_rate": {"n": len(hr_pairs), "mean_abs_diff_bpm": round(sum(abs(d) for d in diffs) / len(diffs), 2),
+                       "mean_diff_bpm": round(sum(diffs) / len(diffs), 2),
+                       "spearman": _spearman([a for a, _ in hr_pairs], [b for _, b in hr_pairs]),
+                       "note": "Heart rate from our own beat detection on raw IR PPG (still bursts) vs Sensor Bio's average sleeping heart rate from /v1/sleep."},
+        "oxygen": {"n": len(ox_pairs), "spearman": _spearman([a for a, _ in ox_pairs], [b for _, b in ox_pairs]),
+                   "note": "Our uncalibrated red/IR relative oxygen index vs Sensor Bio's nightly SpO2 from /v1/sleep. Rank correlation only; our index is not a percentage."},
+        "pairs": [{"date": n["date"], "raw_hr": n["raw_ppg"]["hr_bpm"], "api_hr": n.get("hr"),
+                   "raw_oxygen_index": n["raw_ppg"].get("relative_oxygen_index"), "api_spo2": n.get("spo2")} for n in rows],
+    }
+
+
 def api_usage() -> dict[str, Any]:
     out: dict[str, Any] = {"endpoints": {}, "last_sync": None, "http_version": "HTTP/2"}
     f = config.CACHE_DIR / "api_usage.json"
@@ -358,6 +404,7 @@ def main() -> int:
         "demo": {k: _local_ms(v) for k, v in DEMO.items()},
         "pulse_threshold": thr,
         "simulation_variability": {k: round(v, 3) for k, v in variability.items()},
+        "raw_validation": raw_validation(wearer),
         "patients": [{k: p[k] for k in ("id", "display", "source", "tag", "tag_detail", "story", "condition", "delivered",
                                          "vignette", "timeline", "scripted", "care", "key_moments", "last_data_t",
                                          "signals_available")} for p in patients],

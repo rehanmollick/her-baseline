@@ -21,6 +21,8 @@ The Python pipeline (`python -m herbaseline.build`, run from `engine/`) writes J
   version, product, generated_at, tz_offset_min,
   demo: { start, end, default },          // ms; the demo clock range and where it starts
   pulse_threshold,
+  simulation_variability,                 // night-to-night spread measured on the real wearer, used by the simulator
+  raw_validation: { n_nights, heart_rate: {n, mean_abs_diff_bpm, mean_diff_bpm, spearman, note}, oxygen: {n, spearman, note}, pairs: [...] } | null,
   patients: [PatientIndex]
 }
 ```
@@ -69,6 +71,8 @@ Index fields plus:
 nights: [{
   date, t, start_ms, end_ms, start_local, end_local, hours, asleep_hours, fragmentation,
   hr, resting_hr, hrv, resp, temp?, spo2?, pulse_amp?, pulse_prob?, pulse_screen_positive?, steps?,
+  pulse_ood?,                             // real wrist data: the pulse-shape screen abstained (outside training distribution)
+  raw_ppg?: { channel, n_clean_beats, hr_bpm, r_ratio, relative_oxygen_index, screen_probability_raw, abstained },
   late_workout?, sources: { [signal]: string },
   result: {
     grade, score, level, level_name, level_reason, headline, detail, rule,
