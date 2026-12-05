@@ -32,6 +32,7 @@ HALF_HOUR = 30 * 60 * 1000
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
               "sleep_stretches", "longest_stretch_hours", "pooled_sessions", "pooled_asleep_hours",
               "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
+              "wavelength_agreement",
               "steps", "late_workout", "late_workout_note", "sensorbio_scores", "sources"]
 
 
@@ -205,6 +206,16 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
                                            "baseline": "leave-one-out over this person's other nights with raw PPG (hindsight)",
                                            "prospective": ({"drift": c["drift"], "positive": c["positive"],
                                                             "n_baseline_nights": c["n_baseline_nights"]} if c else None)}
+    if is_wearer:
+        wa = config.ARTIFACTS_DIR / "wavelength_agreement.json"
+        if wa.exists():
+            by = {r["date"]: r for r in json.loads(wa.read_text()).get("nights", [])}
+            for n in nights:
+                r = by.get(n["date"])
+                if r:
+                    s = r["still"]
+                    n["wavelength_agreement"] = {"agree": s["all_three_agree"], "checked": s["bursts_checked"],
+                                                 "share": s["agree_share"], "median_spread_bpm": s["median_spread_bpm"]}
     results = run(nights, "auto")
     trace = api_trace(pseud, 15 * 60 * 1000 if is_wearer else 60 * 60 * 1000, with_detail=is_wearer)
     if is_wearer:

@@ -1,0 +1,239 @@
+{
+ "generated_at": "2026-12-05T08:14:44+00:00",
+ "person": "R-01",
+ "agree_within_bpm": 2.0,
+ "min_clean_beats": 5,
+ "method": [
+  "Overnight bursts of raw PPG where green, red and infrared are all recording",
+  "Each wavelength goes through the same band-pass, beat segmentation and beat-shape step on its own",
+  "A wavelength counts if it finds at least 5 clean beats; its heart rate is the median over those beats",
+  "The burst agrees when all three wavelengths found beats and their heart rates are within 2 bpm",
+  "Still: every 5 s accelerometer bin in the burst is still. Moving: at most half of them are"
+ ],
+ "summary": {
+  "still": {
+   "bursts_checked": 440,
+   "all_three_found_beats": 411,
+   "all_three_agree": 381,
+   "agree_share": 0.866
+  },
+  "moving": {
+   "bursts_checked": 59,
+   "all_three_found_beats": 9,
+   "all_three_agree": 3,
+   "agree_share": 0.051
+  }
+ },
+ "nights": [
+  {
+   "date": "2026-11-21",
+   "still": {
+    "bursts_available": 110,
+    "bursts_checked": 40,
+    "all_three_found_beats": 35,
+    "all_three_agree": 34,
+    "agree_share": 0.85,
+    "median_spread_bpm": 0.17
+   },
+   "moving": {
+    "bursts_available": 2,
+    "bursts_checked": 2,
+    "all_three_found_beats": 0,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": null
+   }
+  },
+  {
+   "date": "2026-11-22",
+   "still": {
+    "bursts_available": 192,
+    "bursts_checked": 40,
+    "all_three_found_beats": 36,
+    "all_three_agree": 34,
+    "agree_share": 0.85,
+    "median_spread_bpm": 0.17
+   },
+   "moving": {
+    "bursts_available": 8,
+    "bursts_checked": 8,
+    "all_three_found_beats": 2,
+    "all_three_agree": 2,
+    "agree_share": 0.25,
+    "median_spread_bpm": 0.63
+   }
+  },
+  {
+   "date": "2026-11-23",
+   "still": {
+    "bursts_available": 143,
+    "bursts_checked": 40,
+    "all_three_found_beats": 36,
+    "all_three_agree": 35,
+    "agree_share": 0.875,
+    "median_spread_bpm": 0.09
+   },
+   "moving": {
+    "bursts_available": 3,
+    "bursts_checked": 3,
+    "all_three_found_beats": 0,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": null
+   }
+  },
+  {
+   "date": "2026-11-24",
+   "still": {
+    "bursts_available": 230,
+    "bursts_checked": 40,
+    "all_three_found_beats": 40,
+    "all_three_agree": 40,
+    "agree_share": 1.0,
+    "median_spread_bpm": 0.08
+   },
+   "moving": {
+    "bursts_available": 12,
+    "bursts_checked": 12,
+    "all_three_found_beats": 1,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": 61.21
+   }
+  },
+  {
+   "date": "2026-11-25",
+   "still": {
+    "bursts_available": 136,
+    "bursts_checked": 40,
+    "all_three_found_beats": 39,
+    "all_three_agree": 37,
+    "agree_share": 0.925,
+    "median_spread_bpm": 0.12
+   },
+   "moving": {
+    "bursts_available": 2,
+    "bursts_checked": 2,
+    "all_three_found_beats": 0,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": null
+   }
+  },
+  {
+   "date": "2026-11-26",
+   "still": {
+    "bursts_available": 186,
+    "bursts_checked": 40,
+    "all_three_found_beats": 36,
+    "all_three_agree": 33,
+    "agree_share": 0.825,
+    "median_spread_bpm": 0.17
+   },
+   "moving": {
+    "bursts_available": 7,
+    "bursts_checked": 7,
+    "all_three_found_beats": 1,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": 14.19
+   }
+  },
+  {
+   "date": "2026-11-27",
+   "still": {
+    "bursts_available": 158,
+    "bursts_checked": 40,
+    "all_three_found_beats": 38,
+    "all_three_agree": 33,
+    "agree_share": 0.825,
+    "median_spread_bpm": 0.16
+   },
+   "moving": {
+    "bursts_available": 4,
+    "bursts_checked": 4,
+    "all_three_found_beats": 2,
+    "all_three_agree": 1,
+    "agree_share": 0.25,
+    "median_spread_bpm": 19.5
+   }
+  },
+  {
+   "date": "2026-11-28",
+   "still": {
+    "bursts_available": 154,
+    "bursts_checked": 40,
+    "all_three_found_beats": 38,
+    "all_three_agree": 34,
+    "agree_share": 0.85,
+    "median_spread_bpm": 0.08
+   },
+   "moving": {
+    "bursts_available": 3,
+    "bursts_checked": 3,
+    "all_three_found_beats": 1,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": 2.19
+   }
+  },
+  {
+   "date": "2026-11-29",
+   "still": {
+    "bursts_available": 168,
+    "bursts_checked": 40,
+    "all_three_found_beats": 36,
+    "all_three_agree": 31,
+    "agree_share": 0.775,
+    "median_spread_bpm": 0.2
+   },
+   "moving": {
+    "bursts_available": 2,
+    "bursts_checked": 2,
+    "all_three_found_beats": 1,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": 62.15
+   }
+  },
+  {
+   "date": "2026-11-30",
+   "still": {
+    "bursts_available": 79,
+    "bursts_checked": 40,
+    "all_three_found_beats": 39,
+    "all_three_agree": 38,
+    "agree_share": 0.95,
+    "median_spread_bpm": 0.08
+   },
+   "moving": {
+    "bursts_available": 4,
+    "bursts_checked": 4,
+    "all_three_found_beats": 0,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": null
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "still": {
+    "bursts_available": 115,
+    "bursts_checked": 40,
+    "all_three_found_beats": 38,
+    "all_three_agree": 32,
+    "agree_share": 0.8,
+    "median_spread_bpm": 0.24
+   },
+   "moving": {
+    "bursts_available": 12,
+    "bursts_checked": 12,
+    "all_three_found_beats": 1,
+    "all_three_agree": 0,
+    "agree_share": 0.0,
+    "median_spread_bpm": 89.67
+   }
+  }
+ ],
+ "note": "Real band data from the team wearer, one person. Agreement is a check on signal quality, not on the wearer's health."
+}
