@@ -108,8 +108,8 @@ await page.reload();
 await card(["Many serious complications after birth begin at home, after discharge.", "The next routine visit can be weeks away. The band she already wears sees every night."], 4200);
 await page.getByTestId("ward-list").waitFor();
 await hideCard();
-await caption("Her Baseline. A postpartum ward where every row is measured against that mother's own baseline.");
-await wait(3600);
+await caption("Her Baseline. The band alone can only ask her a question. Only her answers or a cuff reading reach a nurse.");
+await wait(4200);
 
 // ---- the thesis: one rough night is a watch for the clinician, and her phone stays calm
 await page.goto(`${BASE}/patient/S-01`);
@@ -138,14 +138,14 @@ await page.getByTestId("patient-detail").waitFor();
 await moment(/Mild watch/);
 await scrollTo("ppg-panel");
 await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
-await wait(5600);
+await wait(4300);
 await page.goto(`${BASE}/sensor-bio`);
 await page.getByTestId("wavelength-agreement").waitFor();
 await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
 await scrollTo("wavelength-agreement");
 await wait(400);
 await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off.");
-await wait(5200);
+await wait(4400);
 await page.goto(`${BASE}/tonight?night=2026-11-26`);
 await page.getByTestId("replay-stage").waitFor();
 await page.getByTestId("replay-restart").click();
