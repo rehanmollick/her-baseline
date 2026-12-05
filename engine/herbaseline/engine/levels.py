@@ -96,6 +96,8 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
             reason = f"One signal ({label}) has been clearly off her baseline for {single_streak[persistent[0]]} nights running. Watching quietly; she is not alerted."
             r["headline"] = "One signal, off for several nights"
             r["persistent_single"] = persistent
+            pat = {"pattern": "persistent_single", "evidence": [f"{label} clearly off for {single_streak[persistent[0]]} nights running"],
+                   "text": "One signal has stayed off her baseline on its own for several nights. Nothing else has moved with it, so she is not asked anything yet."}
         if level == 0 and prev_level >= 1:
             reason = ("Back within her usual range." if r["grade"] == "none"
                       else "No longer enough to watch: " + r["rule"].split(";")[0] + ".")
