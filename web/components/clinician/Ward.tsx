@@ -70,6 +70,14 @@ export function Ward() {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              className="btn btn-sm min-[1340px]:hidden"
+              onClick={() => window.dispatchEvent(new Event("herbaseline:tour-start"))}
+              data-testid="tour-start-ward"
+            >
+              Guided demo
+            </button>
           </div>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:gap-2.5" data-testid="level-counts">

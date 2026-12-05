@@ -182,6 +182,12 @@ export function GuidedTour() {
     go(0);
   }, [go]);
 
+  // other pages can start the tour (the ward header has a button for narrower screens)
+  useEffect(() => {
+    window.addEventListener("herbaseline:tour-start", start);
+    return () => window.removeEventListener("herbaseline:tour-start", start);
+  }, [start]);
+
   if (step === null || i === null) {
     return (
       <button
