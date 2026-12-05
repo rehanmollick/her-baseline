@@ -70,6 +70,20 @@ const ORB_SUB: Record<Mode, string> = {
   closed: "Back to quiet monitoring.",
 };
 
+export const CHIP: Record<string, string> = {
+  breast_pain: "Breast pain",
+  breast_red: "Red, warm spot",
+  fever_chills: "Fever or chills",
+  uterine: "Belly pain",
+  very_unwell: "Very unwell",
+  breathless: "Short of breath",
+  wound: "Wound worse",
+  headache: "Headache",
+  vision: "Vision changes",
+  swelling: "Swelling",
+  upper_pain: "Upper belly pain",
+};
+
 function lastNight(p: Patient, t: number): Night | null {
   let best: Night | null = null;
   for (const n of p.nights) if (n.t <= t && (!best || n.t > best.t)) best = n;
@@ -474,9 +488,9 @@ function Chevron() {
   );
 }
 
-function PhoneIcon() {
+function PhoneIcon({ size = 20 }: { size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
     </svg>
   );
@@ -651,13 +665,20 @@ function Cuff({ n, onSave, onBack }: { n: number; onSave: (sys: number, dia: num
 // ---------------------------------------------------------------- outcome
 
 function Result({ state, mode, onDone, onCall, onWhy }: { state: PatientState; mode: Mode; onDone: () => void; onCall: (who: "care" | "911") => void; onWhy: () => void }) {
-  const readings = state.cuff.map((c) => `${c.systolic}/${c.diastolic}`);
+  const readings = [
+    ...Object.keys(state.answers ?? {})
+      .filter((k) => state.answers![k] && CHIP[k])
+      .map((k) => CHIP[k]),
+    ...state.cuff.map((c) => `${c.systolic}/${c.diastolic}`),
+  ];
   const urgent = mode === "now" || mode === "emergency";
   const title =
     mode === "clear"
       ? state.cuff.length
         ? "Your readings look good"
-        : "Thanks. All clear."
+        : state.quick === "rough_night"
+          ? "Rest up. We'll keep watching."
+          : "Thanks. All clear."
       : mode === "today"
         ? "Call your care team today"
         : mode === "now"
@@ -677,7 +698,7 @@ function Result({ state, mode, onDone, onCall, onWhy }: { state: PatientState; m
           <span className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#e5484d] text-white" style={{ color: "#e5484d" }}>
             <span className="hb-pulse absolute inset-0 rounded-full" />
             <span className="relative text-white">
-              <PhoneIcon />
+              <PhoneIcon size={44} />
             </span>
           </span>
         ) : (

@@ -144,7 +144,7 @@ export function loopSteps(p: Patient, s: PatientState, t: number, live: LiveEven
       }
       return null;
     })();
-    out.push({ key: "routed", t: firstRouted, label: s.urgency === "now" ? "Call now" : "Call today", sub: "Routed", tone: 3, done: true });
+    out.push({ key: "routed", t: firstRouted, label: s.emergency_first ? "Call 911" : s.urgency === "now" ? "Call now" : "Call today", sub: "Routed", tone: 3, done: true });
   } else if (s.status === "reassured") {
     out.push({ key: "stood", t: s.answers || s.cuff.length ? Math.max(...mine.map((r) => r.t)) : null, label: "Stood down", sub: "No call needed", tone: 0, done: true });
     return out;
