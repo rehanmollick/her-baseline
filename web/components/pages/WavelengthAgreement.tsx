@@ -166,7 +166,7 @@ export function WavelengthAgreement() {
           </p>
           {api ? (
             <div className="mt-3 rounded-xl border border-hairline bg-surface-2 p-3" data-testid="wl-api">
-              <div className="eyebrow">Same minute, against /v1/biometrics</div>
+              <div className="eyebrow">Nearest reading within 2.5 minutes, against /v1/biometrics</div>
               <div className="tnum mt-2 grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-[1.5rem] font-bold leading-none">{num(api.agreeing_bursts.median_abs_diff_bpm, 2)} bpm</div>
