@@ -52,7 +52,7 @@ Mental health check-in (band picks the moment, Edinburgh Postnatal Depression Sc
 
 ### 3.1 Local export of our wearer (read-only, never commit)
 
-Path: `/Users/rehan/Downloads/SHP hackathon data/`
+Path: `~/Downloads/SHP hackathon data/`
 
 ```
 week1Raw/YYYYMMDD/{ppg.csv, imu.csv, bbi.csv, skin_temperature.csv}   Nov 20 to Nov 26
