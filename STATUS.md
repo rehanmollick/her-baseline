@@ -43,6 +43,17 @@ Newest first.
 
 **Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
 
+## Sat Dec 5, 5:50 AM CT
+**Cycle 11: seventh review (adversarial bug hunt), 91/100** (creativity 32, SDK 24, demo 18, polish 17). File: `qa/critique-20261205-0530.md`. The guided demo survived two full runs at both sizes plus Back, Skip, reload and restart with no errors. Bugs it found, all fixed:
+- **Unsafe, fixed:** on a call-now patient, if she had reported "No one picked up" and the nurse then acknowledged, the red 911 button disappeared. After an acknowledgement on call-now her phone now keeps a "Call 911" button and says "You said nobody picked up: if your phone has not rung in 10 minutes, call 911." A new end-to-end test covers this and the emergency case.
+- The hand-off now records which number was called (911 or the care line) everywhere it is shown. Opposite notes no longer stack on her phone.
+- "A nurse will call you in 10/30 minutes" ages out after two hours into "your care team is looking after this", with the date.
+- Skipping an Acknowledge step in the guided demo still acknowledges, so the next step's words stay true.
+- Clinician timeline tags hand-off and no-answer events "From her side", not "Care team".
+- Also new: `scripts/check_numbers.py` checks 24 hard-coded headline numbers in the docs, the guided demo and the video script against the built data; it runs in `npm test` and CI.
+- Known and left: while the clock plays, the first pause is the slow-trend patient (S-04) 37 minutes before S-01; changing it means re-seeding the simulation.
+- 73 Python tests, 19 web unit tests, 7 end-to-end walks, mother's-app walk, all green.
+
 ## Sat Dec 5, 5:30 AM CT
 **Cycle 10: third first-time judge, 82/100** (creativity 27, SDK 22, demo 17, polish 16). File: `qa/naive-judge-20261205-0515.md`. It took the guided demo with its play buttons and nothing broke. What it asked for, now done:
 - The judge presses Acknowledge (one button in the guide strip presses it on the page) instead of the demo doing it silently; same on the call-now patient.

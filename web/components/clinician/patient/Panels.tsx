@@ -18,6 +18,7 @@ const EVENT_LABEL: Record<PatientEvent["kind"], string> = {
   answers: "Her answers",
   cuff: "Cuff reading",
   care: "Care team",
+  handoff: "From her side",
 };
 
 const COLLAPSED_EVENTS = 3;

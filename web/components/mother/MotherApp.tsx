@@ -226,6 +226,9 @@ export function MotherApp({
           onAddReading={() => openCuff(cuffStage())}
           partnerHref={`/partner?patient=${patient.id}`}
           onNoAnswer={live.addNoAnswer}
+          noAnswerReported={live.responses.some((r) => r.type === "care_noanswer" && r.t >= (state.episode?.start_t ?? -Infinity) && r.t <= t)}
+          partnerCalled911={live.responses.some((r) => r.type === "care_partner" && /911/.test(r.text) && r.t >= (state.episode?.start_t ?? -Infinity) && r.t <= t)}
+          nowT={t}
           partnerCalled={live.responses.some((r) => r.type === "care_partner" && r.t >= (state.episode?.start_t ?? -Infinity) && r.t <= t)}
         />
         <div className="space-y-2.5 px-4 pb-4">

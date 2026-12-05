@@ -139,7 +139,7 @@ export function answersSummary(kind: CheckinKind, answers: Answers, list = true)
 
 export interface PatientEvent {
   t: number;
-  kind: "level" | "checkin_sent" | "answers" | "cuff" | "care";
+  kind: "level" | "checkin_sent" | "answers" | "cuff" | "care" | "handoff";
   title: string;
   detail?: string | null;
   level?: number;
@@ -217,7 +217,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
         const c = s.c;
         pending.push({
           t: c.t,
-          kind: "care",
+          kind: c.type === "care_partner" || c.type === "care_noanswer" ? "handoff" : "care",
           title:
             c.type === "care_ack"
               ? `Care team acknowledged${routedFirstT !== null && prev?.status === "routed" && prev.acknowledged_t === null ? `, ${fmtIntervalMin(c.t - routedFirstT)} after ${routedStepped ? "first routing" : "routing"}` : ""}`
@@ -228,7 +228,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
                   : c.type === "care_noanswer"
                     ? "She called the care line and nobody picked up. Call her"
                     : c.type === "care_partner"
-                    ? "Hand-off: someone she sent it to reports having called for her. This is not the care team's acknowledgement"
+                    ? `Hand-off: someone she sent it to reports having called ${/911/.test(c.text) ? "911" : "the care line"} for her. This is not the care team's acknowledgement`
                     : "Care team note",
           detail: c.type === "care_outreach" ? (st.status === "checkin" ? "Still waiting for her answers." : null) : c.text,
           live: c.live,

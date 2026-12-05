@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { fmtTime } from "@/lib/format";
+import { fmtDateTime, fmtTime } from "@/lib/format";
 import type { PatientState } from "@/lib/types";
 import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, handoffText, routedReason, sharedItems, whatToSay } from "./copy";
 import { BigButton, Card, PhoneIcon, TextAction } from "./parts";
@@ -28,7 +28,16 @@ export function Result({
   partnerHref,
   partnerCalled = false,
   onNoAnswer,
+  noAnswerReported = false,
+  partnerCalled911 = false,
+  nowT,
 }: {
+  /** She already reported that nobody picked up (kept across reloads and seats). */
+  noAnswerReported?: boolean;
+  /** The hand-off reported a 911 call, not the care line. */
+  partnerCalled911?: boolean;
+  /** Demo clock, to age the "a nurse will call you" message. */
+  nowT?: number;
   /** Tell the care team that she called and nobody picked up. */
   onNoAnswer?: () => void;
   /** Demo link to the page her hand-off opens for the person she sent it to. */
@@ -50,7 +59,9 @@ export function Result({
   const acked = seenByNurse && !emergencyFirst;
   const say = whatToSay(state, day, temperature);
   // "Nobody answered" opens the next step. "Send this to someone" hands the call to a partner.
-  const [noAnswer, setNoAnswer] = useState(false);
+  const [tapped, setNoAnswer] = useState(false);
+  // with a live store the report is the single source of truth, so "Start over" clears it too
+  const noAnswer = onNoAnswer ? noAnswerReported : tapped;
   const [sent, setSent] = useState<"shared" | "copied" | "manual" | null>(null);
   const handoff = handoffText(state, day, temperature, emergencyFirst);
 
@@ -75,6 +86,8 @@ export function Result({
     }
   };
   const shared = sharedItems(state);
+  // hours later the promise of a call back is no longer news
+  const staleAck = acked && nowT !== undefined && nowT - (state.acknowledged_t as number) > 2 * 3_600_000;
 
   let hero;
   if (acked) {
@@ -83,10 +96,13 @@ export function Result({
         <p className="text-[0.86rem] font-bold uppercase tracking-[0.07em] text-accent-strong">Your care team is involved</p>
         <h1 className="font-title mt-1.5 text-[1.85rem] font-medium leading-[1.15]">Your care team is on this</h1>
         <p className="mt-2.5 text-[1.08rem] leading-snug text-ink-2">
-          A nurse saw your check-in at {fmtTime(state.acknowledged_t as number)} and will call you.{" "}
-          {now
-            ? "If your phone has not rung in 10 minutes, call them. If you feel worse or cannot reach them, call 911."
-            : "If you have not heard from them in 30 minutes, or you feel worse, call them."}
+          {staleAck
+            ? `A nurse saw your check-in (${fmtDateTime(state.acknowledged_t as number)}) and your care team is looking after this. If you feel worse, call them.`
+            : now
+              ? noAnswer
+                ? `A nurse saw this at ${fmtTime(state.acknowledged_t as number)} and will call you. You said nobody picked up: if your phone has not rung in 10 minutes, call 911.`
+                : `A nurse saw your check-in at ${fmtTime(state.acknowledged_t as number)} and will call you. If your phone has not rung in 10 minutes, call them. If you feel worse or cannot reach them, call 911.`
+              : `A nurse saw your check-in at ${fmtTime(state.acknowledged_t as number)} and will call you. If you have not heard from them in 30 minutes, or you feel worse, call them.`}
         </p>
       </div>
     );
@@ -180,6 +196,12 @@ export function Result({
     calls = (
       <>
         {careLine(acked ? "secondary" : "urgent", true)}
+        {acked && now && !staleAck ? (
+          <BigButton href="tel:911" variant="urgent-outline" testId="call-911-after-ack" className="!min-h-[56px]">
+            <PhoneIcon />
+            <span>Call 911</span>
+          </BigButton>
+        ) : null}
         {acked ? null : noAnswer ? (
           <div className="rounded-2xl border-2 border-hairline-strong bg-surface px-4 py-3" data-testid="no-answer-next" role="status">
             <p className="text-[1.08rem] font-bold leading-snug text-ink">Try again in 15 minutes.</p>
@@ -224,8 +246,18 @@ export function Result({
 
       {partnerCalled && !acked ? (
         <div className="rounded-xl bg-accent-soft px-4 py-3" data-testid="partner-called-note" role="status">
-          <p className="text-[1.05rem] font-bold leading-snug text-accent-strong">Someone you sent this to has made the call.</p>
-          <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">Keep your phone close. Your care team may ring you back. If you feel worse, call 911.</p>
+          <p className="text-[1.05rem] font-bold leading-snug text-accent-strong">
+            {partnerCalled911 ? "Someone you sent this to has called 911." : "Someone you sent this to has made the call."}
+          </p>
+          <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">
+            {emergencyFirst
+              ? partnerCalled911
+                ? "Stay where you are and keep your phone with you."
+                : "They called your care team. 911 still comes first: call now if nobody has."
+              : noAnswer
+                ? "If they could not get through either, follow the step below."
+                : "Keep your phone close. Your care team may ring you back. If you feel worse, call 911."}
+          </p>
         </div>
       ) : null}
 

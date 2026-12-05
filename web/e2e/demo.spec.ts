@@ -232,3 +232,26 @@ test("three seats: a tap in one seat shows in the other two", async ({ page }) =
   await expect(care).toHaveAttribute("data-acknowledged", "1");
   await expect(page.getByTestId("seat-mother")).toContainText(/care team is on this/i);
 });
+
+test("an acknowledgement never takes 911 guidance off her phone", async ({ page }) => {
+  await fresh(page);
+  // call-now: she reports nobody picked up, then the nurse acknowledges
+  await page.goto("/together?patient=S-02");
+  const phone = page.getByTestId("seat-mother");
+  await phone.getByTestId("nobody-answered").click();
+  await expect(phone).toContainText(/call 911 now/i);
+  await page.getByTestId("seat-acknowledge").click();
+  await expect(phone).toContainText(/care team is on this/i);
+  await expect(phone.getByTestId("call-911-after-ack")).toBeVisible();
+  await expect(phone).toContainText(/has not rung in 10 minutes, call 911/);
+  // emergency: the hand-off reports a 911 call, the nurse acknowledges, and "Call 911 now" stays
+  await page.goto("/together?patient=S-03");
+  const phone3 = page.getByTestId("seat-mother");
+  await expect(phone3).toContainText("Call 911 now");
+  await page.getByTestId("partner-called").click();
+  await expect(page.getByTestId("partner-called-note")).toContainText("has called 911");
+  await expect(page.getByTestId("seat-events")).toContainText("reports having called 911");
+  await page.getByTestId("seat-acknowledge").click();
+  await expect(phone3).toContainText("Call 911 now");
+  await expect(phone3.getByTestId("call-911")).toBeVisible();
+});

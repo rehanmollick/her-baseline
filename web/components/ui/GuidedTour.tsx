@@ -506,7 +506,13 @@ export function GuidedTour() {
               >
                 {playing ? "Playing…" : (step.autoLabel ?? "Play it")}
               </button>
-              <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(i + 1)} data-testid="tour-skip">
+              <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => {
+                  // skipping the Acknowledge step still acknowledges, so the next step's words stay true
+                  if (step.auto?.some((a) => "click" in a && a.click === "ack-button")) visibleByTestId("ack-button")?.click();
+                  go(i + 1);
+                }}
+                data-testid="tour-skip"
+              >
                 Skip
               </button>
             </>

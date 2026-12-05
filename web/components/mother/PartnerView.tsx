@@ -49,7 +49,7 @@ export function PartnerScreen({ p, state, t, live }: { p: Patient; state: Patien
                     {acked
                       ? "They have her answers and readings. Stay with her and keep the phone close."
                       : emergencyFirst
-                        ? "Her answers need emergency help now. Call 911 first, then her care team. This is not a diagnosis."
+                        ? "What she reported needs emergency help now. Call 911 first, then her care team. This is not a diagnosis."
                         : "Her answers and readings fit a pattern her care team should check. This is not a diagnosis."}
                   </p>
                 </div>
@@ -76,7 +76,7 @@ export function PartnerScreen({ p, state, t, live }: { p: Patient; state: Patien
                     ) : (
                       <button
                         type="button"
-                        onClick={live.addPartnerCalled}
+                        onClick={() => live.addPartnerCalled(emergencyFirst)}
                         className="min-h-[54px] cursor-pointer rounded-2xl border-2 border-ink bg-surface text-[1.1rem] font-bold text-ink"
                         data-testid="partner-called"
                       >

@@ -23,7 +23,7 @@ function eventLine(r: LiveEvent): { who: string; text: string } {
     return { who: "Her phone", text: r.quick ? "One-tap answer: rough night, she says she is fine" : `Check-in answered, ${yes} yes` };
   }
   if (r.type === "cuff") return { who: "Her phone", text: `Cuff reading ${r.systolic}/${r.diastolic}${r.heart_rate ? `, pulse ${r.heart_rate}` : ""}` };
-  if (r.type === "care_partner") return { who: "Hand-off", text: "Someone she sent it to reports having called. Not an acknowledgement." };
+  if (r.type === "care_partner") return { who: "Hand-off", text: `Someone she sent it to reports having called ${/911/.test(r.text) ? "911" : "the care line"}. Not an acknowledgement.` };
   if (r.type === "care_noanswer") return { who: "Her phone", text: "She called the care line and nobody picked up." };
   if (r.type === "care_ack") return { who: "Care team", text: "Acknowledged" };
   if (r.type === "care_outreach") return { who: "Care team", text: r.text };

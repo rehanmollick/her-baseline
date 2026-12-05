@@ -312,7 +312,7 @@ export interface Live {
   /** The care team reached out about an unanswered check-in ("Reached her", "Left a message"). */
   addCareOutreach: (text: string) => void;
   /** Someone she sent the hand-off to taps "I've called them". Display only. */
-  addPartnerCalled: () => void;
+  addPartnerCalled: (called911?: boolean) => void;
   /** She tapped "No one picked up" after calling the care line. Display only. */
   addNoAnswer: () => void;
   addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => void;
@@ -362,7 +362,12 @@ export function useLive(patientId: string | null | undefined): Live {
     [add],
   );
   const addPartnerCalled = useCallback(
-    () => add({ t: Math.round(clock.t), type: "care_partner", text: "Someone she sent the hand-off to reports having called the care line for her." }),
+    (called911 = false) =>
+      add({
+        t: Math.round(clock.t),
+        type: "care_partner",
+        text: called911 ? "Someone she sent the hand-off to reports having called 911 for her." : "Someone she sent the hand-off to reports having called the care line for her.",
+      }),
     [add],
   );
   const addNoAnswer = useCallback(
