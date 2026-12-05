@@ -13,6 +13,9 @@ The Python pipeline (`python -m herbaseline.build`, run from `engine/`) writes J
 | `pulse_model.json` | Pulse-shape screen model card: training data, features, cross-validation, band application, limits |
 | `ppg_snippets.json` | Raw PPG snippets with detected beats, and beat templates |
 | `sensorbio_usage.json` | Sensor Bio endpoints called, call counts, last sync, coverage per pseudonymized member |
+| `engine_stats.json` | Measured false-alarm and detection numbers: healthy simulations, simulated conditions, real bands |
+| `sensitivity.json` | The engine re-run at six thresholds (real, healthy-simulated, conditions): the Quiet page dial |
+| `daytime_ppg.json` | Real daytime heart rate and pulse amplitude from green PPG bursts, and the fast-pattern rule run on them |
 
 ## index.json
 
@@ -38,7 +41,7 @@ The Python pipeline (`python -m herbaseline.build`, run from `engine/`) writes J
   story: string,
   condition: "infection" | "hypertensive" | "hemorrhage" | "heart_failure" | null,
   delivered: "YYYY-MM-DD" | null,        // days postpartum = floor((clock - delivered) / day); null for real bands (not postpartum patients)
-  vignette: { age, delivery, feeding, risk_factors: string[], summary } | null,
+  vignette: { age, delivery, feeding, risk_factors: string[], summary, next_scheduled_contact?: { date, what } } | null,
   signals_available: ["hr","hrv","resp","spo2","temp"],
   timeline: [TimelineEntry],              // sorted by t
   scripted: [Response],                   // what the simulated mother answers, and when
@@ -70,6 +73,9 @@ Index fields plus:
 ```
 nights: [{
   date, t, start_ms, end_ms, start_local, end_local, hours, asleep_hours, fragmentation,
+  sleep_stretches?, longest_stretch_hours?,   // simulated: stretches of unbroken sleep
+  pooled_sessions?, pooled_asleep_hours?,     // real: sleep sessions pooled into this night
+  sensorbio_scores?: { recovery?, sleep?, activity? },   // Sensor Bio's own scores from /v1/scores
   hr, resting_hr, hrv, resp, temp?, spo2?, pulse_amp?, pulse_drift?, pulse_screen_positive?, steps?,
   pulse_drift_detail?: { n_baseline_nights, baseline, features: [{ feature, value, usual, z, toward_higher_bp, weight }] },   // real wearer only
   pulse_ood?,                             // real wrist data: the pulse-shape screen abstained (outside training distribution)
@@ -108,6 +114,8 @@ state_at(patient, t, live?) -> {
 ```
 
 - `live` is the list of responses entered in the app during the demo (same shape as `scripted`, with `t` set to the demo clock when entered). When an episode has any live response, live replaces the script for that episode.
+- `live` may also carry care events clicked in the clinician view: `{ t, type: "care_ack", text }`. They are merged into the care list and set `acknowledged_t`.
+- The state also returns `emergency_first` (true when the matched routing rule says emergency services come before the care line).
 - Level names: 0 Quiet, 1 Watch (clinician only, mother not alerted), 2 Check-in (mother's app asks), 3 Contact care team.
 
 ## Web lib contract (web/lib)
@@ -116,5 +124,5 @@ state_at(patient, t, live?) -> {
 - `data.ts`: `loadIndex()`, `loadPatient(id)`, `loadRules()`, `loadPulseModel()`, `loadSnippets()`, `loadUsage()`: fetch from `/artifacts/...`, cached in memory.
 - `rules.ts`: `evaluateBp(readings)`, `shockIndex(hr, systolic)`, `evaluateCheckin(kind, answers)`, `applyResponses(level, kind, answers, cuff, heartRate)`.
 - `state.ts`: `stateAt(patient, t, live)`.
-- `clock.ts`: demo clock store shared by both views and across tabs (localStorage + BroadcastChannel): `useClock()` gives `{ t, setT, playing, play, pause, speed }`; `useLive(patientId)` gives live responses plus `addCheckin`, `addCuff`, `reset`.
+- `clock.ts`: demo clock store shared by both views and across tabs (localStorage + BroadcastChannel): `useClock()` gives `{ t, setT, playing, play, pause, speed }`; `useLive(patientId)` gives live events plus `addCheckin`, `addCuff`, `addCareAck`, `reset`; `liveResponses(events)` filters to her answers and cuff readings.
 - `format.ts`: Central-time date formatting, days postpartum, level names and colors.
