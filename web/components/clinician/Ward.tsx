@@ -65,7 +65,7 @@ export function Ward() {
     // after the reorder animation settles, put her row just under the pinned note
     window.setTimeout(() => {
       const el = document.querySelector(`[data-testid="ward-row-${id}"]`);
-      const under = window.innerWidth < 640 ? 210 : 150;
+      const under = window.innerWidth < 640 ? 230 : 190;
       if (el) window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - under), behavior: "smooth" });
     }, 650);
   }, [rows, clock.playing, clock.t, live]);
@@ -132,13 +132,10 @@ export function Ward() {
           >
             Start the guided demo
           </button>
-          <span className="text-center text-[0.82rem] text-muted">
-            About 4 minutes, 15 steps. Or{" "}
-            <button type="button" className="font-bold text-accent-strong underline" onClick={() => play()} data-testid="hero-play">
-              play the week
-            </button>
-            : the clock stops when someone needs a nurse.
-          </span>
+          <button type="button" className="btn whitespace-nowrap !py-2" onClick={() => play()} data-testid="hero-play">
+            ▶ Or play the week
+          </button>
+          <span className="text-center text-[0.82rem] text-muted">15 steps, about 5 minutes. Playing the week stops by itself when someone needs a nurse.</span>
         </div>
       </section>
       {pausedFor ? (

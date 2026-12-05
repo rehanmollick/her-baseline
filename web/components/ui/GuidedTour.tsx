@@ -109,45 +109,26 @@ const STEPS: Step[] = [
     text: "Signals alone stop at a check-in. Her answers and thermometer reading routed her: a same-day call, with the reason in real units. She is first on the ward, not yet acknowledged.",
   },
   {
-    path: "/patient/S-01",
+    path: "/together?patient=S-01",
     moment: { id: "S-01", label: /Routed to care team/ },
-    title: "The nurse acknowledges",
-    text: "The nurse presses Acknowledge. The panel records who has it and since when, and her ward row drops to in care.",
-    tryIt: "Press it on the page or here.",
-    auto: [{ click: "ack-button" }],
+    title: "Or someone she trusts makes the call",
+    text: "All three views on one clock: her phone, the page her hand-off opens, and her care team's row. At 3 AM the person most able to make a phone call is often not her.",
+    auto: [{ click: "partner-called" }],
+    autoLabel: "Tap \"I've called them\"",
+  },
+  {
+    path: "/together?patient=S-01",
+    moment: { id: "S-01", label: /Routed to care team/ },
+    title: "The nurse acknowledges, and her phone changes",
+    text: "The hand-off is reported to the care team but never counts as their acknowledgement. When the nurse acknowledges, her phone says a nurse saw it and will call.",
+    auto: [{ click: "seat-acknowledge" }],
     autoLabel: "Press Acknowledge",
-  },
-  {
-    path: "/mother?patient=S-01",
-    moment: { id: "S-01", label: /Routed to care team/ },
-    title: "Her phone: your care team is on this",
-    text: "The loop closes on her side. The same acknowledgement changes her screen, so she is not left wondering whether anyone saw it.",
-  },
-  {
-    path: "/patient/R-01",
-    moment: { id: "R-01", label: /Mild watch/ },
-    title: "Real band data: our own wearer",
-    back: "on a real band",
-    text: ({ wearer, t }) => {
-      const night = wearer && t !== null ? latestNight(wearer, t) : null;
-      const wa = night?.wavelength_agreement;
-      const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
-      return `When pulse shape drifts for nights, we ask for a cuff reading; we never estimate blood pressure. Here it is on a real band after a few drinks: ${agree}, and the shape crossed the threshold that night only. An anecdote.`;
-    },
-    tryIt: "Toggle a wavelength off and on. Below: that night's average beat over the baseline beat.",
-    focus: "ppg-panel",
-  },
-  {
-    path: "/sensor-bio",
-    title: "Built on Sensor Bio",
-    text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: colour tells us about motion, pulse size about fit, and a rule we set afterwards names the one night our numbers were off.",
-    cta: { label: "Replay a real night", href: "/tonight?night=2026-11-26" },
   },
   {
     path: "/patient/S-02",
     moment: { id: "S-02", label: /Cuff reading requested/ },
-    title: "The same drift, on a simulated mother",
-    text: "Day 5, heart rate normal, no history of high blood pressure. Her pulse shape drifted on two nights, so the next step is the real measurement.",
+    title: "A second mother: her pulse shape drifts",
+    text: "Day 5, heart rate normal, no history of high blood pressure. The shape of her pulse, read from raw PPG, drifted from her own baseline on two nights. We never estimate blood pressure from it: we ask for a cuff reading.",
   },
   {
     path: "/mother?patient=S-02",
@@ -176,9 +157,29 @@ const STEPS: Step[] = [
     path: "/patient/S-02",
     moment: { id: "S-02", label: /Severe range/ },
     title: "Severe range: call now",
-    text: "A published threshold crossed on a cuff reading. Her phone shows unmistakable call-now guidance and the clinician sees the readings and the criterion.",
+    text: "A published threshold crossed on a cuff reading. The clinician sees both readings and the criterion; her phone already shows call-now guidance.",
     auto: [{ click: "ack-button" }],
     autoLabel: "Press Acknowledge",
+  },
+  {
+    path: "/patient/R-01",
+    moment: { id: "R-01", label: /Mild watch/ },
+    title: "Real band data: our own wearer",
+    back: "on a real band",
+    text: ({ wearer, t }) => {
+      const night = wearer && t !== null ? latestNight(wearer, t) : null;
+      const wa = night?.wavelength_agreement;
+      const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
+      return `Now the real band behind that. Raw 50 Hz PPG in three colours from our own wearer, with the beats our own code found: ${agree} that night, and the pulse shape crossed our threshold on this night only. One night, one person: an anecdote.`;
+    },
+    tryIt: "Toggle a wavelength off and on.",
+    focus: "ppg-panel",
+  },
+  {
+    path: "/sensor-bio",
+    title: "Built on Sensor Bio",
+    text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: colour tells us about motion, pulse size about fit, and a rule we set afterwards names the one night our numbers were off.",
+    cta: { label: "Replay a real night", href: "/tonight?night=2026-11-26" },
   },
   {
     path: "/patient/R-01",
@@ -199,8 +200,8 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
     ackPatient: "S-02",
-    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now.",
-    tryIt: "Patients S-03 and S-04 show delayed bleeding and a slow heart-strain trend.",
+    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the three in care are the two you saw and Patient S-04, routed on a slow heart-strain trend.",
+    tryIt: "Patient S-03 shows delayed bleeding, later that day.",
   },
 ];
 
@@ -491,7 +492,7 @@ export function GuidedTour() {
             Back
           </button>
           {step.cta && onStepPage ? (
-            <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => router.push(step.cta!.href)} data-testid="tour-cta">
+            <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => router.push(step.cta!.href)} data-testid="tour-cta">
               {step.cta.label}
             </button>
           ) : null}

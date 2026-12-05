@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { resetAllLive, useClock } from "@/lib/clock";
 import { CLOCK_SPEEDS, DAY_MS } from "@/lib/config";
@@ -10,6 +11,8 @@ const STEP_MS = 5 * 60 * 1000;
 /** The demo clock: the scrubber that drives every view. Dragging it replays days in seconds. */
 export function DemoClock({ className = "" }: { className?: string }) {
   const clock = useClock();
+  const pathname = usePathname() ?? "/";
+  const onWard = pathname === "/" || pathname.startsWith("/ward");
   const { t, range, ready, playing, speed } = clock;
   // Phones: one compact line (play, time, speed). The scrubber and reset open on demand.
   const [open, setOpen] = useState(false);
@@ -71,7 +74,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
             )}
           </button>
           <div className="min-w-0 leading-tight">
-            <div className="eyebrow hidden !text-accent sm:block">{playing ? "Demo clock · playing" : "Demo clock · press play"}</div>
+            <div className="eyebrow hidden !text-accent sm:block">{playing ? "Demo clock · playing" : onWard ? "Demo clock · press play" : "Demo clock"}</div>
             <div className="tnum whitespace-nowrap text-[0.95rem] font-bold sm:text-[1.12rem]" data-testid="clock-time">
               {ready ? (
                 <>

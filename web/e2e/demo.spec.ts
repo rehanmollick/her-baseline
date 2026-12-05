@@ -144,43 +144,55 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
 });
 
 test("guided demo walks every step and lands each story on the right state", async ({ page }) => {
+  test.setTimeout(120_000);
   await fresh(page);
   await page.getByTestId("tour-start").click();
   const tour = page.getByTestId("tour");
   const N = 15;
+  const vis = (id: string) => page.getByTestId(id).filter({ visible: true });
+  const play = async () => {
+    await page.getByTestId("tour-play").click();
+    await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
+  };
   for (let i = 0; i < N; i++) {
     await expect(tour).toContainText(`${i + 1} of ${N}`);
-    await beat(page, PACE * 2);
-    if (i === 1) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toContainText("Watch");
-    if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
-    if (i === 3) test.setTimeout(90_000);
-    if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast symptoms with a rising temperature and heart rate: same-day call/i);
-    // the Acknowledge step: one button presses it on the page, and her phone changes
-    if (i === 5) {
-      await page.getByTestId("tour-play").click();
-      await expect(page.getByTestId("action-panel").filter({ visible: true })).toHaveAttribute("data-acknowledged", "1");
-      await expect(page.getByTestId("tour-next")).toBeVisible();
+    await page.waitForTimeout(700);
+    if (i === 1) await expect(vis("patient-detail")).toContainText("Watch");
+    // her phone: the demo taps her answers and it ends on her result screen
+    if (i === 3) {
+      await expect(vis("checkin-card")).toBeVisible();
+      await play();
+      await expect(vis("result")).toHaveAttribute("data-urgency", "same_day");
     }
-    if (i === 6) await expect(page.getByText(/care team is on this/i).filter({ visible: true }).first()).toBeVisible();
-    if (i === 7) await expect(tour).toContainText(/Back to Nov 26, on a real band/);
-    if (i === 8) await expect(page).toHaveURL(/sensor-bio/);
-    if (i === 11) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
-    if (i === 12) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toHaveAttribute("data-status", "checkin");
-    if (i === 13) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
-    if (i === 14) await expect(page.getByTestId("ward-list").filter({ visible: true })).toBeVisible();
+    if (i === 4) await expect(vis("action-headline")).toContainText(/breast symptoms with a rising temperature and heart rate: same-day call/i);
+    // all three views: the hand-off reaches her phone and the care team, and is not an acknowledgement
+    if (i === 5) {
+      await play();
+      await expect(vis("partner-called-note")).toBeVisible();
+      await expect(vis("seat-clinician")).toHaveAttribute("data-acknowledged", "0");
+    }
+    // the nurse acknowledges, and her phone changes
+    if (i === 6) {
+      await play();
+      await expect(vis("seat-clinician")).toHaveAttribute("data-acknowledged", "1");
+      await expect(vis("seat-mother")).toContainText(/care team is on this/i);
+    }
+    if (i === 8) {
+      await play();
+      await expect(vis("result")).toHaveAttribute("data-urgency", "now");
+    }
+    if (i === 9) await expect(vis("action-headline")).toContainText(/severe-range blood pressure/i);
+    if (i === 10) await expect(tour).toContainText(/Back to Nov 26, on a real band/);
+    if (i === 11) await expect(page).toHaveURL(/sensor-bio/);
+    if (i === 12) await expect(vis("patient-detail")).toHaveAttribute("data-status", "checkin");
+    if (i === 13) await expect(vis("quiet-headline")).toBeVisible();
     // the tour closes on a ward where nobody is left waiting
-    if (i === 14) await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
-    // steps 4 and 11 can play her answers: the demo taps her phone, and it must end on her result screen
-    if (i === 3 || i === 10) {
-      await page.getByTestId("tour-play").click();
-      await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByTestId("result").filter({ visible: true })).toHaveAttribute("data-urgency", i === 3 ? "same_day" : "now");
+    if (i === 14) {
+      await expect(vis("ward-list")).toBeVisible();
+      await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
     }
     // any other step that offers to do something (Acknowledge on the call-now patient): let it
-    if (await page.getByTestId("tour-play").isVisible()) {
-      await page.getByTestId("tour-play").click();
-      await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
-    }
+    if (await page.getByTestId("tour-play").isVisible()) await play();
     await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
   }
   await expect(tour).toHaveCount(0);

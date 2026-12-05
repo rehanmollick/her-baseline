@@ -49,7 +49,7 @@ function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState;
         <span className="text-[1.15rem] font-bold">{p.display}</span>
         <DataTag tag={p.tag} size="sm" />
       </div>
-      <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber subdued={acked} className="self-start" />
+      <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber subdued={acked} className="self-start max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
       {waiting ? (
         <p className="text-[1.02rem] font-bold text-l3" data-testid="seat-waiting">
           Not yet acknowledged{since !== null ? ` · routed ${fmtRelative(since, t)}` : ""}
@@ -99,7 +99,16 @@ function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState;
 
 function subscribeResize(cb: () => void) {
   window.addEventListener("resize", cb);
-  return () => window.removeEventListener("resize", cb);
+  window.addEventListener("herbaseline:tour-size", cb);
+  return () => {
+    window.removeEventListener("resize", cb);
+    window.removeEventListener("herbaseline:tour-size", cb);
+  };
+}
+
+function frameFit(): number {
+  const tour = document.querySelector<HTMLElement>('[data-testid="tour"]');
+  return Math.max(360, Math.min(700, window.innerHeight - 436 - (tour ? tour.offsetHeight : 0)));
 }
 
 /**
@@ -115,7 +124,7 @@ export function Together() {
   const clock = useClock();
   const live = useLive(id);
   // sized so both frames end above the clock bar: title, jump row and seat labels sit above them
-  const frameHeight = useSyncExternalStore(subscribeResize, () => Math.max(430, Math.min(700, window.innerHeight - 436)), () => 460);
+  const frameHeight = useSyncExternalStore(subscribeResize, frameFit, () => 460);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const p = loaded.data;
   const state = useMemo(() => (p && clock.ready ? stateAt(p, clock.t, live.responses) : null), [p, clock.ready, clock.t, live.responses]);

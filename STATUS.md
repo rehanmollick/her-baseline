@@ -4,9 +4,9 @@ Newest first.
 
 ## Morning report (Sat Dec 5, written 6:15 AM CT for 7:30)
 
-**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now: 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
+**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now (7:20 AM): 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
-**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
+**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
 **Look at these first** (in `qa/screens/morning/`):
 - [01-ward-home.png](qa/screens/morning/01-ward-home.png): home, with the pitch, the rule and "Start the guided demo"
@@ -44,6 +44,15 @@ Newest first.
 5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
+
+## Sat Dec 5, 7:20 AM CT
+**Cycle 13: fourth first-time judge, 82/100** (creativity 28, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0700.md`. It named the one new idea unprompted ("the band may only ask; only her answers or a cuff reading reach a nurse"), so the home pitch is working. Its structural ask, the third time a first-time judge has made it, is now done:
+- **Guided demo reordered:** both simulated mothers run uninterrupted (steps 1 to 10), then the real-band evidence as one block (our wearer's raw PPG, the Sensor Bio page, the real check-in), then Quiet by design and the closing ward.
+- **The hand-off and the acknowledgement are steps 6 and 7, on "All three views":** the viewer taps "I've called them", then Acknowledge, and watches all three seats change. This replaces two single-page steps.
+- "Play the week" is a real button under "Start the guided demo". "Replay a real night" on the Sensor Bio step is a secondary button. The pinned pause note no longer covers the routed row's headline. The clock says "press play" on the ward only.
+- Still open from its list: Presentation size clips the nav and clock labels at 1440 (check before using it on stage); the tour is about 5 to 6 minutes at reading speed, not 4.
+- First-time-judge scores so far: 81, 81, 82, 82. Creativity moved 27 → 28. The rest of the gap is what code cannot fix (simulated cases, one wearer, a silent video with no person).
+- 75 Python tests, 19 web unit tests, 8 end-to-end walks, mother's-app walk: all green.
 
 ## Sat Dec 5, 6:41 AM CT
 **Cycle 12: obstetric-nurse clinical review.** File: `qa/critique-20261205-0630-nurse.md` (47 scripted runs through the real phone, each checked against the clinician page). The published thresholds all routed correctly and the two sides agreed in every run. The under-triage was in combinations and in our own symptom rules. Changed (rules version 4, both the Python engine and the web mirror, with tests):
