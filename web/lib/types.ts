@@ -160,6 +160,8 @@ export interface Night {
     features: { feature: string; value: number; usual: number; z: number; toward_higher_bp: boolean; weight: number }[];
   } | null;
   pulse_ood?: boolean;
+  /** Sensor Bio's own daily scores from /v1/scores (real bands only). */
+  sensorbio_scores?: { recovery?: number; sleep?: number; activity?: number } | null;
   raw_ppg?: { channel?: string; n_clean_beats?: number; hr_bpm?: number | null; abstained?: boolean } | null;
   pulse_screen_positive?: boolean | null;
   steps?: number | null;
@@ -206,6 +208,12 @@ export interface WardIndex {
   pulse_threshold: number;
   simulation_variability?: Record<string, number>;
   raw_validation?: RawValidation;
+  recovery_agreement?: {
+    n_nights: number;
+    spearman: number | null;
+    median_recovery_by_level: Record<string, { nights: number; median_recovery: number }>;
+    note: string;
+  } | null;
   patients: PatientIndex[];
 }
 

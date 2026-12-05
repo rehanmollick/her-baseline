@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { DataTag } from "@/components/ui/DataTag";
+import { LevelChip } from "@/components/ui/LevelChip";
 import { DocPage, Section } from "@/components/ui/DocPage";
 import { fmtDateKey } from "@/lib/format";
 import { useIndex, usePulseModel, useUsage } from "@/lib/hooks";
@@ -233,6 +234,39 @@ export function SensorBio() {
               </div>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {index?.recovery_agreement ? (
+        <section className="card p-4 sm:p-6" data-testid="recovery-agreement">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="section-title">Do our flags agree with Sensor Bio&apos;s recovery score?</h2>
+            <DataTag tag="Real band data" />
+          </div>
+          <p className="mt-1 text-[0.92rem] text-muted">
+            {index.recovery_agreement.n_nights} real nights across the bands in the ward. Recovery score from /v1/scores.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
+            {(["0", "1", "2"] as const).map((lv) => {
+              const row = index.recovery_agreement?.median_recovery_by_level?.[lv];
+              if (!row) return null;
+              return (
+                <div key={lv} className="rounded-xl border border-hairline bg-surface p-3">
+                  <LevelChip level={Number(lv) as 0 | 1 | 2} size="sm" />
+                  <div className="tnum mt-2 text-[2rem] font-bold leading-none">{row.median_recovery}</div>
+                  <div className="mt-1 text-[0.88rem] font-bold">median Sensor Bio recovery</div>
+                  <div className="tnum text-[0.82rem] text-muted">{row.nights} nights at this level</div>
+                </div>
+              );
+            })}
+            <div className="rounded-xl border border-hairline bg-surface p-3">
+              <div className="eyebrow">Rank correlation</div>
+              <div className="tnum mt-2 text-[2rem] font-bold leading-none">{index.recovery_agreement.spearman}</div>
+              <div className="mt-1 text-[0.88rem] font-bold">our score vs recovery</div>
+              <div className="text-[0.82rem] text-muted">Spearman; negative means we flag the nights recovery scores low</div>
+            </div>
+          </div>
+          <p className="mt-3 max-w-[90ch] text-[0.92rem] text-muted">{index.recovery_agreement.note}</p>
         </section>
       ) : null}
 

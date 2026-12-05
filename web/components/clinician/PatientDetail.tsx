@@ -379,6 +379,17 @@ function WhyPanel({
                 ) : null}
               </div>
             ) : null}
+            {night.sensorbio_scores?.recovery !== undefined ? (
+              <div className="md:col-span-2">
+                <dt className="eyebrow">Sensor Bio recovery score that morning</dt>
+                <dd className="tnum mt-0.5 text-[0.95rem]">
+                  <strong>{night.sensorbio_scores.recovery}</strong> of 100, from /v1/scores.{" "}
+                  <span className="text-muted">
+                    Recovery says how ready the wearer is; the panel above says which signals moved against the personal baseline, and why.
+                  </span>
+                </dd>
+              </div>
+            ) : null}
             <div className="md:col-span-2">
               <dt className="eyebrow">Pulse-shape screen</dt>
               <dd className="tnum mt-0.5 text-[0.95rem]">

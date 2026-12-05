@@ -31,7 +31,7 @@ HALF_HOUR = 30 * 60 * 1000
 
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
               "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
-              "steps", "late_workout", "late_workout_note", "sources"]
+              "steps", "late_workout", "late_workout_note", "sensorbio_scores", "sources"]
 
 
 def _local_ms(s: str) -> int:
@@ -83,6 +83,22 @@ def daily_steps_api(pseud: str) -> dict[str, int]:
     return out
 
 
+def api_scores(pseud: str) -> dict[str, dict[str, float]]:
+    """Sensor Bio's own daily scores from /v1/scores, by date."""
+    d = config.CACHE_DIR / pseud / "scores"
+    out: dict[str, dict[str, float]] = {}
+    for f in sorted(d.glob("*.json")) if d.exists() else []:
+        s = json.loads(f.read_text()) or {}
+        row = {}
+        for k in ("recovery", "sleep", "activity"):
+            v = (s.get(k) or {}).get("value")
+            if isinstance(v, (int, float)) and v > 0:
+                row[k] = v
+        if row:
+            out[f.stem] = row
+    return out
+
+
 def api_trace(pseud: str, step_ms: int, with_detail: bool) -> list[dict[str, Any]]:
     """Downsample /v1/biometrics records to fixed steps (mean per bucket)."""
     f = config.CACHE_DIR / pseud / "biometrics" / "all.json"
@@ -131,7 +147,10 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
     if len(nights) < 5:
         return None
     steps = daily_steps_api(pseud)
+    scores = api_scores(pseud)
     for n in nights:
+        if n["date"] in scores:
+            n["sensorbio_scores"] = scores[n["date"]]
         prev = (dt.date.fromisoformat(n["date"]) - dt.timedelta(days=1)).isoformat()
         if prev in steps:
             n["steps"] = steps[prev]
@@ -349,6 +368,28 @@ def raw_validation(wearer: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+def recovery_agreement(patients: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Our deviation score vs Sensor Bio's recovery score on the same real nights."""
+    pairs = []
+    for p in patients:
+        if p["source"] != "real":
+            continue
+        for n in p["nights"]:
+            rec = (n.get("sensorbio_scores") or {}).get("recovery")
+            if rec is not None and n["result"]["grade"] != "unscored":
+                pairs.append((n["result"]["score"], rec, n["result"]["level"]))
+    if len(pairs) < 10:
+        return None
+    by_level = {}
+    for lv in (0, 1, 2):
+        r = sorted(rec for _, rec, l in pairs if l == lv)
+        if r:
+            by_level[str(lv)] = {"nights": len(r), "median_recovery": r[len(r) // 2]}
+    return {"n_nights": len(pairs), "spearman": _spearman([a for a, _, _ in pairs], [b for _, b, _ in pairs]),
+            "median_recovery_by_level": by_level,
+            "note": "Our 0 to 100 deviation score vs Sensor Bio's recovery score from /v1/scores on the same real nights. A negative rank correlation means nights we flag are nights Sensor Bio also scores as poor recovery. The two answer different questions: recovery says how ready, ours says which signals moved against her own baseline and what to ask."}
+
+
 def api_usage() -> dict[str, Any]:
     out: dict[str, Any] = {"endpoints": {}, "last_sync": None, "http_version": "HTTP/2"}
     f = config.CACHE_DIR / "api_usage.json"
@@ -416,6 +457,7 @@ def main() -> int:
         "pulse_threshold": thr,
         "simulation_variability": {k: round(v, 3) for k, v in variability.items()},
         "raw_validation": raw_validation(wearer),
+        "recovery_agreement": recovery_agreement(patients),
         "patients": [{k: p[k] for k in ("id", "display", "source", "tag", "tag_detail", "story", "condition", "delivered",
                                          "vignette", "timeline", "scripted", "care", "key_moments", "last_data_t",
                                          "signals_available")} for p in patients],
