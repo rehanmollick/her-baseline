@@ -183,9 +183,28 @@ export function SensorBio() {
         />
       </div>
 
-      <WavelengthAgreement />
+      <nav className="flex flex-wrap items-center gap-2 text-[0.9rem]" aria-label="On this page" data-testid="sb-contents">
+        <span className="eyebrow mr-1">On this page</span>
+        {[
+          ["#wavelengths", "Three wavelengths, one trust rule"],
+          ["#endpoints", "Endpoints called"],
+          ["#pipeline", "Raw PPG pipeline"],
+          ["#validation", "Our heart rate against Sensor Bio"],
+          ["#recovery", "Recovery score check"],
+          ["#daytime", "Daytime pulse size"],
+          ["#coverage", "Coverage per band"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="rounded-full border border-hairline-strong bg-surface px-3 py-1 font-bold !text-ink no-underline hover:border-accent">
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      <section className="card p-4 sm:p-6" data-testid="endpoints">
+      <div id="wavelengths" className="scroll-mt-24">
+        <WavelengthAgreement />
+      </div>
+
+      <section id="endpoints" className="card scroll-mt-24 p-4 sm:p-6" data-testid="endpoints">
         <h2 className="section-title">Endpoints called</h2>
         <p className="mt-1 text-[0.92rem] text-muted">Server side only, with the organization key. The key never reaches the browser; this app reads cached JSON.</p>
         <div className="mt-3 overflow-x-auto">
@@ -242,7 +261,7 @@ export function SensorBio() {
         </section>
 
         <section className="card p-4 sm:p-6">
-          <h2 className="section-title">Raw PPG pipeline</h2>
+          <h2 id="pipeline" className="section-title scroll-mt-24">Raw PPG pipeline</h2>
           <p className="mt-1 text-[0.92rem] text-muted">What happens to the 50 Hz signal from the band, step by step.</p>
           <ol className="mt-3 space-y-2">
             {[
@@ -267,7 +286,7 @@ export function SensorBio() {
       </div>
 
       {rv ? (
-        <section className="card p-4 sm:p-6" data-testid="raw-validation">
+        <section id="validation" className="card scroll-mt-24 p-4 sm:p-6" data-testid="raw-validation">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="section-title">We processed the raw PPG ourselves and checked it against Sensor Bio&apos;s own numbers</h2>
@@ -359,7 +378,7 @@ export function SensorBio() {
       ) : null}
 
       {index?.recovery_agreement ? (
-        <section className="card p-4 sm:p-6" data-testid="recovery-agreement">
+        <section id="recovery" className="card scroll-mt-24 p-4 sm:p-6" data-testid="recovery-agreement">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="eyebrow">A sanity check, not a validation</div>
@@ -407,7 +426,11 @@ export function SensorBio() {
         </section>
       ) : null}
 
-      <DaytimeAmplitude />
+      <div id="daytime" className="scroll-mt-24">
+        <DaytimeAmplitude />
+      </div>
+
+      <div id="coverage" className="scroll-mt-24" />
 
       <Section
         title="Coverage per band"

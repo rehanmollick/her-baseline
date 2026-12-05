@@ -334,10 +334,10 @@ export function WhyPanel({
                     simulated
                       ? `against her own pulse shape; positive at +${thr.toFixed(1)} or more`
                       : pro
-                        ? `Hindsight ${fmtSigned(night.pulse_drift as number, 1)} · Prospective ${fmtSigned(pro.drift, 1)} (earlier nights only${pro.n !== null ? `, ${plural(pro.n, "night")}` : ""})`
-                        : `Hindsight (leave-one-out) ${fmtSigned(night.pulse_drift as number, 1)} · prospective needs 5 earlier nights`
+                        ? `Against all her other nights ${fmtSigned(night.pulse_drift as number, 1)} · against earlier nights only ${fmtSigned(pro.drift, 1)}${pro.n !== null ? ` (${plural(pro.n, "night")})` : ""}`
+                        : `Against all her other nights ${fmtSigned(night.pulse_drift as number, 1)} · the earlier-nights-only score needs 5 earlier nights`
                   }
-                  line2={simulated ? "cuff asked after 2 positive nights" : `positive at +${thr.toFixed(1)} or more${pro ? `; prospective ${pro.positive ? "positive" : "not positive"}` : ""}`}
+                  line2={simulated ? "cuff asked after 2 positive nights" : `positive at +${thr.toFixed(1)} or more${pro ? `; earlier-nights-only ${pro.positive ? "positive" : "not positive"}` : ""}`}
                   badge={
                     <span className={`shrink-0 rounded px-1.5 py-[1px] text-[0.69rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>
                       {night.pulse_screen_positive ? "Positive" : "Not positive"}
@@ -347,7 +347,7 @@ export function WhyPanel({
                   <div className="flex flex-wrap items-end gap-x-3">
                     <DriftSpark nights={recentDrift} threshold={thr} />
                     <div className="tnum pb-1 text-[0.78rem] leading-tight text-muted">
-                      last {recentDrift.length} nights{simulated ? "" : ", hindsight"}
+                      last {recentDrift.length} nights{simulated ? "" : ", against all her other nights"}
                       <br />
                       dashed line: threshold
                     </div>
