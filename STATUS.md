@@ -45,6 +45,14 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
+## Sat Dec 5, 10:21 AM CT
+**Cycle 20: evidence audit from a Sensor Bio engineer's seat, 85/100** (29, 21, 18, 17). File: `qa/critique-20261205-1030-evidence.md`. It recomputed every headline number from the shipped data and **all of them matched** (381 of 440 and 3 of 59; 106 nights, 3 check-ins, 24 watches; the ward gaps; the new fixed-limit panel). What it found was framing, now corrected:
+- **The fixed-limit comparison was one-sided.** The panel named three limits but tested the simulated mothers on two. The oxygen limit does fire for one of the four (the slow heart-strain patient, five nights, the first a day before our first watch). The table now shows oxygen for every simulated mother and the note says so. The real-band tile now reads "asked her 3 times; the clinician also saw 24 quiet watches".
+- **42 of the 106 real nights are scored in hindsight** (each band's first nights). Quiet by design now states the split: on the 64 nights a live system could score, 3 check-ins (4.7%) and 23 watches (35.9%). Limitations says the same. The pitch Q&A carries it.
+- Captions in the guided demo, the video, the pitch and the Devpost draft now say "the awake heart rate and breathing limits", not "standard alarm limits", and carry the "our parameters" caveat.
+- Smaller: the wavelength panel's heading no longer says "only possible with"; Replay a night says its thresholds were tuned on this wearer and that Nov 21 to 25 are hindsight verdicts.
+- Its ask for 2 more points on SDK use is the same as everyone's: one raw-signal result on something other than the tuned wearer nights (the loosened-band test, item 2 under "What I want from you").
+
 ## Sat Dec 5, 10:07 AM CT
 **Cycle 19: one new piece of evidence for the core claim.** Several first-time judges asked for "a case a threshold product gets wrong and this one gets right". Built from data the app already ships, on **Quiet by design**: the published awake alarm limits (heart rate over 120, breathing over 30, oxygen under 95%) run over the same nights.
 - Too quiet: they never fire on any of the four simulated mothers (the bleeding patient's daytime peak is 118 bpm, and the panel says so). Her Baseline had asked each of them. The simulated change sizes are our parameters, so the panel says it shows the mechanism, not a detection rate.
