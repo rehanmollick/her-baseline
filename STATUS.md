@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sat Dec 5, 3:10 AM CT
+**Cycle 3 built and regression-checked.** 72 Python tests, 17 web unit tests, 4 end-to-end walks, CI green, no secrets or real identifiers in the repo or its history, no console errors on any route.
+- **Video: `qa/video/demo-latest.mp4`** (75 s, in the guided demo's order: stakes card, S-01 watch with a calm phone, her answers route her, real raw PPG, the three-colour trust panel, S-02 cuff to call-now, nurse acknowledges, her phone changes, the dial, closing card). Narration lines with timings: `docs/video-narration.md`.
+- Guided demo is now a docked strip above the clock (never covers what it describes) and clicks Acknowledge itself.
+- Ward: unanswered check-ins are counted, have "Reached her" and "Left a message" tasks, and the real-band group owns hackathon week in one sentence.
+- Wavelength panel on the Sensor Bio page shows counts, why bursts fail, which colour dropped out, the trust rule per night, and its honest limit.
+- Patient page: Dec 1 raw snippet now shows the weak pulse, marked untrusted, with no drift computed.
+- Mother's app: one-tap "Rough night, I'm fine" on general check-ins only, a gentler second card, "Your band was a little loose last night" for the real wearer.
+- Screens: `qa/screens/cycle3-shell/`, `qa/screens/cycle3-patient/`, `qa/screens/cycle3-mother/`.
+- Next: critique 4.
+
 ## Sat Dec 5, 3:00 AM CT
 **Cycle 3.** Third independent critique: **89/100** (83 before): creativity 30, SDK and data use 23, working demo 18, polish 18. File: `qa/critique-20261205-0300.md`. Its sharpest finding: the wavelength check passed the one night our own pipeline got wrong.
 - Fixed in the engine: **trust is now agreement AND pulse size** (infrared pulse at least 40% of the wearer's own median). It names Dec 1, the loose-band night, and no other night. Agreement alone names none. An untrusted night gets no pulse-shape drift value and stays out of drift baselines, so the rule changes what the engine uses. Agreeing bursts are a median 0.76 bpm from the API's heart rate at the same minute; other bursts 3.58 bpm. Stated honestly: trusted bursts alone do not fix that night's heart rate.
