@@ -34,7 +34,7 @@ It flags and routes. It never diagnoses.
 
 ## How we used Sensor Bio
 
-- **REST API, HTTP/2, organization key, server side only.** We listed 46 members, measured coverage, and pulled sleep, scores, biometrics and steps for the best-covered bands: 2,722 calls across 7 endpoints. Everything is pseudonymized at ingestion. The client can only issue GETs to an allowlist.
+- **REST API, HTTP/2, organization key, server side only.** We listed 46 members, measured coverage, and pulled sleep, scores, biometrics and steps for the best-covered bands: 5,579 calls across 7 endpoints. Everything is pseudonymized at ingestion. The client can only issue GETs to an allowlist.
 - **Raw export.** 50 Hz green, red and IR PPG, accelerometer, beat-to-beat intervals and skin temperature, streamed in place.
 - **Raw PPG pipeline.** Accelerometer-gated still bursts, bandpass, beat segmentation, pulse morphology, and a red/IR relative oxygen index. Night by night, our own beat detection lands within 1.2 bpm of Sensor Bio's nightly sleeping heart rate on average (rank correlation 0.86); burst by burst, agreeing bursts are a median 0.76 bpm from the nearest `/v1/biometrics` reading, and our uncalibrated oxygen index ranks nights the way Sensor Bio's SpO2 does (rank correlation 0.72, 11 nights).
 - **Pulse-shape drift.** A classifier trained on PPG-BP (219 subjects with cuff readings) gives the direction; the app scores change against her own pulse-shape baseline on our band's overnight PPG. Of our wearer's 10 trusted nights of raw PPG, one drifted past the threshold: the night after a few drinks. One night, one person: an anecdote.

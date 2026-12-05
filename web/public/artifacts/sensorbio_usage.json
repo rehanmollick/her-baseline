@@ -1,41 +1,41 @@
 {
  "endpoints": {
   "/v1/organizations/users/ids": {
-   "calls": 1,
-   "bytes": 1165
+   "calls": 2,
+   "bytes": 2355
   },
   "/v1/sleep": {
-   "calls": 782,
-   "bytes": 7978837
+   "calls": 1628,
+   "bytes": 15958442
   },
   "/v1/scores": {
-   "calls": 204,
-   "bytes": 49433
+   "calls": 420,
+   "bytes": 102217
   },
   "/v1/sleep/details/day": {
-   "calls": 150,
-   "bytes": 588752
+   "calls": 300,
+   "bytes": 1177504
   },
   "/v1/device-info": {
-   "calls": 12,
-   "bytes": 2315
+   "calls": 24,
+   "bytes": 4628
   },
   "/v1/biometrics": {
-   "calls": 1067,
-   "bytes": 9405698
+   "calls": 2188,
+   "bytes": 19319571
   },
   "/v1/steps": {
-   "calls": 506,
-   "bytes": 2217558
+   "calls": 1017,
+   "bytes": 4457082
   }
  },
- "last_sync": "2026-12-05T05:15:55+00:00",
+ "last_sync": "2026-12-05T11:59:56+00:00",
  "http_version": "HTTP/2",
  "coverage": {
-  "members": 46,
+  "members": 47,
   "date_range": [
    "2026-11-18",
-   "2026-12-04"
+   "2026-12-05"
   ],
   "members_with_5_plus_nights": 17,
   "rows": [
