@@ -168,8 +168,8 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
     return {
         "id": pseud, "display": f"Patient {pseud}", "source": "real", "tag": "Real band data",
         "tag_detail": "Team wearer, real band data" if is_wearer else "Real band data, pseudonymized hackathon volunteer",
-        "story": ("Our own wearer. Healthy, with two rough nights that the engine watched and let clear."
-                  if is_wearer else "Background ward. A real Sensor Bio band worn by a hackathon volunteer, not a postpartum patient."),
+        "story": ("Our own wearer, not a postpartum patient. Healthy, with two rough nights that the engine watched and let clear. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."
+                  if is_wearer else "Background ward. A real Sensor Bio band worn by a hackathon volunteer, not a postpartum patient. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."),
         "condition": None, "delivered": None, "vignette": None,
         "signals_available": sorted({k for n in nights for k in ("hr", "hrv", "resp", "temp", "spo2") if n.get(k) is not None}),
         "nights": night_records(nights, results), "timeline": timeline_from(nights, results),
