@@ -22,7 +22,7 @@ The strongest single screen for a closing shot is **All three views** in the men
 
 If there are 15 spare seconds: on S-01's "Call your care team today" screen tap "See the page they open". That is the hand-off page for whoever is awake with her: the number, her words in the third person, and "I've called them", which shows on her phone and in the clinician's timeline.
 
-Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after two rough nights in a row during hackathon week the engine raised a real check-in on our own teammate.
+Rehearse the cuff entry; it is the only typing. Answer **No** to all four questions before the cuff: a headache plus a raised first reading now routes call-now at once (symptoms and readings are judged together), which skips the second reading. That is a good thing to show a clinician on purpose, and a surprise if you did not mean it. If you scrub past Dec 3, tell the R-01 story: after two rough nights in a row during hackathon week the engine raised a real check-in on our own teammate.
 
 ## Slide outline (only if slides are required; the app is the deck)
 
@@ -76,3 +76,6 @@ Yes, semi-synthetically: the infection pattern injected onto every run of three 
 
 **What would you build next?**
 Validate pulse-shape drift against cuff readings, daytime pulse amplitude from the green PPG bursts, the mental health check-in on the roadmap page, and a validation study with a medical center.
+
+**Who checked the clinical rules?**
+Nobody with a licence, and we say so. The thresholds are published ones (ACOG 140/90 and 160/110, 38.0 °C, shock index 0.9, AWHONN POST-BIRTH warning signs) and each is labeled published or ours on screen. We ran a review from an obstetric triage nurse's seat against 47 scripted runs: every published threshold routed correctly, and it found four places our own combinations under-triaged, for example a headache with 150/98 reading "call today". Those are fixed and listed on the Limitations page. A real pilot needs a clinical owner for the rules file.
