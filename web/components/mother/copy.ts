@@ -93,7 +93,7 @@ export const SYMPTOM_WORDS: Record<string, string> = {
   breast_red: "a red, hard or warm spot on my breast",
   fever_chills: "fever or chills",
   aches: "flu-like aches",
-  uterine: "lower belly pain that is getting worse, or unusual bleeding or discharge",
+  uterine: "lower belly pain that is getting worse or a bad smell from my bleeding or discharge",
   very_unwell: "a feeling of being very unwell, confused or short of breath",
   wound: "a wound that looks or feels worse",
   headache: "a headache that will not go away",

@@ -285,7 +285,7 @@ export function Result({
 
       <Card testId="shared">
         <p className="text-[1.08rem] font-bold leading-snug text-ink">
-          {acked ? "What your care team can see" : partnerCalled ? "Your care team has been sent this, and someone has called for you." : "Your care team has been sent this. Please still call."}
+          {acked ? "What your care team can see" : emergencyFirst ? "What your care team can see" : partnerCalled ? "Your care team has been sent this, and someone has called for you." : "Your care team has been sent this. Please still call."}
         </p>
         {!acked ? <p className="mt-1 text-[1rem] text-ink-2">They can see:</p> : null}
         <ul className="mt-2 space-y-1.5">

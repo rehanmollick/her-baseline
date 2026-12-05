@@ -19,13 +19,25 @@ export function useFlip<T extends HTMLElement>(order: string) {
         const before = tops.current.get(id);
         const after = next.get(id) as number;
         if (before !== undefined && before !== after) {
-          it.animate(
-            [
-              { transform: `translateY(${before - after}px)`, boxShadow: "0 8px 28px rgba(20,33,30,0.16)" },
-              { transform: "translateY(0)", boxShadow: "0 1px 2px rgba(20,33,30,0.05)" },
-            ],
-            { duration: 420, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+          // A row rising passes over the rows it overtakes; a row sinking dims and passes under.
+          // Without this, rows of different heights visibly collide for a few frames.
+          const rising = before > after;
+          it.style.zIndex = rising ? "2" : "0";
+          const anim = it.animate(
+            rising
+              ? [
+                  { transform: `translateY(${before - after}px)`, boxShadow: "0 8px 28px rgba(20,33,30,0.16)" },
+                  { transform: "translateY(0)", boxShadow: "0 1px 2px rgba(20,33,30,0.05)" },
+                ]
+              : [
+                  { transform: `translateY(${before - after}px)`, opacity: 0.35 },
+                  { transform: "translateY(0)", opacity: 1 },
+                ],
+            { duration: 320, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
           );
+          anim.onfinish = anim.oncancel = () => {
+            it.style.zIndex = "";
+          };
         }
       }
     }

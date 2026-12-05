@@ -146,7 +146,7 @@ export function PartnerView() {
         </Link>
       </div>
       <div className="order-1 flex justify-center lg:order-2">
-        <PhoneFrame height={frameHeight} label={`Sent by ${p.display} · someone she trusts`}>
+        <PhoneFrame height={frameHeight} label={`Sent by ${p.display} to someone she trusts`}>
           {screen}
         </PhoneFrame>
       </div>
