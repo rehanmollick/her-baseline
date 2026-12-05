@@ -1,6 +1,6 @@
 # Devpost draft: Her Baseline
 
-Draft. Numbers marked (check) are re-read from the artifacts before submission. Team number: TBD. Repo: https://github.com/rehanmollick/her-baseline
+Draft. Numbers are re-read from the artifacts before submission. Team number: TBD. Repo: https://github.com/rehanmollick/her-baseline
 
 ## Tagline
 
@@ -34,18 +34,18 @@ It flags and routes. It never diagnoses.
 
 ## How we used Sensor Bio
 
-- **REST API, HTTP/2, organization key, server side only.** We listed 46 members, measured coverage, and pulled sleep, scores, biometrics and steps for the best-covered bands: (check) calls across 7 endpoints. Everything is pseudonymized at ingestion. The client can only issue GETs to an allowlist.
+- **REST API, HTTP/2, organization key, server side only.** We listed 46 members, measured coverage, and pulled sleep, scores, biometrics and steps for the best-covered bands: 2,722 calls across 7 endpoints. Everything is pseudonymized at ingestion. The client can only issue GETs to an allowlist.
 - **Raw export.** 50 Hz green, red and IR PPG, accelerometer, beat-to-beat intervals and skin temperature, streamed in place.
-- **Raw PPG pipeline.** Accelerometer-gated still bursts, bandpass, beat segmentation, pulse morphology, and a red/IR relative oxygen index. Our own beat detection lands within (check) bpm of Sensor Bio's sleeping heart rate on average, and our uncalibrated oxygen index ranks nights the same way as Sensor Bio's SpO2 (rank correlation (check)).
+- **Raw PPG pipeline.** Accelerometer-gated still bursts, bandpass, beat segmentation, pulse morphology, and a red/IR relative oxygen index. Our own beat detection lands within 1.2 bpm of Sensor Bio's sleeping heart rate on average (rank correlation 0.86), and our uncalibrated oxygen index ranks nights the way Sensor Bio's SpO2 does (rank correlation 0.72, 11 nights).
 - **Pulse-shape drift.** A classifier trained on PPG-BP (219 subjects with cuff readings) gives the direction; the app scores change against her own pulse-shape baseline on our band's overnight PPG. On our wearer's 11 real nights, one drifted past the threshold: the night after a few drinks.
-- **Agreement with Sensor Bio's recovery score.** Over 106 real nights, median recovery is 57 on nights the engine stays quiet and about 30 on nights it flags (check).
+- **Agreement with Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 29 on check-in nights.
 
 ## Challenges
 
 - **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. We kept its direction and applied it to change against her own baseline instead. It is a trigger for a cuff reading, not a measurement.
 - **An unsafe gap our own critique found.** Headache and vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route on their own, and red-flag answers go straight to call-now.
 - **New mothers do not sleep 8 hours.** The simulated mothers now sleep about 5 and a half hours in four stretches, the engine pools sleep sessions, and a short night is stepped down one grade instead of silenced.
-- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to (check).
+- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to about 6%, or 0.4% of healthy nights.
 - **A rolling baseline follows a slow drift.** A heart-failure creep would be absorbed. We added a comparison of the last 3 nights against a window 8 to 21 nights back.
 - **Our own wearer.** The engine raised a real check-in on our teammate on Dec 3 and 4, during the hackathon. We left it in.
 

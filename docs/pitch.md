@@ -1,6 +1,6 @@
 # Pitch: Her Baseline
 
-3 minutes, then 2 minutes of Q&A. Draft. Numbers marked (check) are re-read from `web/public/artifacts/engine_stats.json`, `pulse_model.json` and `index.json` before the pitch.
+3 minutes, then 2 minutes of Q&A. Draft. Numbers are re-read from `web/public/artifacts/engine_stats.json`, `pulse_model.json` and `index.json` before the pitch.
 
 ## The 3 minutes
 
@@ -23,10 +23,10 @@
 
 **2:05 Real data and the quiet patient (35 s).** Patient R-01, then Quiet by design.
 - "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared and the phone stayed silent. Then hackathon week: by Dec 3 the engine asked our own teammate how they were feeling. That check-in is real too."
-- Quiet by design page: "One signal moving alone never raises anything. On the real bands in this room: (check) check-ins in 106 nights, on people living through a hackathon."
+- Quiet by design page: "One signal moving alone never raises anything. On the real bands in this room: 4 check-ins in 106 nights, on people living through a hackathon."
 
 **2:40 Sensor Bio and close (20 s).** Sensor Bio page.
-- "REST API over HTTP/2 for every band in the org, raw 50 Hz PPG for the pulse-shape pipeline, and we checked our own beat detection against your nightly numbers: within (check) bpm."
+- "REST API over HTTP/2 for every band in the org, raw 50 Hz PPG for the pulse-shape pipeline, and we checked our own beat detection against your nightly numbers: within 1.2 bpm on average."
 - "A band she already wears, a baseline that is hers, and a question at the right moment. That is how she gets seen before she feels sick enough to call."
 
 ## Slide outline (only if slides are required; the app is the deck)
@@ -41,7 +41,7 @@
 ## Appendix: answers for Q&A
 
 **How do you avoid false alarms?**
-Three layers. A single signal never raises a level. One bad night is a watch that only the clinician sees. A check-in needs two consecutive nights that share a signal and are substantial together. Measured on healthy simulated patients with our wearer's real variability: a watch on about (check) of nights, a check-in on about (check). The Quiet by design page lists every ignored night.
+Three layers. A single signal never raises a level. One bad night is a watch that only the clinician sees. A check-in needs two consecutive nights that share a signal and are substantial together. Measured on healthy simulated patients with our wearer's real variability: a watch on about 9% of nights, a check-in on about 0.4%. On the real bands: 4 check-ins and 22 watches in 106 nights during a hackathon. The Quiet by design page lists every ignored night.
 
 **Is the simulated data real?**
 No, and every screen says so. The baseline variability comes from our wearer's real nights. The infection shape comes from the PhysioNet 2019 sepsis cohort. The sizes of the changes are our parameters. The engine was tuned on real nights first: three of them are regression tests.
@@ -50,7 +50,7 @@ No, and every screen says so. The baseline variability comes from our wearer's r
 Honestly: modestly. Cross-validated AUC about 0.70 on PPG-BP, no better than age, sex, BMI and heart rate alone, and it adds about 0.07 on top of them. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm looks nothing like a seated fingertip pulse. So we kept only its direction and score change against her own pulse-shape baseline. On real data that drift was positive on one night of eleven, the night after drinks. It is unvalidated against a cuff. Its only job is to trigger a cuff reading, which is the real measurement. The model card says all of this.
 
 **Why not just use Sensor Bio's recovery score?**
-The recovery score answers "how ready are you today". We need "which signals moved, by how much, against her own baseline, and what should we ask her". The explanation object is the product. And they agree: over 106 real nights, median recovery is 57 on nights we stay quiet and about 30 on nights we flag (check), shown on the Sensor Bio page.
+The recovery score answers "how ready are you today". We need "which signals moved, by how much, against her own baseline, and what should we ask her". The explanation object is the product. And they agree: over 106 real nights, median recovery is 60 on nights we stay quiet, 38 on watch nights and 29 on check-in nights, shown on the Sensor Bio page.
 
 **What about the first days when there is no baseline?**
 The band goes on in the third trimester, so the baseline exists before birth. Until 5 nights exist, nights are shown as unscored. Postpartum physiology shifts in the first week; a rolling 14-night window follows it.

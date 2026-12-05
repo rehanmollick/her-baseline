@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T06:20:36+00:00",
+ "generated_at": "2026-12-05T07:42:21+00:00",
  "healthy_simulated": {
   "simulated_healthy_patients": 200,
   "nights_scored": 4379,
@@ -60,11 +60,11 @@
  "real_bands": {
   "people": 8,
   "nights_scored": 106,
-  "quiet": 43,
-  "single_signal_ignored": 37,
+  "quiet": 47,
+  "single_signal_ignored": 31,
   "held_back_low_confidence": 2,
-  "watch": 19,
-  "checkin": 5,
+  "watch": 22,
+  "checkin": 4,
   "note": "Real Sensor Bio bands worn by hackathon participants during a hackathon fortnight: short nights, late nights and stress are common, so watches here are expected and are not errors."
  }
 }
