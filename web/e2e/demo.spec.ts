@@ -148,7 +148,7 @@ test("guided demo walks every step and lands each story on the right state", asy
   await fresh(page);
   await page.getByTestId("tour-start").click();
   const tour = page.getByTestId("tour");
-  const N = 14;
+  const N = 15;
   for (let i = 0; i < N; i++) {
     await expect(tour).toContainText(`${i + 1} of ${N}`);
     await beat(page, PACE * 2);
@@ -166,10 +166,11 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 7) await expect(tour).toContainText(/Back to Nov 26, on a real band/);
     if (i === 8) await expect(page).toHaveURL(/sensor-bio/);
     if (i === 11) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
-    if (i === 12) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
-    if (i === 13) await expect(page.getByTestId("ward-list").filter({ visible: true })).toBeVisible();
+    if (i === 12) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toHaveAttribute("data-status", "checkin");
+    if (i === 13) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
+    if (i === 14) await expect(page.getByTestId("ward-list").filter({ visible: true })).toBeVisible();
     // the tour closes on a ward where nobody is left waiting
-    if (i === 13) await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
+    if (i === 14) await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
     // steps 4 and 11 can play her answers: the demo taps her phone, and it must end on her result screen
     if (i === 3 || i === 10) {
       await page.getByTestId("tour-play").click();

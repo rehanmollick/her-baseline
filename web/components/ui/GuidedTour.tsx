@@ -181,6 +181,13 @@ const STEPS: Step[] = [
     autoLabel: "Press Acknowledge",
   },
   {
+    path: "/patient/R-01",
+    moment: { id: "R-01", label: /Hackathon week/ },
+    title: "Real data, same levels: it asked our own teammate",
+    text: "Not simulated. Two rough nights running in hackathon week, and the same engine sent our own wearer a real check-in. Real bands go through the same watch, check-in and routing as the simulated mothers.",
+    tryIt: "Open the band's phone from the panel on the right and answer it.",
+  },
+  {
     path: "/quiet",
     title: "Quiet by design",
     text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
