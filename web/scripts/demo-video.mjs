@@ -144,8 +144,19 @@ await page.getByTestId("wavelength-agreement").waitFor();
 await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
 await scrollTo("wavelength-agreement");
 await wait(400);
-await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. With pulse size, they name the one night our numbers were off.");
-await wait(6400);
+await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off.");
+await wait(5200);
+await page.goto(`${BASE}/tonight?night=2026-11-26`);
+await page.getByTestId("replay-stage").waitFor();
+await page.getByTestId("replay-restart").click();
+await wait(300);
+if ((await page.getByTestId("replay-play").getAttribute("aria-label")) !== "Pause") await page.getByTestId("replay-play").click();
+await page.evaluate(() => {
+  const el = document.querySelector('[data-testid="replay-play"]');
+  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 80, behavior: "instant" });
+});
+await caption("One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's.");
+await wait(6500);
 
 // ---- the climax: pulse-shape drift, cuff, call now, and the loop closes
 await page.goto(`${BASE}/patient/S-02`);
@@ -198,7 +209,8 @@ await wait(700);
 await page.keyboard.press("ArrowRight");
 await wait(2200);
 await caption("");
-await card(["Her Baseline", "Flags and routes. Never diagnoses. Not a medical device.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);
+await card(["Routed 10 to 16 days before her next routine visit.", "Four simulated mothers, simulated data. On 106 real nights from real bands, the phone asked 3 times."], 4200);
+await card(["Her Baseline", "A postpartum monitor on the band she already wears. It flags and routes; it never diagnoses.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);
 
 const video = page.video();
 await ctx.close();

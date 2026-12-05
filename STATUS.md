@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sat Dec 5, 4:00 AM CT
+**Cycle 5: first-impression test.** A "naive judge" (told nothing, no docs, 8 minutes, browser only) scored **81/100**: creativity 27, SDK and data 23, working demo 17, polish 14. File: `qa/naive-judge-20261205-0345.md`. Lower than the informed critics (91) because the home page did not say what the product is, the best moment took three minutes to reach, and pages are dense. That gap is the most useful finding of the night.
+- Fixed: the ward now opens with the one-sentence pitch and a filled "Start the guided demo" button. Pressing play on the clock now pauses at the moment someone is routed, with a pinned note, so the red "not yet acknowledged" row is seen. Guided demo cut from 16 to 14 steps, Sensor Bio proof moved to right after the real-band step, and it ends back on the ward with the result in numbers.
+- Fixed: "Signals alone: Check-in" chip reads "Band alone reached: Check-in"; "Ignored by design (one signal)" reads "One signal only, no action"; the two drift scores are in plain words; the wearer's row on the ward says "Team wearer · raw PPG inside"; the Sensor Bio page has an "On this page" row; the empty presenter box on the phone page is hidden; the dial is labeled as sensitivity.
+- Video re-recorded (89 s): the trust-rule caption says the rule was set afterwards, a new shot shows a real night replaying, and a result card comes before the end card.
+- Not done from that list (decision): renaming real bands from "Patient R-xx" to "Band R-xx" (touches every screen and test for little gain); collapsing evidence sections by default (the informed critics and the SDK rubric line reward them being visible; the contents row is the compromise).
+- 73 Python tests, 17 web unit tests, 4 end-to-end walks green.
+
 ## Sat Dec 5, 3:40 AM CT
 **Cycle 4.** Fourth independent critique: **91/100** (89 before): creativity 31, SDK and data use 24, working demo 18, polish 18. File: `qa/critique-20261205-0400.md`. It clicked through about 45 live phone flows; all matched the clinician side on level and urgency and none read as a diagnosis.
 - Fixed from it: a red-flag yes now ends the questions at once (it used to wait behind an optional thermometer screen); a bleeding check needs the pulse so it cannot end in reassurance without a shock index; the one-tap "rough night" answer is labeled as such for the nurse; thermometer notes follow the real tiers; the pitch no longer says "nothing is flagged" over a ward with one watch; the trust rule's "set after seeing that night" caveat is now in the pitch, Devpost, README and the panel itself.
