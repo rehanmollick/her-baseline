@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T05:47:36+00:00",
+ "generated_at": "2026-12-05T05:53:21+00:00",
  "healthy_simulated": {
   "simulated_healthy_patients": 200,
   "nights_scored": 4400,
@@ -18,6 +18,8 @@
    "runs": 200,
    "reached_checkin": 200,
    "first_checkin_named_the_pattern": 189,
+   "a_checkin_named_the_pattern": 200,
+   "median_hours_from_onset_to_named_checkin": 48.4,
    "median_hours_from_onset_to_checkin": 48.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   },
@@ -27,6 +29,8 @@
    "runs": 200,
    "reached_checkin": 200,
    "first_checkin_named_the_pattern": 199,
+   "a_checkin_named_the_pattern": 200,
+   "median_hours_from_onset_to_named_checkin": 66.4,
    "median_hours_from_onset_to_checkin": 66.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   },
@@ -36,6 +40,8 @@
    "runs": 200,
    "reached_checkin": 200,
    "first_checkin_named_the_pattern": 200,
+   "a_checkin_named_the_pattern": 200,
+   "median_hours_from_onset_to_named_checkin": 4.2,
    "median_hours_from_onset_to_checkin": 4.2,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   },
@@ -45,6 +51,8 @@
    "runs": 200,
    "reached_checkin": 200,
    "first_checkin_named_the_pattern": 13,
+   "a_checkin_named_the_pattern": 199,
+   "median_hours_from_onset_to_named_checkin": 197.8,
    "median_hours_from_onset_to_checkin": 126.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   }
