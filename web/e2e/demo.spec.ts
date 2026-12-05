@@ -255,3 +255,25 @@ test("an acknowledgement never takes 911 guidance off her phone", async ({ page 
   await expect(phone3).toContainText("Call 911 now");
   await expect(phone3.getByTestId("call-911")).toBeVisible();
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("the guided demo can be walked to the end with its own buttons", async ({ page }) => {
+    test.setTimeout(120_000);
+    await fresh(page);
+    await page.getByTestId("tour-start-hero").click();
+    const N = 15;
+    for (let i = 0; i < N; i++) {
+      await expect(page.getByTestId("tour")).toContainText(`${i + 1} of ${N}`);
+      await beat(page, PACE * 2);
+      if (await page.getByTestId("tour-play").isVisible()) {
+        await page.getByTestId("tour-play").click();
+        await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 40_000 });
+      }
+      // nothing on the page may be wider than the phone (it would shrink the whole layout)
+      expect(await page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(392);
+      await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
+    }
+    await expect(page.getByTestId("tour")).toHaveCount(0);
+  });
+});
