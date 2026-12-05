@@ -119,10 +119,10 @@ export function Ward() {
         data-testid="pitch"
       >
         <div className="min-w-0 flex-1">
-          <p className="font-title text-[1.4rem] leading-snug sm:text-[1.62rem]">
+          <p className="font-title text-[1.4rem] leading-snug sm:text-[1.62rem] [@media(max-height:780px)_and_(min-width:640px)]:text-[1.34rem]">
             The band can only ask her a question. Only her answers or a cuff reading reach a nurse.
           </p>
-          <ol className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.95rem]" aria-label="How it works, in three steps" data-testid="pitch-steps">
+          <ol className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.95rem] [@media(max-height:780px)_and_(min-width:640px)]:mt-1.5 [@media(max-height:780px)_and_(min-width:640px)]:text-[0.88rem]" aria-label="How it works, in three steps" data-testid="pitch-steps">
             <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
               <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                 <rect x="8" y="2" width="10" height="22" rx="3" fill="none" stroke="#0e5a52" strokeWidth="1.8" />
@@ -133,7 +133,7 @@ export function Ward() {
                 <strong>Her band</strong> notices a drift from her own baseline
               </span>
             </li>
-            <li aria-hidden className="text-muted max-xl:hidden">→</li>
+            <li aria-hidden className="text-muted max-[1400px]:hidden">→</li>
             <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
               <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                 <rect x="7" y="2" width="12" height="22" rx="3" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
@@ -144,7 +144,7 @@ export function Ward() {
                 <strong>Her phone</strong> asks her
               </span>
             </li>
-            <li aria-hidden className="text-muted max-xl:hidden">→</li>
+            <li aria-hidden className="text-muted max-[1400px]:hidden">→</li>
             <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
               <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                 <circle cx="13" cy="9" r="4.2" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
@@ -227,7 +227,7 @@ export function Ward() {
         <div>
           <div className="eyebrow">Clinician triage</div>
           <h1 className="page-title mt-1">Postpartum ward</h1>
-          <p className="pz-hide mt-1 max-w-[76ch] text-[0.9rem] leading-snug text-muted">
+          <p className="pz-hide mt-1 max-w-[76ch] text-[0.9rem] leading-snug text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
             Ranked by who is still waiting on someone: not yet acknowledged first, then check-ins, then patients
             already in care. One reason per row, measured against her own baseline.
           </p>

@@ -108,7 +108,7 @@ function subscribeResize(cb: () => void) {
 
 function frameFit(): number {
   const tour = document.querySelector<HTMLElement>('[data-testid="tour"]');
-  return Math.max(380, Math.min(700, window.innerHeight - (tour ? 386 + tour.offsetHeight : 436)));
+  return Math.max(300, Math.min(700, window.innerHeight - (tour ? 386 + tour.offsetHeight : 436)));
 }
 
 /**
