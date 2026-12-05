@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { pause, resetAllLive, setT, useClock } from "@/lib/clock";
+import { pause, resetAllLive, setT, useClock, useLive } from "@/lib/clock";
 import { latestNight } from "@/lib/derive";
 import { fmtShortDate } from "@/lib/format";
 import { useIndex, usePatient } from "@/lib/hooks";
@@ -44,6 +44,8 @@ interface Step {
   focus?: string;
   /** On entering the step, press the patient page's Acknowledge button if it is there. */
   ack?: boolean;
+  /** Acknowledge this patient for the viewer when the step opens (the closing ward should have nobody waiting). */
+  ackPatient?: string;
   /** Said after "Back to <date>" when this step moves the clock backwards. */
   back?: string;
   /** A second place to look, opened from the caption without leaving the step. */
@@ -100,7 +102,7 @@ const STEPS: Step[] = [
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "The nurse acknowledges",
     text: "The demo just pressed Acknowledge for you. The panel records who has it and since when, and the ward row drops from not yet acknowledged to in care.",
-    tryIt: "Copy handover note.",
+    tryIt: "Next shows her phone change.",
     focus: "action-panel",
     ack: true,
   },
@@ -127,7 +129,7 @@ const STEPS: Step[] = [
   {
     path: "/sensor-bio",
     title: "Built on Sensor Bio",
-    text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together they name the one night our own numbers were off.",
+    text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together, in a rule we set afterwards, they name the one night our own numbers were off.",
     tryIt: "Open Replay a night to watch that night arrive burst by burst.",
     focus: "wavelength-agreement",
   },
@@ -163,7 +165,8 @@ const STEPS: Step[] = [
     path: "/ward",
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
-    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. In simulation, the four mothers reached a nurse 10 to 16 days before their next routine visit; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
+    ackPatient: "S-02",
+    text: "The nurse has acknowledged the call-now patient too, so nobody is waiting. The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. In simulation, the four mothers reached a nurse 10 to 16 days before their next routine visit; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
     tryIt: "Open Three seats in the menu: her phone, the page she sends to someone she trusts, and the ward, side by side.",
   },
 ];
@@ -297,6 +300,13 @@ export function GuidedTour() {
       if (again) clearTimeout(again);
     };
   }, [i, onStepPage]);
+
+  // The closing step: the nurse has acknowledged the call-now patient too, so nobody is left waiting.
+  const closing = useLive(i !== null ? (STEPS[i].ackPatient ?? null) : null);
+  useEffect(() => {
+    if (i === null || !onStepPage || !STEPS[i].ackPatient || !clock.ready) return;
+    if (!closing.responses.some((r) => r.type === "care_ack")) closing.addCareAck();
+  }, [i, onStepPage, clock.ready, closing]);
 
   // The Acknowledge step: press the patient page's own button, once, if it is there.
   useEffect(() => {

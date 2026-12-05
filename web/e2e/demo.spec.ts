@@ -163,6 +163,8 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 11) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
     if (i === 12) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
     if (i === 13) await expect(page.getByTestId("ward-list").filter({ visible: true })).toBeVisible();
+    // the tour closes on a ward where nobody is left waiting
+    if (i === 13) await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
     await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
   }
   await expect(tour).toHaveCount(0);
