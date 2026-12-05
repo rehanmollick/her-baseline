@@ -174,6 +174,12 @@ const STEPS: Step[] = [
     text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together they name the one night our own numbers were off.",
     focus: "wavelength-agreement",
   },
+  {
+    path: "/tonight?night=2026-12-01",
+    title: "That night, replayed",
+    text: "The loose-band night as it arrived: every burst of raw PPG checked by three colours and by pulse size, then the verdict the engine reached in the morning. Nothing on this page is simulated.",
+    focus: "replay-stage",
+  },
 ];
 
 const KEY = "herbaseline:tour:v1";
