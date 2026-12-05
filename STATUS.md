@@ -2,6 +2,46 @@
 
 Newest first.
 
+## Morning report (Sat Dec 5; drafted 4:25 AM CT, refreshed at 7:30 AM CT)
+
+**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met. The app builds from a fresh clone with `npm run demo` (checked again at 4:20 AM, all routes 200). 73 engine tests, 17 web unit tests, 5 end-to-end walks, the full mother's-app walk, CI green. No key, email or name in tracked files.
+
+**Scores from independent critiques overnight:** 77 → 83 → 89 → 91 (informed, four seats), and **81** from a first-time judge who was told nothing. The 81 is the one to believe for an unattended judge: the home page did not say what the product was. That is now fixed; a re-score is running.
+
+**Look at these first** (all in `qa/screens/morning/`):
+- [01-ward-home.png](qa/screens/morning/01-ward-home.png): the new home pitch and "Start the guided demo"
+- [02-ward-routed.png](qa/screens/morning/02-ward-routed.png): ward with one mother not yet acknowledged
+- [03-patient-call-now.png](qa/screens/morning/03-patient-call-now.png): clinician detail at call-now
+- [04-her-phone-call-now.png](qa/screens/morning/04-her-phone-call-now.png): her phone at the same moment
+- [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page her partner opens
+- [06-real-band.png](qa/screens/morning/06-real-band.png): our wearer, raw PPG
+- [09-replay.png](qa/screens/morning/09-replay.png): new, a real night replayed burst by burst
+- [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): three wavelengths and the trust rule
+- [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
+- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (89 s, captions, no sound). Script to read over it: `docs/video-narration.md`.
+
+**What changed overnight (since about midnight).**
+- Evidence: three-wavelength agreement (381 of 440 still bursts, 3 of 59 moving), a trust rule that names the one night our own pipeline got wrong and withholds its result, daytime pulse size, an injected-change test on real nights, a sensitivity dial that re-scores everything.
+- Safety: red-flag answers end the questions and route at once; bleeding check needs a pulse; absolute limits; one signal three nights running becomes a watch; unanswered check-ins become the care team's task.
+- Product: home pitch, 14-step guided demo that ends on numbers, clock pauses when someone is routed, Replay a night, hand-off page for a partner, "what our own reviews caught" on Limitations, phone and small-laptop fixes.
+- Docs: README with screenshots, pitch click path with Q&A, Devpost draft, video narration.
+
+**Decisions for you to review** (full list under "Decisions made" below).
+1. **Our wearer's real nights raise a real check-in in hackathon week** (Dec 3 and 4). I left it in and say so in the pitch. Remove it if the wearer would rather not show it.
+2. **The trust rule's two cuts were set after seeing the one bad night.** Every page and doc now says so. Keep, or drop the claim to "pulse size explains the night".
+3. **Real bands are called "Patient R-xx"** though they are not patients. A judge suggested "Band R-xx". I did not rename (touches every screen and test). Say the word and I will.
+4. **Hand-off page** is new at 4 AM. It is display only: it never changes a level or counts as the care team's acknowledgement. Cut it if it feels like one view too many.
+5. Guided demo was cut from 16 to 14 steps; S-03 and S-04 are mentioned on the last step but no longer visited.
+
+**What I want from you.**
+1. **A voice and a wrist for the video.** Read `docs/video-narration.md` over `qa/video/demo-latest.mp4` in one take, and film two seconds of the band on a wrist. Every critic said a silent video will not be reposted. I rejected text-to-speech.
+2. **Ten minutes with the band loosened one notch**, then sync. That turns the trust rule from a description of one night into a prediction, the only new evidence still obtainable. Tell me when it is done and I will pull it.
+3. **The team number** for the Devpost draft and title slide (still a placeholder).
+4. **Click "Start the guided demo" once yourself** and tell me any step that reads wrong aloud. Put notes in `STEER.md`.
+5. If you want fresh nights in the demo, say so; otherwise I will run `npm run sync` and rebuild once this morning and keep the result only if every test still passes.
+
+**Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
+
 ## Sat Dec 5, 4:10 AM CT
 **Cycle 6: phone-size and small-laptop critique, plus regression.** File: `qa/critique-20261205-0500-phone.md` (390x844 and 1280x720, mother's seat and designer's seat).
 - Fixed: the guided demo's Back/Next strip was hidden under her full-screen app on a phone (steps 3, 4, 7); it now sits above it and the buttons are 44 px. Her phone no longer claims contact that has not happened after a nurse only acknowledges ("A nurse saw your check-in at 8:11 AM and will call you. If you have not heard in 30 minutes, or you feel worse, call them."). A broken call script ("I have feeling very unwell") is repaired. The patient header status no longer clips at 390. The phone frame and the ward pitch fit a 1280x720 laptop. "Your care team has already been notified" now says "has been sent this. Please still call."
