@@ -34,3 +34,5 @@ test-results/
 playwright-report/
 qa/video/raw/
 web/tsconfig.tsbuildinfo
+qa/video/*.mp4
+qa/video/*.json
