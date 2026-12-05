@@ -31,8 +31,9 @@ export default function Page() {
             infection simulation.
           </li>
           <li>
-            <strong>VitalDB</strong>, physionet.org/content/vitaldb/1.0.0. Reference for how heart rate and pulse
-            amplitude change during bleeding. Each simulated patient states the shape source it actually used.
+            <strong>VitalDB</strong>, physionet.org/content/vitaldb/1.0.0. Considered for the bleeding simulation and
+            not used: the simulated bleeding patient follows a parametric trajectory (heart rate up, pulse amplitude
+            down over hours) and says so on her page.
           </li>
         </ul>
       </Section>
@@ -54,6 +55,12 @@ export default function Page() {
           <li>
             <strong>UK national postnatal maternity early warning score</strong> (PMC11097818), as a cross-check on the
             vital sign ranges.
+          </li>
+          <li>
+            <strong>AWHONN POST-BIRTH warning signs.</strong> Chest pain or obstructed breathing: call emergency
+            services. Headache that does not get better, vision changes, temperature of 100.4 °F (38.0 °C) or higher,
+            heavy bleeding: call the care team. Used for the red-flag questions, the symptom routing and the
+            thermometer threshold.
           </li>
         </ul>
         <p>The thresholds the app routes on are in one shared file, clinical_rules.json, read by both the Python engine and this app.</p>
