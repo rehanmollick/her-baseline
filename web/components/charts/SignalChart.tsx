@@ -47,21 +47,21 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
         available: patient.signals_available.includes(k) && nights.some((n) => n[k] !== null && n[k] !== undefined),
       };
     });
-    if (nights.some((n) => n.pulse_prob !== null && n.pulse_prob !== undefined)) {
+    if (nights.some((n) => n.pulse_drift !== null && n.pulse_drift !== undefined)) {
       base.push({
         key: "pulse",
-        label: "Pulse-shape screen",
-        unit: "probability",
-        digits: 2,
-        value: (n: Night) => n.pulse_prob ?? null,
+        label: "Pulse-shape drift",
+        unit: "vs her own pulse shape",
+        digits: 1,
+        value: (n: Night) => n.pulse_drift ?? null,
         band: () => null,
         threshold: pulseThreshold,
-        note: "simulated screen output",
+        note: patient.source === "simulated" ? "simulated drift" : "from raw band PPG",
         available: true,
       });
     }
     return base;
-  }, [nights, patient.signals_available, pulseThreshold]);
+  }, [nights, patient.signals_available, patient.source, pulseThreshold]);
 
   if (!nights.length) return <div className="p-6 text-muted">No nights recorded yet.</div>;
 

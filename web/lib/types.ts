@@ -152,7 +152,15 @@ export interface Night {
   temp?: number | null;
   spo2?: number | null;
   pulse_amp?: number | null;
-  pulse_prob?: number | null;
+  /** Personal pulse-shape drift: z-like score against her own pulse-shape baseline. */
+  pulse_drift?: number | null;
+  pulse_drift_detail?: {
+    n_baseline_nights: number;
+    baseline: string;
+    features: { feature: string; value: number; usual: number; z: number; toward_higher_bp: boolean; weight: number }[];
+  } | null;
+  pulse_ood?: boolean;
+  raw_ppg?: { channel?: string; n_clean_beats?: number; hr_bpm?: number | null; abstained?: boolean } | null;
   pulse_screen_positive?: boolean | null;
   steps?: number | null;
   late_workout?: boolean;

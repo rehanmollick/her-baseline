@@ -26,7 +26,7 @@ def healthy_rates(variability: dict[str, float], thr: float) -> dict[str, Any]:
     patients_with_checkin = 0
     for seed in range(N_SEEDS):
         sim = SimPatient(id="H", seed=5000 + seed, start="2026-11-08", end="2026-12-05",
-                         base={"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200, "pulse_prob": 0.18})
+                         base={"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200})
         sim.variability = {**sim.variability, **variability}
         _, ns, res, flags = _simulate(sim, thr)
         scored = [r for r in res if r["grade"] != "unscored"]

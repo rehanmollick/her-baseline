@@ -18,6 +18,7 @@ from . import config, export, features
 from .engine import run
 from .engine.intraday import detect_fast_pattern
 from .engine.rules import RULES_PATH
+from .ppg.drift import DRIFT_THRESHOLD, drift_series
 from .sim.generator import TZ, generate, ms, variability_from_real
 from .sim.patients import build_sim_patients
 from .state import state_at
@@ -29,7 +30,7 @@ BACKGROUND_MAX = 7
 HALF_HOUR = 30 * 60 * 1000
 
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
-              "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_prob", "pulse_screen_positive", "pulse_ood", "raw_ppg",
+              "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
               "steps", "late_workout", "late_workout_note", "sources"]
 
 
@@ -38,13 +39,8 @@ def _local_ms(s: str) -> int:
 
 
 def pulse_threshold() -> float:
-    p = Path(__file__).with_name("ppg") / "model.json"
-    if p.exists():
-        try:
-            return float(json.loads(p.read_text()).get("threshold", 0.5))
-        except Exception:
-            pass
-    return 0.5
+    """Threshold on personal pulse-shape drift (a z-like score) for a positive night."""
+    return DRIFT_THRESHOLD
 
 
 def _round(v: Any, nd: int = 2) -> Any:
@@ -141,11 +137,8 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
             n["steps"] = steps[prev]
         if is_wearer and n["date"] in pulse_by_date:
             pb = pulse_by_date[n["date"]]
-            # the screen abstains when the wrist pulse is outside its training distribution
+            # the absolute classifier abstains when the wrist pulse is outside its training distribution
             n["pulse_ood"] = bool(pb.get("ood_flag"))
-            if pb.get("probability") is not None and not pb.get("ood_flag"):
-                n["pulse_prob"] = pb["probability"]
-                n["pulse_screen_positive"] = bool(pb.get("positive"))
             if pb.get("pulse_amplitude") is not None:
                 n["pulse_amp"] = pb["pulse_amplitude"]
             n["raw_ppg"] = {"channel": "ir", "n_clean_beats": pb.get("n_clean_beats"),
@@ -158,6 +151,15 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
             n["start_local"] = dt.datetime.fromtimestamp(n["start_ms"] / 1000, TZ).strftime("%Y-%m-%dT%H:%M")
             n["end_local"] = dt.datetime.fromtimestamp(n["end_ms"] / 1000, TZ).strftime("%Y-%m-%dT%H:%M")
             n["hours"] = round(n["hours"] * 2) / 2
+    if is_wearer and pulse_by_date:
+        # personal pulse-shape drift from our own raw-PPG beat features (leave-one-out baseline)
+        feats = [pulse_by_date.get(n["date"], {}).get("features") for n in nights]
+        for n, d in zip(nights, drift_series(feats, "loo")):
+            if d:
+                n["pulse_drift"] = d["drift"]
+                n["pulse_screen_positive"] = d["positive"]
+                n["pulse_drift_detail"] = {"n_baseline_nights": d["n_baseline_nights"], "features": d["features"][:4],
+                                           "baseline": "leave-one-out over this person's other nights with raw PPG"}
     results = run(nights, "auto")
     trace = api_trace(pseud, 15 * 60 * 1000 if is_wearer else 60 * 60 * 1000, with_detail=is_wearer)
     if is_wearer:
@@ -180,7 +182,7 @@ def _simulate(sim, thr: float):
     g = generate(sim)
     nights = g["nights"]
     for n in nights:
-        n["pulse_screen_positive"] = n["pulse_prob"] >= thr
+        n["pulse_screen_positive"] = n["pulse_drift"] >= thr
         n["sources"] = {k: "simulated" for k in ("hr", "hrv", "resp", "temp", "spo2")}
     results = run(nights, "causal")
     flags = detect_fast_pattern(g["trace"], g["sleep_windows"])

@@ -382,7 +382,7 @@ function WhyPanel({
             <div className="md:col-span-2">
               <dt className="eyebrow">Pulse-shape screen</dt>
               <dd className="tnum mt-0.5 text-[0.95rem]">
-                <PulseLine night={night} threshold={pulseThreshold} />
+                <PulseLine night={night} threshold={pulseThreshold} simulated={patient.source === "simulated"} />
               </dd>
             </div>
           </dl>
@@ -394,25 +394,43 @@ function WhyPanel({
   );
 }
 
-function PulseLine({ night, threshold }: { night: Night; threshold?: number }) {
-  const ext = night as Night & { pulse_ood?: boolean; raw_ppg?: { abstained?: boolean; n_clean_beats?: number; channel?: string } };
-  if (ext.pulse_ood || ext.raw_ppg?.abstained) {
+const PULSE_FEATURE_NAMES: Record<string, string> = {
+  rise_time_s: "rise time",
+  rise_frac: "rise time as a share of the beat",
+  area_ratio: "area before the peak",
+  refl_index: "reflected wave height",
+  dia_delay_s: "delay to the reflected wave",
+  apg_b_a: "second-derivative b/a",
+  apg_d_a: "second-derivative d/a",
+};
+
+function PulseLine({ night, threshold, simulated }: { night: Night; threshold?: number; simulated?: boolean }) {
+  const thr = threshold ?? 2;
+  if (night.pulse_drift !== null && night.pulse_drift !== undefined) {
+    const d = night.pulse_drift;
+    const top = night.pulse_drift_detail?.features?.[0];
     return (
       <>
-        <strong>Abstained</strong> (wrist pulse is outside the training data).
-        {ext.raw_ppg?.n_clean_beats ? ` ${ext.raw_ppg.n_clean_beats} clean beats were measured on the ${ext.raw_ppg.channel ?? "raw"} channel, but the screen does not give a result it cannot stand behind.` : ""}
+        <strong>{night.pulse_screen_positive ? "Positive" : "Not positive"}</strong>: pulse-shape drift{" "}
+        <span className="tnum">{d > 0 ? "+" : ""}{d.toFixed(1)}</span> against her own pulse-shape baseline (positive at{" "}
+        <span className="tnum">+{thr.toFixed(1)}</span> or more).{" "}
+        {top ? `Largest change: ${PULSE_FEATURE_NAMES[top.feature] ?? top.feature}. ` : ""}
+        <span className="text-muted">
+          {simulated ? "Simulated drift. " : `From ${night.raw_ppg?.n_clean_beats ?? "the"} clean beats of raw ${(night.raw_ppg?.channel ?? "").toUpperCase()} PPG. `}
+          A positive night suggests a blood pressure check; it is not a measurement. One night alone is only watched.
+          {night.pulse_ood ? " The fingertip-trained classifier abstained on this wrist pulse, so the screen uses change against her own baseline instead." : ""}
+        </span>
       </>
     );
   }
-  if (night.pulse_prob !== null && night.pulse_prob !== undefined) {
+  if (night.pulse_ood || night.raw_ppg?.abstained) {
     return (
       <>
-        <strong>{night.pulse_screen_positive ? "Positive" : "Not positive"}</strong>: probability {night.pulse_prob.toFixed(2)}
-        {threshold !== undefined ? `, threshold ${threshold}` : ""}. <span className="text-muted">Simulated screen output. A positive screen suggests a blood pressure check; it is not a measurement.</span>
+        <strong>Abstained</strong> (wrist pulse is outside the training data, and there are too few nights for a personal pulse-shape baseline).
       </>
     );
   }
-  return <span className="text-muted">Not run for this band (no raw PPG export for this wearer).</span>;
+  return <span className="text-muted">Not run for this night (no raw PPG export for this band and night).</span>;
 }
 
 function Stat({ label, value, unit, sub, arrow }: { label: string; value: string; unit: string; sub?: string; arrow?: string }) {

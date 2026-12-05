@@ -115,6 +115,11 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         if v is None or st is None:
             continue
         z = z_score(v, st, sig)
+        # a signal only counts as moved if it is also outside the usual range shown to the reader,
+        # so the sentence "X, usually A to B" can never contradict the flag
+        inside = st["low"] <= v <= st["high"]
+        if inside and abs(z) >= Z_MILD:
+            z = math.copysign(Z_MILD - 0.01, z)
         direction = "worse" if z >= Z_MILD else "better" if z <= -Z_MILD else "usual"
         moved_up = (v > st["median"])
         signals.append({

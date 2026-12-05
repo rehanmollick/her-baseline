@@ -30,7 +30,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
     pts.append({
         "sim": SimPatient(
             id="S-01", seed=101, start=SIM_START, end=SIM_END,
-            base={"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200, "pulse_prob": 0.17},
+            base={"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200},
             conditions=[Condition("infection", at("2026-11-28", "06:00"),
                                   {"hr": 12, "temp": 1.15, "resp": 2.4, "hrv_frac": -0.38, "spo2": -0.6, "steps_frac": -0.3},
                                   inf_sev, treated_at=at("2026-11-30", "13:00"), recovery_half_life_h=26, shape_source=inf_src)]),
@@ -65,9 +65,9 @@ def build_sim_patients() -> list[dict[str, Any]]:
     pts.append({
         "sim": SimPatient(
             id="S-02", seed=202, start=SIM_START, end=SIM_END,
-            base={"hr": 70, "hrv": 38, "resp": 16.2, "temp": 34.8, "spo2": 96.2, "steps": 2400, "pulse_prob": 0.2},
+            base={"hr": 70, "hrv": 38, "resp": 16.2, "temp": 34.8, "spo2": 96.2, "steps": 2400},
             conditions=[Condition("hypertensive", at("2026-11-28", "12:00"),
-                                  {"pulse_prob": 0.62, "hrv_frac": -0.1, "hr": -1.0},
+                                  {"pulse_drift": 3.6, "hrv_frac": -0.1, "hr": -1.0},
                                   lambda h, s: logistic_ramp(h, 30, 9), treated_at=at("2026-12-01", "12:00"),
                                   recovery_half_life_h=40)]),
         "meta": {
@@ -103,7 +103,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
     pts.append({
         "sim": SimPatient(
             id="S-03", seed=303, start=SIM_START, end=SIM_END,
-            base={"hr": 64, "hrv": 48, "resp": 15.2, "temp": 34.6, "spo2": 97.0, "steps": 4000, "pulse_prob": 0.15},
+            base={"hr": 64, "hrv": 48, "resp": 15.2, "temp": 34.6, "spo2": 97.0, "steps": 4000},
             conditions=[Condition("hemorrhage", at("2026-12-01", "09:00"),
                                   {"hr": 30, "amp_frac": -0.48, "hrv_frac": -0.3, "resp": 2.0, "steps_frac": -0.6},
                                   lambda h, s: min(1.0, (h / 5.5)) ** 1.2, treated_at=at("2026-12-01", "15:40"),
@@ -138,7 +138,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
     pts.append({
         "sim": SimPatient(
             id="S-04", seed=404, start=SIM_START, end=SIM_END,
-            base={"hr": 68, "hrv": 40, "resp": 16.0, "temp": 34.7, "spo2": 96.6, "steps": 3800, "pulse_prob": 0.22},
+            base={"hr": 68, "hrv": 40, "resp": 16.0, "temp": 34.7, "spo2": 96.6, "steps": 3800},
             conditions=[Condition("heart_failure", at("2026-11-21", "00:00"),
                                   {"hr": 9, "resp": 2.4, "spo2": -2.2, "hrv_frac": -0.25, "steps_frac": -0.5},
                                   lambda h, s: min(1.0, h / (12 * 24)), treated_at=at("2026-12-01", "12:00"),

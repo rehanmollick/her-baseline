@@ -3,7 +3,7 @@
 import { DataTag } from "@/components/ui/DataTag";
 import { DocPage, Section } from "@/components/ui/DocPage";
 import { fmtDateKey } from "@/lib/format";
-import { usePulseModel, useSnippets } from "@/lib/hooks";
+import { useIndex, usePatient, usePulseModel, useSnippets } from "@/lib/hooks";
 import type { BeatTemplate } from "@/lib/types";
 
 const COMPARISON_LABEL: Record<string, string> = {
@@ -112,8 +112,9 @@ export function ModelCard() {
         {cv.reading ? <p className="mt-4 max-w-[90ch] text-[1.05rem]">{cv.reading}</p> : null}
         {cv.probability_note ? <p className="mt-2 max-w-[90ch] text-[0.92rem] text-muted">{cv.probability_note}</p> : null}
         <p className="mt-2 max-w-[90ch] text-[0.92rem] text-muted">
-          In the app the screen can only suggest a cuff reading. On simulated patients its output is simulated and
-          labeled as such; on real band data it abstains.
+          So the app does not use this classifier&apos;s probability on the wrist. It keeps the direction the classifier
+          learned and applies it to change against her own pulse-shape baseline (personal drift, below). Either way the
+          screen can only suggest a cuff reading. On simulated patients the drift is simulated and labeled as such.
         </p>
       </section>
 
@@ -283,6 +284,8 @@ export function ModelCard() {
         {ba.relative_oxygen_index_note ? <p className="mt-4 text-[0.86rem] text-muted">Relative oxygen index: {ba.relative_oxygen_index_note}</p> : null}
       </section>
 
+      <DriftSection />
+
       <Section title="Limits">
         <ul>
           {limits.map((l, i) => (
@@ -301,5 +304,134 @@ function Big({ n, label, sub }: { n: string; label: string; sub: string }) {
       <div className="mt-2 text-[1rem] font-bold leading-tight">{label}</div>
       <div className="tnum mt-0.5 text-[0.86rem] leading-snug text-muted">{sub}</div>
     </div>
+  );
+}
+
+
+const DRIFT_FEATURE_LABEL: Record<string, string> = {
+  rise_time_s: "rise time",
+  rise_frac: "rise time, share of beat",
+  area_ratio: "area before the peak",
+  refl_index: "reflected wave height",
+  dia_delay_s: "delay to reflected wave",
+  apg_b_a: "second-derivative b/a",
+  apg_d_a: "second-derivative d/a",
+};
+
+/** Personal pulse-shape drift on the real wearer: what the app actually uses on wrist data. */
+function DriftSection() {
+  const { data: idx } = useIndex();
+  const { data: p } = usePatient("R-01");
+  const thr = idx?.pulse_threshold ?? 2;
+  const nights = (p?.nights ?? []).filter((n) => n.pulse_drift !== null && n.pulse_drift !== undefined);
+  const positives = nights.filter((n) => n.pulse_screen_positive);
+  const W = 640;
+  const H = 190;
+  const padL = 40;
+  const padR = 12;
+  const padT = 14;
+  const padB = 30;
+  const vals = nights.map((n) => n.pulse_drift as number);
+  const lo = Math.min(-3, ...vals) - 0.3;
+  const hi = Math.max(3, ...vals) + 0.3;
+  const x = (i: number) => padL + (nights.length > 1 ? (i / (nights.length - 1)) * (W - padL - padR) : 0);
+  const y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
+  return (
+    <section className="card p-4 sm:p-6" data-testid="drift-section">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="section-title">Personal pulse-shape drift: what the app uses on the wrist</h2>
+        <DataTag tag="Real band data" />
+      </div>
+      <p className="mt-2 max-w-[90ch]">
+        A sleeping wrist pulse does not look like a seated fingertip pulse, so an absolute classifier abstains. Drift asks a
+        question that survives the change of sensor site: how far has tonight&apos;s pulse shape moved from this
+        person&apos;s own baseline, along the direction that separated hypertensive from normal subjects in PPG-BP? Each
+        stable beat feature is scored against her own nights, weighted by the trained coefficient, and combined into one
+        number that behaves like a z-score. A night at <span className="tnum">+{thr.toFixed(1)}</span> or more is positive. One
+        positive night is only watched; two within four nights ask for a cuff reading.
+      </p>
+      {nights.length ? (
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Pulse-shape drift per night for the team wearer">
+              <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="var(--color-hairline-strong, #b9c2be)" />
+              <line x1={padL} x2={W - padR} y1={y(thr)} y2={y(thr)} stroke="var(--color-muted, #55635f)" strokeDasharray="5 4" />
+              <text x={W - padR} y={y(thr) - 5} textAnchor="end" fontSize="11" fill="var(--color-muted, #55635f)">
+                positive at +{thr.toFixed(1)}
+              </text>
+              {[lo + 0.3, 0, hi - 0.3].map((v) => (
+                <text key={v} x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted, #55635f)">
+                  {v > 0 ? "+" : ""}
+                  {v.toFixed(0)}
+                </text>
+              ))}
+              <polyline fill="none" stroke="var(--color-ink, #14211e)" strokeWidth="1.6" points={nights.map((n, i) => `${x(i)},${y(n.pulse_drift as number)}`).join(" ")} />
+              {nights.map((n, i) => (
+                <g key={n.date}>
+                  <circle cx={x(i)} cy={y(n.pulse_drift as number)} r={n.pulse_screen_positive ? 5.5 : 3.5} fill={n.pulse_screen_positive ? "var(--color-ink, #14211e)" : "#fff"} stroke="var(--color-ink, #14211e)" strokeWidth="1.6" />
+                  {i % 2 === 0 || n.pulse_screen_positive ? (
+                    <text x={x(i)} y={H - 10} textAnchor="middle" fontSize="10.5" fill="var(--color-muted, #55635f)">
+                      {fmtDateKey(n.date)}
+                    </text>
+                  ) : null}
+                </g>
+              ))}
+            </svg>
+            <p className="mt-1 text-[0.86rem] text-muted">
+              Team wearer, {nights.length} nights of raw infrared PPG. Filled dot: positive night. Baseline is leave-one-out over the
+              other nights.
+            </p>
+          </div>
+          <div>
+            <p className="max-w-[60ch]">
+              <strong>
+                {positives.length} of {nights.length} nights positive
+              </strong>
+              {positives.length
+                ? `: ${positives.map((n) => fmtDateKey(n.date)).join(", ")}.`
+                : "."}{" "}
+              {positives.some((n) => n.date === "2026-11-26")
+                ? "Nov 26 is the night after a few drinks, the same night the engine graded a mild watch from heart rate and HRV. One positive night is never acted on, and this one cleared."
+                : ""}
+            </p>
+            {positives[0]?.pulse_drift_detail ? (
+              <div className="mt-3 overflow-x-auto">
+                <table className="table-hb tnum min-w-[380px]">
+                  <thead>
+                    <tr>
+                      <th>Feature, {fmtDateKey(positives[0].date)}</th>
+                      <th>That night</th>
+                      <th>Her usual</th>
+                      <th>z</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {positives[0].pulse_drift_detail.features.map((f) => (
+                      <tr key={f.feature}>
+                        <td>{DRIFT_FEATURE_LABEL[f.feature] ?? f.feature}</td>
+                        <td>{f.value.toFixed(3)}</td>
+                        <td>{f.usual.toFixed(3)}</td>
+                        <td>
+                          {f.z > 0 ? "+" : ""}
+                          {f.z.toFixed(1)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            <p className="mt-3 text-[0.9rem] text-muted">
+              Limits: the direction comes from fingertip data and has not been validated on the wrist or against cuff readings
+              in this person. Rise time as a share of the beat moves with heart rate, so part of a drift can be a heart rate
+              effect. {nights.length} nights is a small baseline. The 50% pulse width is left out because on the wrist it flips
+              between two values depending on where the reflected wave sits.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 text-muted">No raw-PPG nights in the artifacts.</p>
+      )}
+    </section>
   );
 }

@@ -30,7 +30,7 @@ Ordered by rubric impact (creativity 35, SDK and biometric data use 25, working 
 - [x] S-03 delayed hemorrhage (shock index) and S-04 heart failure trend in the ward
 - [x] "Quiet by design" view
 - [x] "How it uses Sensor Bio" page: endpoints, signals, raw PPG pipeline, sync status
-- [ ] Relative oxygen index from red/IR with IMU motion gating
+- [x] Relative oxygen index from red/IR with IMU motion gating
 - [x] Background ward R-02..R-0n from best-covered org bands
 - [x] How it works, sources, limitations, roadmap pages
 - [ ] Design pass

@@ -78,7 +78,7 @@ class Condition:
     """Additive effects at severity 1.0, driven by per-signal severity curves of time."""
     name: str
     onset: dt.datetime
-    effects: dict[str, float]                                  # hr bpm, temp degC, resp, hrv_frac, spo2, amp_frac, pulse_prob, steps_frac
+    effects: dict[str, float]                                  # hr bpm, temp degC, resp, hrv_frac, spo2, amp_frac, pulse_drift, steps_frac
     severity: Callable[[float, str], float]                    # (hours since onset, signal) -> 0..1+
     treated_at: dt.datetime | None = None
     recovery_half_life_h: float = 30.0
@@ -104,7 +104,7 @@ class SimPatient:
     seed: int
     start: str                    # first simulated date
     end: str                      # last simulated date (inclusive)
-    base: dict[str, float]        # sleeping hr, hrv, resp, temp, spo2, steps, pulse_prob
+    base: dict[str, float]        # sleeping hr, hrv, resp, temp, spo2, steps
     conditions: list[Condition] = field(default_factory=list)
     bedtime: float = 22.4         # local hours
     waketime: float = 6.4
@@ -193,7 +193,8 @@ def generate(p: SimPatient) -> dict[str, Any]:
         cond = lambda s: sum(c.delta(mid, s) for c in p.conditions)
         hrv = p.base["hrv"] * math.exp(day_off["hrv_log"][oi]) * (1 + cond("hrv_frac"))
         spo2 = min(99.0, p.base["spo2"] + day_off["spo2"][oi] * 0.6 + cond("spo2"))
-        pulse_prob = min(0.97, max(0.02, p.base.get("pulse_prob", 0.18) + rng.gauss(0, 0.05) + cond("pulse_prob")))
+        # personal pulse-shape drift behaves like a z-score when nothing is wrong
+        pulse_drift = rng.gauss(0, 0.9) + cond("pulse_drift")
         awake_min = sum((y - x).total_seconds() for x, y in w["feeds"]) / 60
         asleep_h = len(pts) * STEP_MIN / 60
         day_a = ms(at((dt.date.fromisoformat(w["date"]) - dt.timedelta(days=1)).isoformat()))
@@ -208,7 +209,7 @@ def generate(p: SimPatient) -> dict[str, Any]:
             "hrv": round(hrv, 1), "resp": round(sum(x["resp"] for x in pts) / len(pts), 2),
             "temp": round(sum(x["temp"] for x in pts) / len(pts), 2), "spo2": round(spo2, 1),
             "pulse_amp": round(sum(x["amp"] for x in pts) / len(pts), 3),
-            "pulse_prob": round(pulse_prob, 2), "steps": steps_prev, "late_workout": False,
+            "pulse_drift": round(pulse_drift, 2), "steps": steps_prev, "late_workout": False,
         })
     return {"nights": nights, "trace": trace,
             "sleep_windows": [(ms(w["bed"]), ms(w["wake"])) for w in windows]}
