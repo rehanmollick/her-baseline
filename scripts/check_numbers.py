@@ -13,6 +13,15 @@ usage = json.loads((A / "sensorbio_usage.json").read_text())
 wave = json.loads((A / "wavelength_agreement.json").read_text())["summary"]
 index = json.loads((A / "index.json").read_text())
 
+# nights a fixed oxygen limit would alarm on, counted the way the Quiet page counts them
+rules = json.loads((A / "clinical_rules.json").read_text())
+spo2_low = rules["maternal_early_warning"]["spo2_low"]
+fixed_spo2 = 0
+for f in sorted((A / "patients").glob("R-*.json")):
+    pt = json.loads(f.read_text())
+    scored = {e["date"] for e in pt["timeline"] if e["kind"] == "night" and e["grade"] != "unscored"}
+    fixed_spo2 += sum(1 for n in pt["nights"] if n["date"] in scored and n.get("spo2") is not None and n["spo2"] < spo2_low)
+
 calls = sum(v["calls"] if isinstance(v, dict) else v for v in usage["endpoints"].values())
 gaps = [g["days_before_next_contact"] for g in index.get("ward_gaps", [])]
 facts = {
@@ -25,6 +34,7 @@ facts = {
     "moving checked": wave["moving"]["bursts_checked"],
     "api calls": calls,
     "endpoints": len(usage["endpoints"]),
+    "fixed spo2 alarms": fixed_spo2,
     "gap low": round(min(gaps)) if gaps else None,
     "gap high": round(max(gaps)) if gaps else None,
 }
@@ -40,6 +50,7 @@ RULES = [
     (r"(\d+) of (\d+) moving", ["moving agree", "moving checked"]),
     (r"([\d,]+) (?:REST API )?calls (?:on|,|across) (\d+) endpoints", ["api calls", "endpoints"]),
     (r"(\d+) to (\d+) days before", ["gap low", "gap high"]),
+    (r"alarmed on (\d+) of (\d+) real nights", ["fixed spo2 alarms", "real nights"]),
 ]
 FILES = [
     "README.md", "docs/pitch.md", "docs/devpost.md", "docs/video-narration.md",
