@@ -47,7 +47,8 @@ export function showsClock(pathname: string): boolean {
     pathname === "/" ||
     pathname.startsWith("/ward") ||
     pathname.startsWith("/patient") ||
-    pathname.startsWith("/mother")
+    pathname.startsWith("/mother") ||
+    pathname.startsWith("/partner")
   );
 }
 

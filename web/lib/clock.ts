@@ -311,6 +311,8 @@ export interface Live {
   addCareAck: (text?: string) => void;
   /** The care team reached out about an unanswered check-in ("Reached her", "Left a message"). */
   addCareOutreach: (text: string) => void;
+  /** Someone she sent the hand-off to taps "I've called them". Display only. */
+  addPartnerCalled: () => void;
   addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => void;
   addCuff: (systolic: number, diastolic: number, heartRate?: number | null) => void;
   reset: () => void;
@@ -357,6 +359,10 @@ export function useLive(patientId: string | null | undefined): Live {
     (text: string) => add({ t: Math.round(clock.t), type: "care_outreach", text }),
     [add],
   );
+  const addPartnerCalled = useCallback(
+    () => add({ t: Math.round(clock.t), type: "care_partner", text: "Someone she sent the hand-off to reports having called the care line for her." }),
+    [add],
+  );
   const reset = useCallback(() => {
     if (!patientId) return;
     const cur = { ...readLive() };
@@ -365,8 +371,8 @@ export function useLive(patientId: string | null | undefined): Live {
   }, [patientId]);
 
   return useMemo(
-    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, reset }),
-    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, reset],
+    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, reset }),
+    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, reset],
   );
 }
 

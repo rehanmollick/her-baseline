@@ -42,6 +42,7 @@ It flags and routes. It never diagnoses.
 - **Real noise, injected change.** The infection pattern injected onto every run of three clean real nights: at full size the engine reaches a check-in by the third night in 11 of 11 runs; at half size 5 of 11. Small n, stated in the app.
 - **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 25 on check-in nights.
 
+- **A hand-off page for whoever is awake.** She can send the call to someone she trusts: the number, the words and her readings on one screen, and one tap that tells her phone and her care team the call was made.
 - **A real night, replayed.** One page plays a real night burst by burst: three wavelengths and pulse size per burst, our heart rate against Sensor Bio's, then the engine's verdict in the morning.
 
 ## Challenges

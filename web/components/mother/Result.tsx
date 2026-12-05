@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { fmtTime } from "@/lib/format";
 import type { PatientState } from "@/lib/types";
@@ -24,7 +25,13 @@ export function Result({
   temperature,
   canAddReading,
   onAddReading,
+  partnerHref,
+  partnerCalled = false,
 }: {
+  /** Demo link to the page her hand-off opens for the person she sent it to. */
+  partnerHref?: string;
+  /** Someone she sent the hand-off to has tapped "I've called them". */
+  partnerCalled?: boolean;
   state: PatientState;
   day: number | null;
   /** Thermometer reading she typed after the check-in, already formatted ("38.4 °C"). */
@@ -209,6 +216,16 @@ export function Result({
             <ShareIcon />
             Send this to someone
           </BigButton>
+          {partnerCalled ? (
+            <div className="mt-2 rounded-xl bg-accent-soft px-3 py-2.5" data-testid="partner-called-note" role="status">
+              <p className="text-[1.02rem] font-bold leading-snug text-accent-strong">Someone you sent this to has made the call.</p>
+              <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">Keep your phone close. Your care team may ring you back.</p>
+            </div>
+          ) : partnerHref ? (
+            <Link href={partnerHref} className="mt-2 block text-center text-[0.95rem] font-semibold text-accent-strong underline" data-testid="open-partner">
+              See the page they open
+            </Link>
+          ) : null}
           {sent ? (
             <div className="mt-2 rounded-xl bg-accent-soft px-3 py-2.5" data-testid="send-confirm" data-sent={sent} role="status">
               <p className="text-[1.02rem] font-bold leading-snug text-accent-strong">

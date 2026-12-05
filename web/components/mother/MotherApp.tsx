@@ -224,6 +224,8 @@ export function MotherApp({
           temperature={temperature}
           canAddReading={canAdd}
           onAddReading={() => openCuff(cuffStage())}
+          partnerHref={`/partner?patient=${patient.id}`}
+          partnerCalled={live.responses.some((r) => r.type === "care_partner" && r.t >= (state.episode?.start_t ?? -Infinity) && r.t <= t)}
         />
         <div className="space-y-2.5 px-4 pb-4">
           <RowLink onClick={() => setScreen({ name: "consent" })} testId="open-consent">

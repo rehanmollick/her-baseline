@@ -61,7 +61,9 @@ export type Response = CheckinResponse | CuffResponse;
  * the same live list as responses so it syncs across tabs; stateAt separates them. */
 export interface LiveCareEvent {
   t: number;
-  type: "care_ack" | "care_resolved" | "care_outreach";
+  /** care_partner: someone she sent the hand-off to reports having made the call. Display only;
+   * it never changes a level or stands in for the care team's acknowledgement. */
+  type: "care_ack" | "care_resolved" | "care_outreach" | "care_partner";
   text: string;
 }
 
@@ -74,7 +76,7 @@ export function isCareEvent(r: { type: string }): r is LiveCareEvent {
 
 export interface CareEvent {
   t: number;
-  type: "care_ack" | "care_note" | "care_resolved" | "care_outreach";
+  type: "care_ack" | "care_note" | "care_resolved" | "care_outreach" | "care_partner";
   text: string;
 }
 

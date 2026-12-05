@@ -39,7 +39,7 @@ export function careInfo(p: PatientIndex, state: PatientState, t: number, live: 
   // only care events that belong to the current episode
   const from = state.status === "routed" ? (state.acknowledged_t ?? Infinity) : -Infinity;
   // an outreach about an unanswered check-in is not a care note on a routed episode
-  const relevant = all.filter((c) => c.t >= from && c.type !== "care_outreach");
+  const relevant = all.filter((c) => c.t >= from && c.type !== "care_outreach" && c.type !== "care_partner");
   return { inCare, latest: relevant.length ? relevant[relevant.length - 1] : null, ackT: state.acknowledged_t };
 }
 
@@ -225,10 +225,12 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
                 ? "Care team closed the episode"
                 : c.type === "care_outreach"
                   ? `Care team reached out about the unanswered check-in: ${outreachWhat(c.text)}`
-                  : "Care team note",
+                  : c.type === "care_partner"
+                    ? "Someone called the care line for her (reported from the hand-off she sent)"
+                    : "Care team note",
           detail: c.type === "care_outreach" ? (st.status === "checkin" ? "Still waiting for her answers." : null) : c.text,
           live: c.live,
-          inCare: true,
+          inCare: c.type !== "care_partner",
         });
       }
     }

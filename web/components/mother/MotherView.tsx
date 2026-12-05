@@ -30,7 +30,7 @@ function subscribeMedia(query: string) {
 }
 const subscribePhone = subscribeMedia(PHONE_QUERY);
 
-function useIsPhone(): boolean {
+export function useIsPhone(): boolean {
   return useSyncExternalStore(
     subscribePhone,
     () => window.matchMedia(PHONE_QUERY).matches,
@@ -39,7 +39,7 @@ function useIsPhone(): boolean {
 }
 
 /** Height for the phone frame that fits between the top bar and the demo clock. */
-function useFrameHeight(): number {
+export function useFrameHeight(): number {
   return useSyncExternalStore(
     subscribePhone,
     // Top bar (57px) + page padding + frame bezel + caption above; demo clock and footer (about 110px) below.

@@ -587,7 +587,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
       out.push({
         t: s.c.t,
         kind: "care",
-        title: s.c.type === "care_ack" ? "Care team acknowledged" : s.c.type === "care_resolved" ? "Care team closed the episode" : "Care team note",
+        title: s.c.type === "care_ack" ? "Care team acknowledged" : s.c.type === "care_resolved" ? "Care team closed the episode" : s.c.type === "care_partner" ? "Someone called the care line for her" : "Care team note",
         detail: s.c.text,
       });
     }

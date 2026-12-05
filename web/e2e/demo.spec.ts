@@ -126,7 +126,7 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   await beat(page, PACE * 2);
 
   for (const route of ["/ward", "/patient/S-01", "/patient/S-03", "/patient/S-04", "/patient/R-01", "/mother?patient=S-01",
-    "/quiet", "/how-it-works", "/sensor-bio", "/tonight", "/model-card", "/sources", "/limitations", "/roadmap"]) {
+    "/quiet", "/how-it-works", "/sensor-bio", "/tonight", "/model-card", "/sources", "/limitations", "/roadmap", "/partner?patient=S-01"]) {
     await page.goto(route);
     await expect(page.locator("body")).toContainText(FOOTER);
   }
@@ -166,4 +166,26 @@ test("guided demo walks every step and lands each story on the right state", asy
     await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
   }
   await expect(tour).toHaveCount(0);
+});
+
+test("hand-off: the person she sends it to makes the call, and her phone and the clinician both see it", async ({ page }) => {
+  await fresh(page);
+  await page.goto("/mother?patient=S-01");
+  await page.getByRole("button", { name: /Routed to care team/ }).click();
+  await page.getByTestId("open-partner").click();
+  const partner = page.getByTestId("partner").filter({ visible: true });
+  await expect(partner).toContainText("Call her care team today");
+  // her words, in the third person, and never a diagnosis
+  await expect(partner).toContainText(/She is \d+ days after giving birth/);
+  await expect(partner).not.toContainText(/mastitis|infection|sepsis|preeclampsia/i);
+  await page.getByTestId("partner-called").click();
+  await expect(page.getByTestId("partner-thanks")).toBeVisible();
+  await page.getByTestId("partner-back").filter({ visible: true }).click();
+  await expect(page.getByTestId("partner-called-note").filter({ visible: true })).toBeVisible();
+  // it is reported to the care team, but it is not their acknowledgement
+  await page.goto("/patient/S-01");
+  const detail = page.getByTestId("patient-detail").filter({ visible: true });
+  await expect(detail).toHaveAttribute("data-status", "routed");
+  await expect(detail).toContainText("Someone called the care line for her");
+  await expect(page.getByTestId("action-panel").filter({ visible: true })).not.toHaveAttribute("data-acknowledged", "1");
 });

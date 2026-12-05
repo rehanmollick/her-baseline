@@ -136,6 +136,7 @@ Built:
 - Red-flag tier and 911-first routing; symptoms route without waiting for the cuff.
 - Trust rule from the raw signal: three wavelengths must agree AND the pulse must not be weak. It caught the one night our numbers were off (a loose band) and nothing else; the engine then drops that night's pulse-shape drift.
 - One-tap "rough night, I'm fine" answer; recorded outreach for unanswered check-ins; a loose-band tip for the wearer.
+- Hand-off page (`/partner`): the person she sends the call to gets one screen and an "I've called them" button that her phone and the clinician see. Display only; it never changes a level or counts as the care team's acknowledgement.
 - Replay a real night burst by burst (`/tonight`).
 - "Without the band" schedule comparison; an error log of what our own reviews caught; one engine miss shown on purpose.
 - Semi-synthetic detection test: the infection pattern injected onto real nights from the real bands at six sizes. At S-01's full size the engine reaches a check-in by the third night in 11 of 11 runs and by the second in 8 of 11; at half size 5 of 11. Small n, stated. On the Quiet page.
