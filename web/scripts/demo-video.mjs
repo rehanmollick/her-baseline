@@ -156,31 +156,19 @@ await app.getByTestId("result").waitFor();
 await caption("Her answers, not the signals, decide the routing: call your care team today.");
 await wait(3600);
 
-// ---- real band data: raw PPG, three wavelengths
-await nav("/patient/R-01");
-await page.getByTestId("patient-detail").waitFor();
-await moment(/Mild watch/);
-await scrollTo("ppg-panel");
-await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
-await wait(4300);
-await nav("/sensor-bio");
-await page.getByTestId("wavelength-agreement").waitFor();
-await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
-await scrollTo("wavelength-agreement");
-await wait(400);
-await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off.");
-await wait(4400);
-await nav("/tonight?night=2026-11-26");
-await page.getByTestId("replay-stage").waitFor();
-await page.getByTestId("replay-restart").click();
-await wait(300);
-if ((await page.getByTestId("replay-play").getAttribute("aria-label")) !== "Pause") await page.getByTestId("replay-play").click();
-await page.evaluate(() => {
-  const el = document.querySelector('[data-testid="replay-play"]');
-  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 80, behavior: "instant" });
-});
-await caption("One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's.");
-await wait(6500);
+// ---- three seats, one moment
+await nav("/together?patient=S-01");
+await page.getByTestId("together").waitFor();
+await page.getByTestId("together-moments").getByRole("button", { name: /Routed to care team/ }).click();
+await page.getByTestId("seat-waiting").waitFor();
+await caption("One loop, three people, one clock: her phone, whoever is awake with her, and her nurse.");
+await wait(3200);
+await page.getByTestId("partner-called").click();
+await caption("Someone she trusts makes the call. Her phone and her care team both see it.");
+await wait(3600);
+await page.getByTestId("seat-acknowledge").click();
+await caption("The nurse acknowledges, and her phone changes.");
+await wait(3400);
 
 // ---- the climax: pulse-shape drift, cuff, call now, and the loop closes
 await nav("/patient/S-02");
@@ -217,19 +205,31 @@ await app.waitFor();
 await caption("And her phone changes: your care team is on this.");
 await wait(3800);
 
-// ---- three seats, one moment
-await nav("/together?patient=S-01");
-await page.getByTestId("together").waitFor();
-await page.getByTestId("together-moments").getByRole("button", { name: /Routed to care team/ }).click();
-await page.getByTestId("seat-waiting").waitFor();
-await caption("One loop, three people, one clock: her phone, whoever is awake with her, and her nurse.");
-await wait(3200);
-await page.getByTestId("partner-called").click();
-await caption("Someone she trusts makes the call. Her phone and her care team both see it.");
-await wait(3600);
-await page.getByTestId("seat-acknowledge").click();
-await caption("The nurse acknowledges, and her phone changes.");
-await wait(3400);
+// ---- real band data: raw PPG, three wavelengths
+await nav("/patient/R-01");
+await page.getByTestId("patient-detail").waitFor();
+await moment(/Mild watch/);
+await scrollTo("ppg-panel");
+await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
+await wait(4300);
+await nav("/sensor-bio");
+await page.getByTestId("wavelength-agreement").waitFor();
+await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
+await scrollTo("wavelength-agreement");
+await wait(400);
+await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off.");
+await wait(4400);
+await nav("/tonight?night=2026-11-26");
+await page.getByTestId("replay-stage").waitFor();
+await page.getByTestId("replay-restart").click();
+await wait(300);
+if ((await page.getByTestId("replay-play").getAttribute("aria-label")) !== "Pause") await page.getByTestId("replay-play").click();
+await page.evaluate(() => {
+  const el = document.querySelector('[data-testid="replay-play"]');
+  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 80, behavior: "instant" });
+});
+await caption("One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's.");
+await wait(6500);
 
 // ---- quiet by design
 await nav("/quiet");

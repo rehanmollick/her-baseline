@@ -1,6 +1,6 @@
 # Video narration
 
-Timed to `qa/video/demo-latest.mp4` (95 seconds). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
+Timed to `qa/video/demo-latest.mp4` (94 seconds). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
 
 Opening card (0:00): "Many serious complications after birth begin at home, after discharge. The next routine visit can be weeks away. The band she already wears sees every night."
 
@@ -11,19 +11,19 @@ Opening card (0:00): "Many serious complications after birth begin at home, afte
 | 0:13 | Her phone at the same moment: exactly as calm as any other day. |
 | 0:16 | A second night, and temperature joins. Now it asks her, one plain question per screen. |
 | 0:21 | Her answers, not the signals, decide the routing: call your care team today. |
-| 0:26 | Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found. |
-| 0:31 | Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off. |
-| 0:35 | One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's. |
-| 0:43 | Another simulated mother, day 5. Heart rate normal. The shape of her pulse has drifted from her own baseline for two nights. |
-| 0:47 | So her phone asks for the real measurement: two cuff readings. |
-| 0:53 | 164 over 108 is severe range. Unmistakable guidance for her. |
-| 0:57 | The clinician sees the readings, the published criterion, and that her next routine visit was weeks away. |
-| 1:01 | The nurse acknowledges. |
-| 1:04 | And her phone changes: your care team is on this. |
-| 1:08 | One loop, three people, one clock: her phone, whoever is awake with her, and her nurse. |
-| 1:11 | Someone she trusts makes the call. Her phone and her care team both see it. |
-| 1:15 | The nurse acknowledges, and her phone changes. |
-| 1:19 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
+| 0:25 | One loop, three people, one clock: her phone, whoever is awake with her, and her nurse. |
+| 0:28 | Someone she trusts makes the call. Her phone and her care team both see it. |
+| 0:32 | The nurse acknowledges, and her phone changes. |
+| 0:35 | Another simulated mother, day 5. Heart rate normal. The shape of her pulse has drifted from her own baseline for two nights. |
+| 0:40 | So her phone asks for the real measurement: two cuff readings. |
+| 0:45 | 164 over 108 is severe range. Unmistakable guidance for her. |
+| 0:49 | The clinician sees the readings, the published criterion, and that her next routine visit was weeks away. |
+| 0:53 | The nurse acknowledges. |
+| 0:57 | And her phone changes: your care team is on this. |
+| 1:02 | Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found. |
+| 1:06 | Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. A rule we set afterwards, adding pulse size, names the one night our numbers were off. |
+| 1:11 | One real night, replayed as it arrived: every burst of raw PPG checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's. |
+| 1:18 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
 
 Result card: "Routed 10 to 16 days before her next routine visit. That is four simulated mothers. On 106 real nights from real bands, the phone asked 3 times."
 
