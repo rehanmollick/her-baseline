@@ -65,7 +65,7 @@ const STEPS: Step[] = [
     path: "/patient/R-01",
     moment: { id: "R-01", label: /Mild watch/ },
     title: "Real band data: our own wearer",
-    text: "The night after a few drinks. Heart rate up, HRV down: a mild watch that cleared. From the raw infrared PPG, the pulse shape drifted past the threshold on this night only.",
+    text: "The night after a few drinks. Heart rate up, HRV down: a mild watch that cleared. From the raw PPG, three wavelengths agree on the beats, and the pulse shape drifted past the threshold on this night only. One night, one person: an anecdote.",
     tryIt: "Scroll to the beat microscope: that night's average beat over the baseline beat.",
   },
   {
@@ -108,12 +108,13 @@ const STEPS: Step[] = [
   {
     path: "/quiet",
     title: "Quiet by design",
-    text: "One signal moving alone never raises anything. Every ignored night is listed with its reason, and the dial re-scores the whole engine at other thresholds.",
+    text: "One signal moving alone never asks her anything. Every ignored night is listed with its reason. The dial re-scores the whole engine at other thresholds, and the table below it injects a known change onto real nights.",
+    tryIt: "Move the dial to 1 and back.",
   },
   {
     path: "/sensor-bio",
     title: "Built on Sensor Bio",
-    text: "REST API over HTTP/2 for every band, raw three-wavelength PPG for the pulse pipeline, and our own numbers checked against Sensor Bio's.",
+    text: "REST API over HTTP/2 for every band, raw three-wavelength PPG for the pulse pipeline, three wavelengths as a trust check, and our own numbers checked against Sensor Bio's, including the one night that does not match.",
   },
 ];
 
