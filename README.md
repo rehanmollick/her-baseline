@@ -4,6 +4,8 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
 
 Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: TBD.
 
+[![tests](https://github.com/rehanmollick/her-baseline/actions/workflows/ci.yml/badge.svg)](https://github.com/rehanmollick/her-baseline/actions/workflows/ci.yml)
+
 **Not a medical device. Demonstration only.** It flags changes and routes them to a care team. It does not diagnose.
 
 ## What it does
@@ -50,6 +52,8 @@ npm test          # engine tests (including the ground-truth nights) and web tes
 ```
 
 The app reads only the JSON in `web/public/artifacts/`, which is committed, so the demo needs no network and no API key.
+
+New here? Press **Guided demo** (top right on a wide screen). It walks the whole story in 15 captioned steps: it only moves the demo clock and changes page, so everything you see is the real app. Or drag the demo clock yourself and use the "jump to key moment" buttons on any patient.
 
 To refresh from the Sensor Bio API (needs `.env`, see `.env.example`):
 

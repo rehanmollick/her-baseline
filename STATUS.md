@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sat Dec 5, 2:05 AM CT
+- **Guided demo** button (top right): the whole story as 15 captioned steps that drive the clock and pages. A stranger can run the demo with one button. Covered by an end-to-end test.
+- **CI on GitHub** (engine and web tests) is green. It caught a real problem: the lockfile only installed on this Mac. Fixed, so a fresh clone installs on Linux too.
+- Shock index now applies to any cuff reading with a pulse (the critic's adversarial test found 95/60 with pulse 110 passing as fine outside a bleeding check-in).
+- Typed read-only endpoint layer generated from Sensor Bio's OpenAPI document, with tests that the client cannot reach write endpoints.
+- Demo video re-recorded from the production build, 1080p, 90 seconds: `qa/video/` (local).
+- Round 2 critique still running (slow). Carrying on with my own list meanwhile.
+
 ## Sat Dec 5, 12:55 AM CT
 **Cycle 1 finished. Cycle 2 critique running.**
 - All suites green: 65 Python tests, 15 web unit tests, 3 end-to-end walks. Fresh clone: `npm run demo` serves in 11 seconds.
