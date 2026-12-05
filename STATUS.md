@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Sat Dec 5, 11:10 AM CT: redesign around the loop, step 1 done (blood pressure)
+
+**Tagged `pre-redesign`** (pushed) before any change.
+
+**What works now, live, both sides.** Her phone and the care-team page share one server-side state (`/api/live`, pushed over server-sent events). Nothing is scripted any more: the old scripted answers and care notes are dropped at load, and the rules decide from what she enters.
+- Her phone gets the check-in as a notification, asks one question per screen, then two cuff readings.
+- The care-team page updates within a second: her answers, each reading, the outcome, then Acknowledge, Call her and Resolve, which show on her phone.
+- Proven by `web/e2e/loop.spec.ts` (two separate browser contexts, 1 s timeouts): 118/76 + 116/75 stands down; 150/95 + 148/94 routes same day; 165/110 says call now. All 3 pass.
+- Screenshots, phone and care team side by side: `qa/screens/loop/pair-bp-normal.png`, `pair-bp-same-day.png`, `pair-bp-call-now.png` (plus `*-resolved.png`).
+
+**Also changed:** nav is Her app, Care team, About (everything else). New palette (warm paper, ink, sage/honey/apricot/rose status colors), Inter + Instrument Serif. Guided demo removed (it played scripted answers).
+
+**Not touched:** engine, data, engine tests (75 pass), web unit tests (19 pass), number guard (passes). `lib/state.ts` is unchanged; a thin `lib/liveState.ts` applies a Resolve click at once instead of at the next scored night.
+
+**Known:** the old end-to-end walk (`e2e/demo.spec.ts`) tests the removed scripted demo and will fail; it gets replaced by loop tests. Ward grid, mastitis flow, Sync from Sensor Bio and the visual pass are next.
+
 ## Morning report (Sat Dec 5, written 6:15 AM CT for 7:30)
 
 **Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now (7:20 AM): 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
