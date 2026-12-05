@@ -153,7 +153,8 @@ export function applyResponses(
   if (cuff && hasCuff) {
     bp = evaluateBp(cuff);
     outcomes.push(bp);
-    if (heartRate && checkinKind === "hemorrhage") {
+    // the postpartum shock index applies whatever prompted the cuff reading
+    if (heartRate) {
       const si = shockIndex(heartRate, cuff[cuff.length - 1].systolic);
       if (si.level) {
         outcomes.push({

@@ -469,7 +469,8 @@ export function handoverNote(args: {
   if (state.cuff.length) {
     L.push("- Cuff readings:");
     state.cuff.forEach((c, i) => {
-      const si = kind === "hemorrhage" && c.heart_rate ? shockIndex(c.heart_rate, c.systolic) : null;
+      const siAll = c.heart_rate ? shockIndex(c.heart_rate, c.systolic) : null;
+      const si = kind === "hemorrhage" || (siAll && siAll.level) ? siAll : null;
       L.push(
         `    ${i + 1}. ${fmtTime(c.t)}  ${c.systolic}/${c.diastolic} mmHg${c.heart_rate ? `, heart rate ${c.heart_rate} bpm` : ""}${
           si ? `, shock index ${si.value.toFixed(2)}` : ""

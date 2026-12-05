@@ -114,7 +114,9 @@ export function ResponsesPanel({
   const spec = kind ? RULES.checkins[kind] : null;
   const cuffs = state.cuff;
   const bp = RULES.blood_pressure;
-  const showShock = kind === "hemorrhage";
+  // Always for a bleeding check-in; for any other, only when a reading reaches the flag threshold (0.9).
+  const showShock =
+    kind === "hemorrhage" || cuffs.some((c) => c.heart_rate && c.systolic && c.heart_rate / c.systolic >= 0.9);
   const fever = feverThresholdC(RULES);
   const verdict = cuffVerdict(cuffs, kind);
   const liveCuffs = hasLive && cuffs.length > 1 && cuffs.every((c) => c.t === cuffs[0].t);

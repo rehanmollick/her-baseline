@@ -215,3 +215,12 @@ def test_printed_usual_range_never_contradicts_the_flag():
                 outside = s["value"] < s["usual_low"] + 0.011 or s["value"] > s["usual_high"] - 0.011
                 if s["direction"] != "usual":
                     assert outside, s
+
+
+def test_shock_index_applies_to_any_cuff_reading_with_a_pulse():
+    out = apply_responses(2, "hypertensive", answers={}, heart_rate=110,
+                          cuff=[{"systolic": 95, "diastolic": 60}, {"systolic": 96, "diastolic": 60}])
+    assert (out["level"], out["urgency"]) == (3, "now") and "shock index" in out["route"]
+    out = apply_responses(2, "hypertensive", answers={}, heart_rate=72,
+                          cuff=[{"systolic": 118, "diastolic": 76}, {"systolic": 120, "diastolic": 78}])
+    assert out["level"] == 1

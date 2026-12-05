@@ -114,7 +114,8 @@ def apply_responses(engine_level: int, checkin_kind: str | None, answers: dict[s
     if cuff:
         bp = R.evaluate_bp(cuff)
         outcomes.append(bp)
-        if heart_rate and checkin_kind == "hemorrhage":
+        # the postpartum shock index applies whatever prompted the cuff reading
+        if heart_rate:
             si = R.shock_index(heart_rate, cuff[-1]["systolic"])
             if si["level"]:
                 outcomes.append({**si, "route": f"shock index {si['value']}: " + ("call now" if si["urgency"] == "now" else "same-day call recommended")})
