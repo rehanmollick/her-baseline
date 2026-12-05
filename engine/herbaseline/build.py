@@ -335,10 +335,20 @@ def build_sim(spec: dict[str, Any], variability: dict[str, float], thr: float) -
     }
 
 
+def demo_range(patients: list[dict[str, Any]]) -> dict[str, int]:
+    """The demo clock range. The end stretches to cover the newest real night after a fresh sync."""
+    d = {k: _local_ms(v) for k, v in DEMO.items()}
+    newest = max((e["t"] for p in patients if p["source"] == "real" for e in p["timeline"]), default=0)
+    if newest + 3 * 3600_000 > d["end"]:
+        d["end"] = (newest + 3 * 3600_000) // 3600_000 * 3600_000
+    return d
+
+
 def state_vectors(patients: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Reference outputs of state_at for the TypeScript port to be tested against."""
     vec = []
-    a, b = _local_ms(DEMO["start"]), _local_ms(DEMO["end"])
+    rng = demo_range(patients)
+    a, b = rng["start"], rng["end"]
     for p in patients:
         times = set(range(a, b + 1, 6 * 3600 * 1000))
         for e in p["timeline"] + p["scripted"] + p["care"]:
@@ -475,7 +485,7 @@ def main() -> int:
         "version": ARTIFACT_VERSION, "product": config.PRODUCT_NAME,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "tz_offset_min": -360,
-        "demo": {k: _local_ms(v) for k, v in DEMO.items()},
+        "demo": demo_range(patients),
         "pulse_threshold": thr,
         "simulation_variability": {k: round(v, 3) for k, v in variability.items()},
         "raw_validation": raw_validation(wearer),
