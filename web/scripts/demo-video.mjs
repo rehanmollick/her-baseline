@@ -234,10 +234,17 @@ await wait(6500);
 // ---- quiet by design
 await nav("/quiet");
 await page.getByTestId("quiet-headline").waitFor();
+await page.getByTestId("threshold-row-S-04").waitFor();
+await page.evaluate(() => {
+  const el = document.querySelector('[data-testid="threshold-comparison"]');
+  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 70, behavior: "instant" });
+});
+await caption("Why her own baseline? On the same nights, standard alarm limits stay silent for all four mothers, and an oxygen limit would alarm 23 times on healthy volunteers.");
+await wait(5200);
 await scrollTo("sensitivity-dial");
 await caption("Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights.");
 await page.getByTestId("sens-range").focus();
-await wait(1500);
+await wait(1200);
 await page.keyboard.press("ArrowLeft");
 await wait(1000);
 await page.keyboard.press("ArrowLeft");

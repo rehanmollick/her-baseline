@@ -16,7 +16,7 @@ Newest first.
 - [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page someone she trusts opens
 - [06-real-band.png](qa/screens/morning/06-real-band.png), [09-replay.png](qa/screens/morning/09-replay.png), [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): real band, a night replayed, three wavelengths
 - [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
-- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (about 1 min 35 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
+- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (about 1 min 40 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
 - Fastest way to see everything: `npm run demo`, open the ward, press **Start the guided demo** (12 steps, about 4 minutes; it plays her answers and cuff readings itself and you press Acknowledge).
 
 **What changed overnight.**
