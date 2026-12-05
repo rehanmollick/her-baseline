@@ -68,23 +68,52 @@ def export_sessions() -> list[dict[str, Any]]:
     return out
 
 
+POOL_MIN_HOURS = 0.5
+
+
+def _asleep_hours(s: dict[str, Any]) -> float:
+    asleep = (s.get("light_min") or 0) + (s.get("deep_min") or 0) + (s.get("rem_min") or 0)
+    return asleep / 60 if asleep else s["hours"]
+
+
 def main_nights(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One main sleep per local wake date: the longest session of at least 3 hours."""
-    by_date: dict[str, dict[str, Any]] = {}
+    """One scored sleep per local wake date.
+
+    The longest session of at least 3 hours anchors the night (its window is used for raw-signal
+    features). New mothers sleep in fragments, so every other session of at least 30 minutes that
+    ended on the same local date is pooled into it: heart rate, HRV, breathing and oxygen become
+    asleep-time-weighted means, and the total asleep time is what confidence is judged on.
+    """
+    by_date: dict[str, list[dict[str, Any]]] = {}
     for s in sessions:
-        if s["hours"] < MAIN_SLEEP_MIN_HOURS:
+        if s["hours"] < POOL_MIN_HOURS:
             continue
         date = _local(s["end_ms"], s["tz_offset_min"]).date().isoformat()
-        if date not in by_date or s["hours"] > by_date[date]["hours"]:
-            by_date[date] = {**s, "date": date}
-    nights = [by_date[k] for k in sorted(by_date)]
+        by_date.setdefault(date, []).append(s)
+    nights = []
+    for date in sorted(by_date):
+        group = by_date[date]
+        main = max(group, key=lambda s: s["hours"])
+        if main["hours"] < MAIN_SLEEP_MIN_HOURS:
+            continue
+        n = {**main, "date": date}
+        usable = [s for s in group if s.get("hr")]
+        if len(usable) > 1:
+            w = [max(_asleep_hours(s), 0.01) for s in usable]
+            for k in ("hr", "hrv", "resp", "spo2", "resting_hr", "hrv_avg"):
+                pairs = [(s[k], wi) for s, wi in zip(usable, w) if s.get(k)]
+                if pairs:
+                    n[k] = sum(v * wi for v, wi in pairs) / sum(wi for _, wi in pairs)
+            n["pooled_sessions"] = len(usable)
+            n["pooled_asleep_hours"] = round(sum(_asleep_hours(s) for s in usable), 2)
+        nights.append(n)
     for n in nights:
         st = _local(n["start_ms"], n["tz_offset_min"])
         n["start_local"] = st.strftime("%Y-%m-%dT%H:%M")
         n["end_local"] = _local(n["end_ms"], n["tz_offset_min"]).strftime("%Y-%m-%dT%H:%M")
         tib = (n.get("light_min") or 0) + (n.get("deep_min") or 0) + (n.get("rem_min") or 0) + (n.get("awake_min") or 0)
         asleep = (n.get("light_min") or 0) + (n.get("deep_min") or 0) + (n.get("rem_min") or 0)
-        n["asleep_hours"] = round(asleep / 60, 2) if asleep else None
+        n["asleep_hours"] = n.get("pooled_asleep_hours") or (round(asleep / 60, 2) if asleep else None)
         n["fragmentation"] = round((n.get("awake_min") or 0) / tib, 3) if tib else None
         n.setdefault("temp", None)
         n.setdefault("late_workout", False)

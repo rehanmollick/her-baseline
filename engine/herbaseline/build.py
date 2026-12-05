@@ -30,7 +30,7 @@ BACKGROUND_MAX = 7
 HALF_HOUR = 30 * 60 * 1000
 
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
-              "sleep_stretches", "longest_stretch_hours",
+              "sleep_stretches", "longest_stretch_hours", "pooled_sessions", "pooled_asleep_hours",
               "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
               "steps", "late_workout", "late_workout_note", "sensorbio_scores", "sources"]
 

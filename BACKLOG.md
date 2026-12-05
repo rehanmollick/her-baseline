@@ -42,3 +42,32 @@ Ordered by rubric impact (creativity 35, SDK and biometric data use 25, working 
 
 ## Sun noon
 - [ ] README final, `docs/devpost.md`, `docs/pitch.md`
+
+## Phase 2, cycle 1 (from qa/critique-20261205-0000.md, score 77/100)
+
+Bugs and safety
+- [x] Blood pressure symptoms route on their own even with an in-range cuff
+- [x] Red-flag "now" tier for infection and breathing check-ins; 911 first for heavy bleeding and chest pain
+- [x] Low cuff reading is repeated before it routes
+- [x] Printed usual range is the scoring band; value never equals a range edge
+- [x] Short nights stepped down one grade, not silenced; sleep sessions pooled
+- [x] Simulated mothers sleep in fragments (about 5.5 h in 4 stretches)
+- [x] S-02 vignette: no hypertension in pregnancy
+- [x] Default clock at the start of the story (Nov 28 9 AM); S-04 moments inside the range
+- [ ] One coherent sentence per ward row; in-care state; acknowledged rows demoted (agent)
+- [ ] Patient page: coherence fixes, shorter page, driving signal first, Acknowledge button (agent)
+- [ ] Mother's app: Level 0 and Level 1 identical, sleep wording, 911 first, cuff hints, demo controls out of the phone (agent)
+- [ ] Docs pages agree with the app (agent); README, pitch, devpost (done)
+
+Demo credibility
+- [x] Real pulse-shape drift result (Nov 26) on the model card
+- [x] Engine vs Sensor Bio recovery score on real nights
+- [x] Key moments for R-01
+- [ ] PPG viewer follows the clock, three wavelengths, beat microscope (agent)
+- [ ] "Without the band" schedule comparison; handover note (agent)
+
+Bold ideas, not started
+- [ ] Real daytime pulse amplitude from green PPG bursts (hemorrhage signal made real)
+- [ ] Sensitivity dial on the Quiet page
+- [ ] Live sync on stage with a safe fallback
+- [ ] Support-person route for an unanswered urgent check-in

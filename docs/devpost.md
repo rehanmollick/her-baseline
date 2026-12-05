@@ -37,11 +37,14 @@ It flags and routes. It never diagnoses.
 - **REST API, HTTP/2, organization key, server side only.** We listed 46 members, measured coverage, and pulled sleep, scores, biometrics and steps for the best-covered bands: (check) calls across 7 endpoints. Everything is pseudonymized at ingestion. The client can only issue GETs to an allowlist.
 - **Raw export.** 50 Hz green, red and IR PPG, accelerometer, beat-to-beat intervals and skin temperature, streamed in place.
 - **Raw PPG pipeline.** Accelerometer-gated still bursts, bandpass, beat segmentation, pulse morphology, and a red/IR relative oxygen index. Our own beat detection lands within (check) bpm of Sensor Bio's sleeping heart rate on average, and our uncalibrated oxygen index ranks nights the same way as Sensor Bio's SpO2 (rank correlation (check)).
-- **Pulse-shape screen.** Trained on PPG-BP (219 subjects with cuff readings), then run on our band's overnight PPG.
+- **Pulse-shape drift.** A classifier trained on PPG-BP (219 subjects with cuff readings) gives the direction; the app scores change against her own pulse-shape baseline on our band's overnight PPG. On our wearer's 11 real nights, one drifted past the threshold: the night after a few drinks.
+- **Agreement with Sensor Bio's recovery score.** Over 106 real nights, median recovery is 57 on nights the engine stays quiet and about 30 on nights it flags (check).
 
 ## Challenges
 
-- **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data it abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. So it is a trigger for a cuff reading, not a measurement.
+- **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. We kept its direction and applied it to change against her own baseline instead. It is a trigger for a cuff reading, not a measurement.
+- **An unsafe gap our own critique found.** Headache and vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route on their own, and red-flag answers go straight to call-now.
+- **New mothers do not sleep 8 hours.** The simulated mothers now sleep about 5 and a half hours in four stretches, the engine pools sleep sessions, and a short night is stepped down one grade instead of silenced.
 - **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to (check).
 - **A rolling baseline follows a slow drift.** A heart-failure creep would be absorbed. We added a comparison of the last 3 nights against a window 8 to 21 nights back.
 - **Our own wearer.** The engine raised a real check-in on our teammate on Dec 3 and 4, during the hackathon. We left it in.
@@ -59,8 +62,8 @@ A personal baseline does most of the work; population thresholds would never hav
 
 ## What's next
 
-- Pulse-shape drift against her own baseline rather than an absolute classifier.
-- Pooling fragmented sleep, because new mothers do not sleep in one block.
+- Validating pulse-shape drift against cuff readings.
+- Daytime pulse amplitude from the green PPG bursts, so the bleeding pattern's key signal is real.
 - A mental health check-in: the band picks the moment, the Edinburgh Postnatal Depression Scale does the measuring, she sees the result first and chooses to share.
 - Validation with an academic medical center, and a postpartum wearable dataset.
 

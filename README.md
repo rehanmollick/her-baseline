@@ -28,7 +28,7 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 
 - **REST API** over HTTP/2 with an organization key, server side only: `/v1/organizations/users/ids`, `/v1/sleep`, `/v1/sleep/details/day`, `/v1/scores`, `/v1/biometrics`, `/v1/steps`, `/v1/device-info`. The client is generated against the published OpenAPI document and is read-only by construction.
 - **Raw export**: 50 Hz green, red and IR PPG, 50 Hz accelerometer, beat-to-beat intervals and skin temperature, read in place and streamed.
-- **Raw PPG pipeline**: accelerometer-gated still periods, 0.5 to 8 Hz bandpass, beat segmentation, per-beat morphology, a red/IR relative oxygen index, and a pulse-shape screen trained on a public cuff-labeled dataset. Our own beat detection is checked against Sensor Bio's nightly numbers on the same nights; the result is on the "Sensor Bio" page.
+- **Raw PPG pipeline**: accelerometer-gated still periods, 0.5 to 8 Hz bandpass, beat segmentation, per-beat morphology, a red/IR relative oxygen index, and personal pulse-shape drift whose direction is learned from a public cuff-labeled dataset. Our own beat detection is checked against Sensor Bio's nightly numbers on the same nights, and the engine's flags are compared with Sensor Bio's recovery score; both results are on the "Sensor Bio" page.
 
 ## Data, labeled
 
@@ -81,9 +81,9 @@ qa/              screenshots, critiques, walkthrough videos
 
 ## The engine in one paragraph
 
-For each night it takes sleeping heart rate, heart rate variability, breathing rate, skin temperature and blood oxygen. Each is compared with a robust personal baseline (median and MAD over the previous 14 nights, with a noise floor per signal) and signed so that positive means worse. A night counts only when at least two signals are clearly off, or three slightly. Short nights and nights after a hard late workout are down-weighted. Flagged nights are kept out of later baselines so a building illness cannot drag the baseline with it. A rule set, not a classifier, then names the pattern to decide which questions to ask. Everything the UI says about a flag comes from the explanation object the engine returns.
+For each night it takes sleeping heart rate, heart rate variability, breathing rate, skin temperature and blood oxygen. Each is compared with a robust personal baseline (median and MAD over the previous 14 nights, with a noise floor per signal) and signed so that positive means worse. A night counts only when at least two signals are clearly off, or three slightly. "Usually A to B" in the UI is exactly the band the scoring uses, so a sentence can never contradict its flag. Short nights and nights after a hard late workout are down-weighted. Flagged nights are kept out of later baselines so a building illness cannot drag the baseline with it. A rule set, not a classifier, then names the pattern to decide which questions to ask. Everything the UI says about a flag comes from the explanation object the engine returns.
 
-Three real nights from our wearer are regression tests: a few drinks (mild watch), a long drive plus a hard late workout (clear multi-signal flag), and a short late sleep (low confidence, no action).
+Three real nights from our wearer are regression tests: a few drinks (mild watch), a long drive plus a hard late workout (clear multi-signal flag), and a short late sleep (low confidence, stepped down, never a check-in).
 
 ## Sources
 
@@ -98,7 +98,8 @@ Three real nights from our wearer are regression tests: a few drinks (mild watch
 ## Limits
 
 - Not validated on postpartum patients. The simulated patients show that the logic works on trajectories we wrote ourselves, which is weaker evidence than real cases.
-- The pulse-shape screen was trained on seated fingertip recordings and reaches a cross-validated AUC of about 0.70, no better than age, sex, BMI and heart rate alone. On real wrist data it abstains, because the wrist pulse during sleep is outside its training data. It demonstrates the method on Sensor Bio raw PPG; it does not measure blood pressure.
+- The pulse-shape classifier was trained on seated fingertip recordings and reaches a cross-validated AUC of about 0.70, no better than age, sex, BMI and heart rate alone. On real wrist data it abstains, because the wrist pulse during sleep is outside its training data. So the app scores personal pulse-shape drift instead: change against her own pulse-shape baseline, along the direction the classifier learned. On our wearer's 11 raw-PPG nights one is positive, the night after a few drinks. Drift is unvalidated against cuff readings. It can only suggest a cuff check; it does not measure blood pressure.
 - Skin temperature is not in the REST API, so only the raw-export wearer has it.
-- New mothers sleep in fragments. The engine currently scores the longest sleep of the day and down-weights short ones.
+- New mothers sleep in fragments. The engine pools every sleep session of the day into one night (asleep-time-weighted) and steps nights under 4.5 hours of total sleep down one grade. Raw-signal features still come from the longest session only.
+- The check-in questions and routing rules follow published warning signs (ACOG, AWHONN POST-BIRTH, Maternal Early Warning Criteria) but have not been reviewed by an obstetric team.
 - False-alarm and detection numbers measured by the code are on the Limitations page and in `web/public/artifacts/engine_stats.json`.

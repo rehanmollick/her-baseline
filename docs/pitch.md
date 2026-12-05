@@ -17,13 +17,13 @@
 - Say: "The simulated trajectory is not made up. Its shape is the average drift of 288 real sepsis patients before onset: heart rate first, temperature last."
 
 **1:30 Story 2, blood pressure (35 s).** Patient S-02, jump to "Cuff reading requested".
-- "Postpartum preeclampsia can appear a week after a normal discharge, with a normal heart rate. So we look at the shape of the pulse in the raw PPG."
-- Two positive nights, then the phone asks for a cuff reading. Fill 152/96, then 164/108.
+- "Postpartum preeclampsia can appear a week after a normal discharge, with a normal heart rate. So we look at the shape of the pulse in the raw PPG, against her own baseline. On our teammate's real raw PPG, the pulse shape drifted past the threshold on exactly one night of eleven: the night after drinks."
+- "Same computation on a simulated woman:" two drifted nights, then the phone asks for a cuff reading. Fill 152/96, then 164/108.
 - Phone: "Call your care team now". Ward: severe-range, ACOG criterion shown.
 
 **2:05 Real data and the quiet patient (35 s).** Patient R-01, then Quiet by design.
-- "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared on their own and the phone never buzzed."
-- Quiet by design page: "One signal moving alone never raises anything. Across the real bands in this room, (check) nights were ignored on purpose."
+- "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared and the phone stayed silent. Then hackathon week: by Dec 3 the engine asked our own teammate how they were feeling. That check-in is real too."
+- Quiet by design page: "One signal moving alone never raises anything. On the real bands in this room: (check) check-ins in 106 nights, on people living through a hackathon."
 
 **2:40 Sensor Bio and close (20 s).** Sensor Bio page.
 - "REST API over HTTP/2 for every band in the org, raw 50 Hz PPG for the pulse-shape pipeline, and we checked our own beat detection against your nightly numbers: within (check) bpm."
@@ -47,16 +47,22 @@ Three layers. A single signal never raises a level. One bad night is a watch tha
 No, and every screen says so. The baseline variability comes from our wearer's real nights. The infection shape comes from the PhysioNet 2019 sepsis cohort. The sizes of the changes are our parameters. The engine was tuned on real nights first: three of them are regression tests.
 
 **Does the pulse-shape model work?**
-Honestly: modestly. Cross-validated AUC about 0.70 on PPG-BP, no better than age, sex, BMI and heart rate alone, and it adds about 0.07 on top of them. On wrist data it abstains, because a sleeping wrist pulse at 48 bpm looks nothing like a seated fingertip pulse. It is there to show the pipeline runs on Sensor Bio raw PPG and to be the trigger for a cuff reading, which is the real measurement. The model card says all of this.
+Honestly: modestly. Cross-validated AUC about 0.70 on PPG-BP, no better than age, sex, BMI and heart rate alone, and it adds about 0.07 on top of them. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm looks nothing like a seated fingertip pulse. So we kept only its direction and score change against her own pulse-shape baseline. On real data that drift was positive on one night of eleven, the night after drinks. It is unvalidated against a cuff. Its only job is to trigger a cuff reading, which is the real measurement. The model card says all of this.
 
 **Why not just use Sensor Bio's recovery score?**
-The recovery score answers "how ready are you today". We need "which signals moved, by how much, against her own baseline, and what should we ask her". The explanation object is the product. We do show where the two agree.
+The recovery score answers "how ready are you today". We need "which signals moved, by how much, against her own baseline, and what should we ask her". The explanation object is the product. And they agree: over 106 real nights, median recovery is 57 on nights we stay quiet and about 30 on nights we flag (check), shown on the Sensor Bio page.
 
 **What about the first days when there is no baseline?**
 The band goes on in the third trimester, so the baseline exists before birth. Until 5 nights exist, nights are shown as unscored. Postpartum physiology shifts in the first week; a rolling 14-night window follows it.
 
 **New mothers do not sleep 7 hours.**
-Right. The engine scores the longest sleep and down-weights anything under 4.5 hours. Pooling fragments across a night is the next engine change.
+Right, and the simulated mothers do not either: about 5 and a half hours in four stretches. The engine pools every sleep session of the day into one night, and a night under 4.5 hours of total sleep is stepped down one grade, not silenced, because her worst night is often her shortest.
+
+**Why is "usual" so narrow or wide?**
+"Usually A to B" is the scoring band itself: her median plus or minus one robust spread, with a floor per signal (1.5 bpm, 20% for HRV, 0.4 breaths, 0.2 C). A value printed outside it is exactly a value that counts as moved.
+
+**Does the baseline keep learning while she is ill?**
+No. Flagged nights are kept out of later baselines, so a building illness cannot drag "usual" along with it. For slow drifts we also compare the last 3 nights with a window 8 to 21 nights back.
 
 **Is this a medical device?**
 No. Demonstration only. A real version would need clinical validation; the roadmap page names academic medical center validation as the next step.
@@ -68,4 +74,4 @@ Other wearers are pseudonymized at ingestion; real ids live in one gitignored fi
 Skin temperature is only in the raw export, so only our wearer has it. The overnight raw PPG is duty-cycled (about a minute on, a minute off), which is fine for morphology but worth knowing.
 
 **What would you build next?**
-Pulse-shape drift against her own baseline instead of an absolute classifier, pooled fragmented sleep, the mental health check-in on the roadmap page, and a validation study.
+Validate pulse-shape drift against cuff readings, daytime pulse amplitude from the green PPG bursts, the mental health check-in on the roadmap page, and a validation study with a medical center.
