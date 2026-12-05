@@ -64,6 +64,17 @@ npm run build:data  # rebuild artifacts from the local cache and raw export only
 npm run build:stats # re-measure false alarms, the sensitivity sweep and the injected-change test
 ```
 
+### Fresh data on stage
+
+The ward can be refreshed from the bands in a few minutes, so last night's sleep from anyone wearing a band in the organization shows up scored against their own two-week baseline:
+
+```bash
+npm run sync        # about 7 minutes: coverage, pull, rebuild artifacts (needs .env)
+npm run demo
+```
+
+The demo clock's end stretches to the newest real night. If the sync fails, the committed artifacts still run the whole demo offline.
+
 After cloning, turn on the secret check: `git config core.hooksPath .githooks`
 
 ## Layout
