@@ -143,3 +143,23 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   // no email addresses anywhere in the rendered ward
   expect(await page.locator("body").innerText()).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
 });
+
+test("guided demo walks every step and lands each story on the right state", async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId("tour-start").click();
+  const tour = page.getByTestId("tour");
+  const seen: string[] = [];
+  for (let i = 0; i < 15; i++) {
+    await expect(tour).toContainText(`${i + 1} of 15`);
+    await beat(page, PACE * 2);
+    if (i === 1) await expect(page.getByTestId("patient-detail")).toContainText("Watch");
+    if (i === 3) await expect(page.getByTestId("mother-app").getByTestId("checkin-card")).toBeVisible();
+    if (i === 4) await expect(page.getByTestId("action-headline")).toContainText(/breast infection, same-day call/i);
+    if (i === 9) await expect(page.getByTestId("action-headline")).toContainText(/severe-range blood pressure/i);
+    if (i === 13) await expect(page.getByTestId("quiet-headline")).toBeVisible();
+    seen.push(new URL(page.url()).pathname);
+    await page.getByTestId(i < 14 ? "tour-next" : "tour-done").click();
+  }
+  await expect(tour).toHaveCount(0);
+  expect(new Set(seen).size).toBeGreaterThanOrEqual(8);
+});
