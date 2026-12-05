@@ -4,7 +4,7 @@
 
 ## The 3 minutes
 
-Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the timing follows your voice. The "Start the guided demo" button on the ward is the fallback: it walks the same story in 15 captioned steps and ends back on the ward with the result in numbers. Do not press play on the clock mid-pitch unless you mean to: it pauses by itself the moment someone is routed.
+Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the timing follows your voice. The "Start the guided demo" button on the ward is the fallback: it walks the same story in 12 captioned steps and ends back on the ward with the result in numbers. Do not press play on the clock mid-pitch unless you mean to: it pauses by itself the moment someone is routed.
 
 | Time | Click | Say |
 |---|---|---|

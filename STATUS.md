@@ -6,7 +6,7 @@ Newest first.
 
 **Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now (7:20 AM): 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
-**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
+**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82, 81. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
 **Look at these first** (in `qa/screens/morning/`):
 - [01-ward-home.png](qa/screens/morning/01-ward-home.png): home, with the pitch, the rule and "Start the guided demo"
@@ -17,7 +17,7 @@ Newest first.
 - [06-real-band.png](qa/screens/morning/06-real-band.png), [09-replay.png](qa/screens/morning/09-replay.png), [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): real band, a night replayed, three wavelengths
 - [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
 - Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (94 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
-- Fastest way to see everything: `npm run demo`, open the ward, press **Start the guided demo** (15 steps, about 4 minutes; it plays her answers and cuff readings itself and you press Acknowledge).
+- Fastest way to see everything: `npm run demo`, open the ward, press **Start the guided demo** (12 steps, about 4 minutes; it plays her answers and cuff readings itself and you press Acknowledge).
 
 **What changed overnight.**
 - **Safety (found by our own reviews, all fixed and tested):** a nurse's acknowledgement no longer removes "Call 911 now" in an emergency or the 911 button on call-now; red-flag answers end the questions and route at once; a bleeding check needs a pulse; her phone no longer says the care team is "in touch" when nobody has called.
@@ -44,6 +44,15 @@ Newest first.
 5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
+
+## Sat Dec 5, 7:45 AM CT
+**Cycle 14: fifth first-time judge, 81/100** (27, 22, 17, 15). File: `qa/naive-judge-20261205-0730.md`. Five judges told nothing have now scored 81, 81, 82, 82, 81: stable, and its advice to the other judges was "press play the week: one minute and you get it". Done from its list:
+- **Home headline is now the rule itself:** "The band can only ask her a question. Only her answers or a cuff reading reach a nurse." Each button has its own caption (guided: 12 steps, about 4 minutes; play the week: 1 minute).
+- **Guided demo is 12 steps** (was 15): the watch night is one step on "All three views" (nurse sees a Watch, her phone stays calm, side by side); "How often does it ask her?" (106 real nights, 3 times) moved up to right after the first mother's story; the second mother's drift and cuff readings are one step; the real-band block is two steps.
+- After the demo plays her answers or presses a button, the caption changes to say what just happened. Buttons the demo presses are scrolled into view and outlined first.
+- The routed-patient steps open scrolled to the evidence the caption names. "Done" is the closing button.
+- Not done: a stated ending for "play the week" and a "Carry on" button in the pause note (next).
+- 75 Python tests, 19 web unit tests, 8 end-to-end walks green.
 
 ## Sat Dec 5, 7:17 AM CT
 **Cycle 13: fourth first-time judge, 82/100** (creativity 28, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0700.md`. It named the one new idea unprompted ("the band may only ask; only her answers or a cuff reading reach a nurse"), so the home pitch is working. Its structural ask, the third time a first-time judge has made it, is now done:

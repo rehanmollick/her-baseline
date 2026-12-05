@@ -135,9 +135,12 @@ export function Together() {
     if (!p || !state || opened.current === p.id) return;
     opened.current = p.id;
     if (state.status === "routed" || state.status === "checkin") return;
+    // only when the clock is untouched (the default start); a guided step or a scrub has its own time
+    const start = index.data?.demo?.default;
+    if (start === undefined || Math.abs(clock.t - start) > 60_000) return;
     const k = p.key_moments.find((m) => /routed|call now|severe/i.test(m.label));
     if (k) clock.setT(k.t);
-  }, [p, state, clock]);
+  }, [p, state, clock, index.data]);
 
   if (loaded.error) return <div className="p-8 text-muted">This patient could not be loaded.</div>;
   if (!p || !state || !index.data) return <div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>;

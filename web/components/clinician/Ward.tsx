@@ -114,16 +114,18 @@ export function Ward() {
         data-testid="pitch"
       >
         <div className="min-w-0 flex-1">
-          <p className="font-title text-[1.25rem] leading-snug sm:text-[1.32rem] [@media(max-height:780px)_and_(min-width:640px)]:text-[1.2rem]">
-            It learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
-            together, asks her the right question, and puts her in front of her care team before she feels sick enough to call.
+          <p className="font-title text-[1.4rem] leading-snug sm:text-[1.62rem]">
+            The band can only ask her a question. Only her answers or a cuff reading reach a nurse.
           </p>
-          <p className="mt-1.5 text-[0.95rem] leading-snug text-muted">
-            <strong className="text-ink">The rule behind it: the band alone can only ask her a question. Only her answers or a cuff reading can route her to a nurse.</strong>{" "}
-            <span className="pz-hide [@media(max-height:780px)_and_(min-width:640px)]:hidden">Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.</span>
+          <p className="mt-1.5 text-[0.98rem] leading-snug text-ink-2">
+            Her Baseline learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
+            together, and puts her in front of her care team before she feels sick enough to call.{" "}
+            <span className="pz-hide text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
+              Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.
+            </span>
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:w-[19rem]">
+        <div className="flex shrink-0 flex-col items-stretch gap-1 sm:w-[19rem]">
           <button
             type="button"
             className="btn btn-primary whitespace-nowrap !px-5 !py-3 !text-[1.05rem]"
@@ -132,10 +134,11 @@ export function Ward() {
           >
             Start the guided demo
           </button>
-          <button type="button" className="btn whitespace-nowrap !py-2" onClick={() => play()} data-testid="hero-play">
+          <span className="pz-hide text-center text-[0.8rem] text-muted">12 steps, about 4 minutes</span>
+          <button type="button" className="btn mt-1 whitespace-nowrap !py-2" onClick={() => play()} data-testid="hero-play">
             ▶ Or play the week
           </button>
-          <span className="pz-hide text-center text-[0.82rem] text-muted">15 steps, about 5 minutes. Playing the week stops by itself when someone needs a nurse.</span>
+          <span className="pz-hide text-center text-[0.8rem] text-muted">1 minute; stops when someone needs a nurse</span>
         </div>
       </section>
       {pausedFor ? (

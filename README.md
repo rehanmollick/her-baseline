@@ -75,7 +75,7 @@ npm test          # engine tests (including the ground-truth nights) and web tes
 
 The app reads only the JSON in `web/public/artifacts/`, which is committed, so the demo needs no network and no API key.
 
-New here? Press **Start the guided demo** at the top of the ward. It walks the whole story in 15 captioned steps: it only moves the demo clock and changes page, so everything you see is the real app. Or drag the demo clock yourself and use the "jump to key moment" buttons on any patient.
+New here? Press **Start the guided demo** at the top of the ward. It walks the whole story in 12 captioned steps: it only moves the demo clock and changes page, so everything you see is the real app. Or drag the demo clock yourself and use the "jump to key moment" buttons on any patient.
 
 To refresh from the Sensor Bio API (needs `.env`, see `.env.example`):
 

@@ -48,6 +48,8 @@ interface Step {
   auto?: AutoAction[];
   /** One page worth opening from this step; the tour stays on the step. */
   cta?: { label: string; href: string };
+  /** Shown in place of the caption once the demo has played this step's actions. */
+  after?: string;
   autoLabel?: string;
   /** Acknowledge this patient for the viewer when the step opens (the closing ward should have nobody waiting). */
   ackPatient?: string;
@@ -82,31 +84,27 @@ const STEPS: Step[] = [
     text: "Postpartum patients ranked by who is waiting on someone. Today nobody is. Every row leads with a reason, measured against that mother's own baseline.",
   },
   {
-    path: "/patient/S-01",
+    path: "/together?patient=S-01",
     moment: { id: "S-01", label: /Watch: first night/ },
     title: "One night off her baseline",
-    text: "Heart rate and breathing moved together against her own usual range. That is a Watch: the clinician sees it, with the numbers.",
-  },
-  {
-    path: "/mother?patient=S-01",
-    moment: { id: "S-01", label: /Watch: first night/ },
-    title: "Her phone, same moment",
-    text: "Calm. One rough night never alerts her. Level 1 looks exactly like Level 0 on her side.",
+    text: "Heart rate and breathing moved together against her own usual range. Her care team sees a Watch, with the numbers. Her phone stays exactly as calm as any other day.",
   },
   {
     path: "/mother?patient=S-01",
     moment: { id: "S-01", label: /Check-in sent/ },
     title: "A second night, and temperature joins",
-    text: "Now her phone asks a few plain questions, one per screen.",
-    tryIt: "Answer them yourself, or let the demo tap her answers.",
+    text: "A second night. Now her phone asks a few plain questions, one per screen. The band alone can go no further than this.",
     auto: [{ click: "checkin-start" }, yes, yes, yes, no, no, no, no, { fill: "temperature-input", value: "101.1" }, { click: "temperature-save" }],
     autoLabel: "Play her answers",
+    tryIt: "Answer them yourself, or let the demo tap her answers.",
+    after: "She answered yes to breast pain and fever, and typed 101.1 °F. Her phone now says to call her care team today.",
   },
   {
     path: "/patient/S-01",
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "Her answers decide the routing",
-    text: "Signals alone stop at a check-in. Her answers and thermometer reading routed her: a same-day call, with the reason in real units. She is first on the ward, not yet acknowledged.",
+    text: "Her answers and thermometer reading routed her: a same-day call, with the reason in real units and the rule it came from. She is first on the ward, not yet acknowledged.",
+    focus: "why-panel",
   },
   {
     path: "/together?patient=S-01",
@@ -115,6 +113,7 @@ const STEPS: Step[] = [
     text: "All three views on one clock: her phone, the page her hand-off opens, and her care team's row. At 3 AM the person most able to make a phone call is often not her.",
     auto: [{ click: "partner-called" }],
     autoLabel: "Tap \"I've called them\"",
+    after: "Her phone and her care team both see that the call was made. It is not an acknowledgement.",
   },
   {
     path: "/together?patient=S-01",
@@ -123,18 +122,20 @@ const STEPS: Step[] = [
     text: "The hand-off is reported to the care team but never counts as their acknowledgement. When the nurse acknowledges, her phone says a nurse saw it and will call.",
     auto: [{ click: "seat-acknowledge" }],
     autoLabel: "Press Acknowledge",
+    after: "Her phone now says a nurse saw it and will call, and what to do if the phone does not ring.",
   },
   {
-    path: "/patient/S-02",
-    moment: { id: "S-02", label: /Cuff reading requested/ },
-    title: "A second mother: her pulse shape drifts",
-    text: "Day 5, heart rate normal, no history of high blood pressure. The shape of her pulse, read from raw PPG, drifted from her own baseline on two nights. We never estimate blood pressure from it: we ask for a cuff reading.",
+    path: "/quiet",
+    title: "How often does it ask her?",
+    text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
+    tryIt: "Move the dial to 1 and back.",
+    focus: "sensitivity-dial",
   },
   {
     path: "/mother?patient=S-02",
     moment: { id: "S-02", label: /Cuff reading requested/ },
-    title: "Two cuff readings",
-    text: "A few symptom questions, then a guided cuff flow.",
+    title: "A second mother: her pulse shape drifts",
+    text: "Day 5, heart rate normal, no history of high blood pressure. The shape of her pulse, read from raw PPG, drifted from her own baseline on two nights. We never estimate blood pressure from it: her phone asks for two cuff readings.",
     tryIt: "Enter 152 over 96, then 164 over 108 yourself, or let the demo type them.",
     auto: [
       { click: "checkin-start" },
@@ -152,6 +153,7 @@ const STEPS: Step[] = [
       { click: "cuff-save" },
     ],
     autoLabel: "Play her readings",
+    after: "164 over 108 is severe range. Her phone says to call her care team now.",
   },
   {
     path: "/patient/S-02",
@@ -160,6 +162,8 @@ const STEPS: Step[] = [
     text: "A published threshold crossed on a cuff reading. The clinician sees both readings and the criterion; her phone already shows call-now guidance.",
     auto: [{ click: "ack-button" }],
     autoLabel: "Press Acknowledge",
+    focus: "action-panel",
+    after: "Acknowledged. Her phone changes, and the ward row drops to in care.",
   },
   {
     path: "/patient/R-01",
@@ -170,9 +174,9 @@ const STEPS: Step[] = [
       const night = wearer && t !== null ? latestNight(wearer, t) : null;
       const wa = night?.wavelength_agreement;
       const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
-      return `Now the real band behind that. Raw 50 Hz PPG in three colours from our own wearer, with the beats our own code found: ${agree} that night, and the pulse shape crossed our threshold on this night only. One night, one person: an anecdote.`;
+      return `Raw 50 Hz PPG in three colours from our own wearer, with the beats our own code found: ${agree} that night, and the pulse shape crossed our threshold on this night only. One night, one person: an anecdote.`;
     },
-    tryIt: "Toggle a wavelength off and on.",
+    tryIt: "Toggle a wavelength off and on. Then jump to Hackathon week: the same engine sent our own wearer a real check-in.",
     focus: "ppg-panel",
   },
   {
@@ -180,20 +184,6 @@ const STEPS: Step[] = [
     title: "Built on Sensor Bio",
     text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: colour tells us about motion, pulse size about fit, and a rule we set afterwards names the one night our numbers were off.",
     cta: { label: "Replay a real night", href: "/tonight?night=2026-11-26" },
-  },
-  {
-    path: "/patient/R-01",
-    moment: { id: "R-01", label: /Hackathon week/ },
-    title: "Real data, same levels: it asked our own teammate",
-    text: "Not simulated. Two rough nights running in hackathon week, and the same engine sent our own wearer a real check-in.",
-    tryIt: "Open the band's phone from the panel and answer it.",
-  },
-  {
-    path: "/quiet",
-    title: "Quiet by design",
-    text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
-    tryIt: "Move the dial to 1 and back.",
-    focus: "sensitivity-dial",
   },
   {
     path: "/ward",
@@ -399,10 +389,25 @@ export function GuidedTour() {
         return;
       }
       waited = 0;
-      if ("click" in a) el.click();
-      else typeInto(el, a.value);
       k++;
-      timer = setTimeout(tick, "fill" in a ? AUTO_PACE_MS * 0.7 : AUTO_PACE_MS);
+      if ("fill" in a) {
+        typeInto(el, a.value);
+        timer = setTimeout(tick, AUTO_PACE_MS * 0.7);
+        return;
+      }
+      // bring the button into view and mark it for a moment, so the viewer sees what is pressed
+      el.scrollIntoView({ block: "nearest" });
+      const outline = el.style.outline;
+      const offset = el.style.outlineOffset;
+      el.style.outline = "3px solid #0e5a52";
+      el.style.outlineOffset = "3px";
+      timer = setTimeout(() => {
+        el.style.outline = outline;
+        el.style.outlineOffset = offset;
+        if (stop) return;
+        el.click();
+        timer = setTimeout(tick, AUTO_PACE_MS);
+      }, 330);
     };
     timer = setTimeout(tick, 250);
     return () => {
@@ -437,7 +442,8 @@ export function GuidedTour() {
     );
   }
 
-  const text = typeof step.text === "function" ? step.text({ index, wearer, t }) : step.text;
+  const played = Boolean(auto && auto.step === i && auto.phase === "done");
+  const text = played && step.after ? step.after : typeof step.text === "function" ? step.text({ index, wearer, t }) : step.text;
   // a half-line when the clock moves backwards, so nobody has to ask why the date went back
   const wentBack = t !== null && prevT !== null && t < prevT - 6 * 3_600_000;
   const link = step.link;
@@ -477,7 +483,7 @@ export function GuidedTour() {
             </strong>
           ) : null}
           {text}
-          {step.tryIt ? <span className="text-accent-strong"> Try it: {step.tryIt}</span> : null}
+          {step.tryIt && !played ? <span className="text-accent-strong"> Try it: {step.tryIt}</span> : null}
           {link ? (
             <>
               {" "}
@@ -525,7 +531,7 @@ export function GuidedTour() {
             <>
               <button
                 type="button"
-                className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4"
+                className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4"
                 onClick={() => {
                   go(null);
                   router.push("/together?patient=S-01");
@@ -534,7 +540,7 @@ export function GuidedTour() {
               >
                 See all three views
               </button>
-              <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(null)} data-testid="tour-done">
+              <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(null)} data-testid="tour-done">
                 Done
               </button>
             </>
