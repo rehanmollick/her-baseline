@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Blocks commits that contain secrets or personal identifiers.
+# Checks: Sensor Bio API keys (sbak_...), literal values from .env, email addresses,
+# and forbidden paths (.env, anything under data/).
+set -u
+fail=0
+root="$(git rev-parse --show-toplevel)"
+self=".githooks/pre-commit"
+
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$files" ] && exit 0
+
+# 1. forbidden paths
+while IFS= read -r f; do
+  case "$f" in
+    .env|.env.*|*/.env|data/*|*/data/cache/*)
+      [ "$f" = ".env.example" ] && continue
+      echo "pre-commit: refusing to commit forbidden path: $f"; fail=1;;
+  esac
+done <<< "$files"
+
+# added lines only, excluding this hook
+added=$(git diff --cached -U0 --diff-filter=ACMR -- . ":(exclude)$self" | grep -E '^\+' | grep -vE '^\+\+\+ ' || true)
+
+# 2. API key pattern
+if printf '%s\n' "$added" | grep -qE 'sbak_[A-Za-z0-9_-]{6,}'; then
+  echo "pre-commit: staged changes contain something that looks like a Sensor Bio API key (sbak_...)"; fail=1
+fi
+
+# 3. literal secret / identifier values from .env (never printed)
+if [ -f "$root/.env" ]; then
+  while IFS='=' read -r k v; do
+    case "$k" in SENSORBIO_API_KEY|SENSORBIO_WEARER_USER_ID|NTFY_TOPIC) ;; *) continue;; esac
+    v="${v%\"}"; v="${v#\"}"
+    [ ${#v} -lt 6 ] && continue
+    if printf '%s\n' "$added" | grep -qF -- "$v"; then
+      echo "pre-commit: staged changes contain the literal value of $k from .env"; fail=1
+    fi
+  done < "$root/.env"
+fi
+
+# 4. email addresses (allowlist in .githooks/email-allowlist, one regex per line)
+emails=$(printf '%s\n' "$added" | grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | sort -u || true)
+if [ -n "$emails" ] && [ -f "$root/.githooks/email-allowlist" ]; then
+  emails=$(printf '%s\n' "$emails" | grep -vE -f "$root/.githooks/email-allowlist" || true)
+fi
+if [ -n "$emails" ]; then
+  echo "pre-commit: staged changes contain email-like strings ($(printf '%s\n' "$emails" | wc -l | tr -d ' ') found)."
+  echo "            Remove them or add a pattern to .githooks/email-allowlist if they are not personal."
+  fail=1
+fi
+
+exit $fail
