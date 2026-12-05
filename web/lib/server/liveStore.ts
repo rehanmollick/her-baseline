@@ -23,6 +23,9 @@ export interface SyncInfo {
   last?: { date: string; level: number; grade: string; headline: string } | null;
   error?: string;
   running?: boolean;
+  startedAt?: number;
+  apiCalls?: number;
+  seconds?: number;
 }
 
 export interface Snapshot {

@@ -49,7 +49,17 @@ export function loadIndex(): Promise<WardIndex> {
 }
 
 export function loadPatient(id: string): Promise<Patient> {
-  return loadLive<Patient>(`patients/${encodeURIComponent(id)}.json`, liveOnly);
+  const path = `patients/${encodeURIComponent(id)}.json`;
+  const hit = liveCache.get(path);
+  if (hit) return hit as Promise<Patient>;
+  // through the server: a real band's latest sync (re-scored by the engine) replaces the shipped file
+  const p = fetch(`/api/patient/${encodeURIComponent(id)}`, { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<Patient>) : load<Patient>(path)))
+    .catch(() => load<Patient>(path))
+    .then(liveOnly);
+  p.catch(() => liveCache.delete(path));
+  liveCache.set(path, p);
+  return p;
 }
 
 /** Drop one patient from the caches (after "Sync from Sensor Bio" rewrote its artifact). */

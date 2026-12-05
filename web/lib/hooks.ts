@@ -3,7 +3,9 @@
 // React hooks over the cached loaders in data.ts.
 
 import { useEffect, useState } from "react";
+import { useSyncs } from "./clock";
 import {
+  invalidatePatient,
   loadAllPatients,
   loadEngineStats,
   loadIndex,
@@ -49,13 +51,28 @@ function useLoader<T>(key: string, loader: () => Promise<T>): Loaded<T> {
 export function useIndex(): Loaded<WardIndex> {
   return useLoader("index", loadIndex);
 }
+/** A real band's data changes when someone presses Sync: the version follows the last sync. */
+function useSyncVersion(id?: string | null): number {
+  const syncs = useSyncs();
+  if (id) return syncs[id]?.at ?? 0;
+  return Object.values(syncs).reduce((a, s) => a + (s.at ?? 0), 0);
+}
+
 export function usePatient(id: string | null | undefined): Loaded<Patient> {
-  return useLoader(`patient:${id ?? ""}`, () =>
-    id ? loadPatient(id) : Promise.reject(new Error("No patient selected")),
-  );
+  const v = useSyncVersion(id ?? "");
+  return useLoader(`patient:${id ?? ""}:${v}`, () => {
+    if (!id) return Promise.reject(new Error("No patient selected"));
+    if (v) invalidatePatient(id);
+    return loadPatient(id);
+  });
 }
 export function useAllPatients(): Loaded<Patient[]> {
-  return useLoader("patients:all", loadAllPatients);
+  const syncs = useSyncs();
+  const v = useSyncVersion(null);
+  return useLoader(`patients:all:${v}`, () => {
+    for (const [id, s] of Object.entries(syncs)) if (s.at) invalidatePatient(id);
+    return loadAllPatients();
+  });
 }
 export function usePulseModel(): Loaded<PulseModel> {
   return useLoader("pulse_model", loadPulseModel);

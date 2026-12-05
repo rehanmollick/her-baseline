@@ -17,6 +17,7 @@ import { Drawer } from "./Drawer";
 import { devOf, HeroChart, movedKeys, SERIES, type SeriesKey } from "./HeroChart";
 import { loopSteps, statusOf, toneColor, type Step } from "./loop";
 import { PpgLive } from "./PpgLive";
+import { SyncButton } from "./Sync";
 
 export function PatientPage({ id }: { id: string }) {
   const { data: patient, error } = usePatient(id);
@@ -106,6 +107,8 @@ export function PatientPage({ id }: { id: string }) {
 
       {/* tiles */}
       {night ? <Tiles patient={patient} night={night} t={t} /> : null}
+
+      {patient.source === "real" ? <SyncButton id={patient.id} className="mt-6" /> : null}
 
       {patient.id === "R-01" ? <PpgLive className="mt-6" /> : null}
 

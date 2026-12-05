@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { resetAllLive, useClock } from "@/lib/clock";
 import { CLOCK_SPEEDS, DAY_MS } from "@/lib/config";
@@ -11,8 +10,6 @@ const STEP_MS = 5 * 60 * 1000;
 /** The demo clock: the scrubber that drives every view. Dragging it replays days in seconds. */
 export function DemoClock({ className = "" }: { className?: string }) {
   const clock = useClock();
-  const pathname = usePathname() ?? "/";
-  const onWard = pathname === "/" || pathname.startsWith("/ward");
   const { t, range, ready, playing, speed } = clock;
   // Phones: one compact line (play, time, speed). The scrubber and reset open on demand.
   const [open, setOpen] = useState(false);
@@ -44,7 +41,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
       aria-label="Demo clock"
       data-testid="demo-clock"
       data-open={open ? "true" : "false"}
-      className={`relative border-t-2 border-accent bg-surface shadow-[0_-6px_24px_rgba(20,33,30,0.10)] ${className}`}
+      className={`relative border-t border-black/[0.06] bg-white/85 backdrop-blur-xl ${className}`}
     >
       {/* phones, collapsed: a thin line shows where the clock is in the range */}
       {!open ? (
@@ -74,8 +71,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
             )}
           </button>
           <div className="min-w-0 leading-tight">
-            <div className="eyebrow hidden !text-accent sm:block">{playing ? "Demo clock · playing" : onWard ? "Demo clock · press play" : "Demo clock"}</div>
-            <div className="tnum whitespace-nowrap text-[0.95rem] font-bold sm:text-[1.12rem]" data-testid="clock-time">
+            <div className="tnum whitespace-nowrap text-[0.95rem] font-semibold sm:text-[1.05rem]" data-testid="clock-time">
               {ready ? (
                 <>
                   {fmtDay(t)} <span className="font-normal text-muted">·</span> {fmtTime(t)}{" "}
@@ -130,7 +126,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
           <div
             role="group"
             aria-label="Clock speed"
-            className={`overflow-hidden rounded-full border-[1.5px] border-hairline-strong sm:flex ${open ? "flex" : "hidden"}`}
+            className={`overflow-hidden rounded-full bg-black/[0.04] p-0.5 sm:flex ${open ? "flex" : "hidden"}`}
           >
             {CLOCK_SPEEDS.map((s) => (
               <button
@@ -138,14 +134,28 @@ export function DemoClock({ className = "" }: { className?: string }) {
                 type="button"
                 aria-pressed={speed === s.msPerSec}
                 onClick={() => clock.setSpeed(s.msPerSec)}
-                className={`tnum min-h-11 px-3 text-[0.82rem] font-bold leading-none sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[0.76rem] ${
-                  speed === s.msPerSec ? "bg-accent text-white" : "bg-surface text-ink-2 hover:bg-accent-soft"
+                className={`tnum min-h-11 cursor-pointer rounded-full px-3 text-[0.82rem] font-semibold leading-none transition-colors sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[0.76rem] ${
+                  speed === s.msPerSec ? "bg-ink text-white" : "bg-transparent text-ink-2 hover:bg-black/5"
                 }`}
               >
                 {s.label}
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              // the next morning, 8 AM Central: last night's band data has synced and been scored
+              const day = startOfLocalDay(t) + 8 * 3600 * 1000;
+              clock.setT(day > t + 60000 ? day : day + DAY_MS);
+            }}
+            disabled={!ready || (range ? t >= range.end : true)}
+            className="btn btn-sm min-h-11 sm:min-h-8"
+            data-testid="clock-next-morning"
+            title="Jump to the next morning, when last night's data has come in"
+          >
+            Next morning ›
+          </button>
           <button
             type="button"
             onClick={onReset}

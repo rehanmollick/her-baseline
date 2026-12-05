@@ -67,7 +67,7 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
 
   const shown = useMemo(() => patient.nights.filter((n) => n.t <= t && n.t >= start - DAY_MS), [patient.nights, t, start]);
   const latest = shown.length ? shown[shown.length - 1] : null;
-  const moved = new Set(movedKeys(latest && latest.result.level >= 1 ? latest : null));
+  const moved = new Set(movedKeys(latest && (latest.result.level >= 1 || latest.result.grade === "single") ? latest : null));
   const available = SERIES.filter((s) => patient.nights.some((n) => devOf(n, s.key) !== null));
   const flagged = shown.filter((n) => n.result.level >= 1);
   const nowX = x(Math.min(end, Math.max(start, t)));
@@ -182,6 +182,8 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
         {hoverN ? <line x1={x(hoverN.t - 6 * 3600 * 1000)} x2={x(hoverN.t - 6 * 3600 * 1000)} y1={padT} y2={height - padB} stroke="#fff" strokeOpacity="0.35" strokeDasharray="3 3" pointerEvents="none" /> : null}
       </svg>
 
+      {latest ? <Callout n={latest} x={x(latest.t - 6 * 3600 * 1000)} y={Math.min(...SERIES.map((sr) => devOf(latest, sr.key)).filter((v): v is number => v !== null).map(y))} W={W} /> : null}
+
       {hoverN ? (
         <div
           className="pointer-events-none absolute top-2 z-10 rounded-xl bg-white/95 px-3 py-2 text-[12px] text-ink shadow-xl"
@@ -209,6 +211,42 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** What the engine made of the latest night, pinned above it. */
+function Callout({ n, x, y, W }: { n: Night; x: number; y: number; W: number }) {
+  const r = n.result;
+  const moved = r.moved.length + (n.pulse_screen_positive && !r.moved.includes("pulse") ? 1 : 0);
+  let text: string;
+  let tone: string;
+  if (r.downgraded_from) {
+    text = "Short night · held back";
+    tone = "#c9c5bb";
+  } else if (r.level >= 2) {
+    text = `${moved || "Signals"} moved · check-in`;
+    tone = "#ff9b6a";
+  } else if (r.level === 1) {
+    text = `${moved || "Signals"} moved together · watch`;
+    tone = "#ffd27a";
+  } else if (r.grade === "single") {
+    text = "1 signal alone · stayed quiet";
+    tone = "#7fe0b5";
+  } else if (r.grade === "unscored") {
+    text = "Learning her usual";
+    tone = "#c9c5bb";
+  } else {
+    text = "On her usual · quiet";
+    tone = "#7fe0b5";
+  }
+  const left = Math.min(W - 210, Math.max(0, x - 100));
+  return (
+    <div key={n.date} className="pointer-events-none absolute z-[5] hb-rise" style={{ left, top: Math.max(0, y - 52) }} data-testid="night-callout" data-grade={r.grade} data-level={r.level}>
+      <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-medium text-white ring-1 ring-white/10 backdrop-blur">
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: tone }} />
+        {text}
+      </span>
     </div>
   );
 }
