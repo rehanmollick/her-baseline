@@ -42,6 +42,8 @@ It flags and routes. It never diagnoses.
 - **Real noise, injected change.** The infection pattern injected onto every run of three clean real nights: at full size the engine reaches a check-in by the third night in 11 of 11 runs; at half size 5 of 11. Small n, stated in the app.
 - **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 25 on check-in nights.
 
+- **A real night, replayed.** One page plays a real night burst by burst: three wavelengths and pulse size per burst, our heart rate against Sensor Bio's, then the engine's verdict in the morning.
+
 ## Challenges
 
 - **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. We kept its direction and applied it to change against her own baseline instead. It is a trigger for a cuff reading, not a measurement.
@@ -56,7 +58,9 @@ It flags and routes. It never diagnoses.
 - An engine whose every flag reads as a sentence in real units.
 - Real nights as regression tests.
 - A "Quiet by design" page that lists every night the engine chose to ignore, and measured false-alarm rates published in the app.
-- Level 1 that is invisible to the mother.
+- Level 1 that is invisible to the mother, asserted by a test that compares the two screens word for word.
+- A guided demo anyone can run with one button, and a loop that closes on screen: she answers, the nurse acknowledges, her phone changes.
+- Four independent critiques during the build, each of which found something unsafe or overclaimed. The limitations page lists what they caught and what changed.
 
 ## What we learned
 
@@ -64,6 +68,7 @@ A personal baseline does most of the work; population thresholds would never hav
 
 ## What's next
 
+- Testing the trust rule on a second wearer and on a band loosened on purpose, so it predicts instead of describes.
 - Validating pulse-shape drift against cuff readings.
 - Daytime pulse amplitude from the green PPG bursts, so the bleeding pattern's key signal is real.
 - A mental health check-in: the band picks the moment, the Edinburgh Postnatal Depression Scale does the measuring, she sees the result first and chooses to share.

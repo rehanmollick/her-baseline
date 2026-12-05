@@ -1,0 +1,16 @@
+import { chromium } from "@playwright/test";
+const D="/private/tmp/claude-501/s/911288039737/scratchpad/naive/";
+const b=await chromium.launch();const c=await b.newContext({viewport:{width:1440,height:900}});
+const p=await c.newPage();
+const errs=[];p.on("console",m=>{if(m.type()==="error")errs.push(m.text())});p.on("pageerror",e=>errs.push("PAGEERR "+e.message));
+await p.goto("http://localhost:3000");await p.evaluate(()=>localStorage.clear());await p.reload({waitUntil:"networkidle"}).catch(()=>{});
+await p.waitForTimeout(2500);
+await p.screenshot({path:D+"01-home.png"});
+console.log("URL",p.url());
+console.log(await p.locator("body").innerText());
+console.log("---LINKS");
+console.log(JSON.stringify(await p.$$eval("a,button,[role=button]",els=>els.map(e=>({t:e.tagName,x:(e.innerText||e.getAttribute("aria-label")||"").trim().slice(0,60),h:e.getAttribute("href")})))));
+console.log("H",await p.evaluate(()=>document.documentElement.scrollHeight));
+await p.screenshot({path:D+"01-home-full.png",fullPage:true});
+console.log("ERRS",errs.slice(0,10));
+await b.close();
