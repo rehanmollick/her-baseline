@@ -56,7 +56,7 @@ def timeline_from(nights: list[dict[str, Any]], results: list[dict[str, Any]]) -
             "t": n["end_ms"] + SYNC_DELAY_MS, "kind": "night", "date": n["date"], "level": r["level"],
             "score": r["score"], "grade": r["grade"], "checkin_kind": r["checkin_kind"],
             "reason": r["level_reason"], "headline": r["headline"], "detail": r["detail"],
-            "pattern": r["pattern"], "resolved": r["resolved"],
+            "pattern": r["pattern"], "resolved": r["resolved"], "streak": r.get("streak", 0),
         })
     return out
 

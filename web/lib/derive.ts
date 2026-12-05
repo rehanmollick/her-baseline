@@ -344,7 +344,12 @@ export function wardReason(
           ...none,
         };
       }
-      return { kind: "watch", reason: { title: entry.reason, detail: entry.detail || null }, ...none };
+      {
+        // the nurse's question on a list of watches: which ones are not new
+        const streak = (entry as TimelineEntry & { streak?: number }).streak ?? 0;
+        const prefix = streak >= 2 ? `Night ${streak} of this watch. ` : "";
+        return { kind: "watch", reason: { title: prefix + entry.reason, detail: entry.detail || null }, ...none };
+      }
     default: {
       if (down) {
         return {
