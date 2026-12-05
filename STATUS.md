@@ -45,7 +45,7 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
-## Sat Dec 5, 7:45 AM CT
+## Sat Dec 5, 7:35 AM CT
 **Cycle 14: fifth first-time judge, 81/100** (27, 22, 17, 15). File: `qa/naive-judge-20261205-0730.md`. Five judges told nothing have now scored 81, 81, 82, 82, 81: stable, and its advice to the other judges was "press play the week: one minute and you get it". Done from its list:
 - **Home headline is now the rule itself:** "The band can only ask her a question. Only her answers or a cuff reading reach a nurse." Each button has its own caption (guided: 12 steps, about 4 minutes; play the week: 1 minute).
 - **Guided demo is 12 steps** (was 15): the watch night is one step on "All three views" (nurse sees a Watch, her phone stays calm, side by side); "How often does it ask her?" (106 real nights, 3 times) moved up to right after the first mother's story; the second mother's drift and cuff readings are one step; the real-band block is two steps.
