@@ -92,7 +92,7 @@ export function TraceChart({ patient, t, days = 3 }: { patient: Patient; t: numb
             <g key={n.date}>
               <rect x={xa} y={0} width={xb - xa} height={plotH} fill={CHART.sleep} />
               {xb - xa > 44 ? (
-                <text x={(xa + xb) / 2} y={12} fontSize="10.5" textAnchor="middle" fill={CHART.muted}>
+                <text x={(xa + xb) / 2} y={12} fontSize="13" textAnchor="middle" fill={CHART.muted}>
                   asleep
                 </text>
               ) : null}
@@ -119,7 +119,7 @@ export function TraceChart({ patient, t, days = 3 }: { patient: Patient; t: numb
               {tks.map((v) => (
                 <g key={v}>
                   <line x1={gutterL} x2={gutterL + plotW} y1={y(v)} y2={y(v)} stroke={CHART.grid} />
-                  <text x={gutterL + plotW + 6} y={y(v) + 3.8} fontSize="11" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
+                  <text x={gutterL + plotW + 6} y={y(v) + 3.8} fontSize="13" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
                     {v.toFixed(td)}
                   </text>
                 </g>
@@ -131,17 +131,17 @@ export function TraceChart({ patient, t, days = 3 }: { patient: Patient; t: numb
                   </text>
                   <text x={0} y={top + 44} fontSize="20" fontWeight={700} fill={CHART.ink} style={{ fontVariantNumeric: "tabular-nums" }}>
                     {last.v.toFixed(row.digits)}
-                    <tspan fontSize="11.5" fontWeight={400} fill={CHART.muted} dx="5">
+                    <tspan fontSize="13" fontWeight={400} fill={CHART.muted} dx="5">
                       {row.unit}
                     </tspan>
                   </text>
-                  <text x={0} y={top + 61} fontSize="11.5" fill={CHART.muted}>
+                  <text x={0} y={top + 61} fontSize="13" fill={CHART.muted}>
                     latest, {t - last.t > 20 * HOUR_MS ? `${fmtShortDate(last.t)} ` : ""}
                     {fmtTime(last.t)}
                   </text>
                 </>
               ) : (
-                <text x={4} y={top + 12} fontSize="11.5" fontWeight={700} fill={CHART.ink}>
+                <text x={4} y={top + 12} fontSize="13" fontWeight={700} fill={CHART.ink}>
                   {row.label}
                   <tspan fontWeight={400} fill={CHART.muted}>{` (${row.unit})`}</tspan>
                 </text>
@@ -162,7 +162,7 @@ export function TraceChart({ patient, t, days = 3 }: { patient: Patient; t: numb
             <g key={d}>
               <line x1={x(d)} x2={x(d)} y1={0} y2={plotH + (midnight ? 5 : 3)} stroke={midnight ? CHART.hairline : CHART.grid} strokeDasharray={midnight ? "" : "2 4"} />
               {x(d) < gutterL + plotW - 30 ? (
-                <text x={x(d) + 4} y={height - 7} fontSize="11" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
+                <text x={x(d) + 4} y={height - 7} fontSize="13" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
                   {midnight ? fmtShortDate(d) : "noon"}
                 </text>
               ) : null}

@@ -3,6 +3,13 @@ import Link from "next/link";
 import { DocPage, Section } from "@/components/ui/DocPage";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PRODUCT_NAME } from "@/lib/config";
+import { CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
+import { RULES } from "@/lib/rules";
+
+const LIMITS = RULES.band_limits;
+const TEMP = RULES.temperature;
+const H_GENERAL = CHECKIN_OVERDUE_MS / 3_600_000;
+const H_URGENT = CHECKIN_OVERDUE_URGENT_MS / 3_600_000;
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -141,7 +148,7 @@ export default function Page() {
         <p className="text-[0.95rem]">A ranked ward, the reason in real units, her answers and cuff readings, and the clinical criterion that routed her.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <Section title="Patterns and what they ask">
           <ul>
             <li>
@@ -166,11 +173,36 @@ export default function Page() {
             </li>
           </ul>
         </Section>
+        <Section title="Four rules beside the baseline">
+          <ul>
+            <li>
+              <strong>Absolute limits on one night.</strong>{" "}
+              {LIMITS
+                ? `A sleeping heart rate of ${LIMITS.sleeping_hr_bpm} bpm or a sleeping breathing rate of ${LIMITS.sleeping_resp_brpm} a minute sends a check-in on its own`
+                : "A sleeping heart rate or breathing rate past a hard limit sends a check-in on its own"}
+              , whatever her baseline and without waiting for a second night.
+            </li>
+            <li>
+              <strong>One signal, three nights.</strong> A single signal on a single night is ignored. The same signal clearly off
+              for three nights running becomes a watch for the clinician.
+            </li>
+            <li>
+              <strong>Thermometer tiers.</strong>{" "}
+              {TEMP
+                ? `In the infection check-in a typed reading of ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes the same day.`
+                : "In the infection check-in a typed thermometer reading routes by tier."}
+            </li>
+            <li>
+              <strong>Unanswered check-ins.</strong> A check-in she has not answered is the care team&apos;s to chase after {H_GENERAL} hours,
+              and after {H_URGENT} hours when it asks for a cuff reading or is the bleeding check. The ward row shows how long it has waited.
+            </li>
+          </ul>
+        </Section>
         <Section title="What it never does">
           <ul>
             <li>It flags and routes. It never diagnoses. Copy reads “her patterns have changed”, not “she has”.</li>
             <li>It does not alert her on a watch. One odd night is the clinician&apos;s to see, not hers to worry about.</li>
-            <li>It does not act on a single signal. See <Link className="link" href="/quiet">Quiet by design</Link>.</li>
+            <li>It does not act on a single signal on a single night. See <Link className="link" href="/quiet">Quiet by design</Link>.</li>
             <li>
               It does not hide what is simulated. Every patient and every chart is tagged Real band data or Simulated.
             </li>

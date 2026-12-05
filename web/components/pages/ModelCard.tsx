@@ -325,13 +325,26 @@ function DriftSection() {
   const thr = idx?.pulse_threshold ?? 2;
   const nights = (p?.nights ?? []).filter((n) => n.pulse_drift !== null && n.pulse_drift !== undefined);
   const positives = nights.filter((n) => n.pulse_screen_positive);
+  const { data: model } = usePulseModel();
+  // Prospective: each night against EARLIER nights only, which is all a live system has.
+  const pro = nights.map((n, i) => ({ i, n, p: n.pulse_drift_detail?.prospective ?? null })).filter((x) => x.p && typeof x.p.drift === "number") as {
+    i: number;
+    n: (typeof nights)[number];
+    p: { drift: number; positive: boolean; n_baseline_nights: number };
+  }[];
+  const proPositives = pro.filter((x) => x.p.positive);
+  const sameNights = proPositives.length === positives.length && proPositives.every((x) => positives.some((n) => n.date === x.n.date));
+  const C: unknown = model?.model?.regularisation_C;
+  const coefs = (Array.isArray(model?.features) ? (model.features as { coefficient?: number }[]) : [])
+    .map((f) => Math.abs(f.coefficient ?? NaN))
+    .filter((v) => Number.isFinite(v));
   const W = 640;
-  const H = 190;
+  const H = 210;
   const padL = 40;
   const padR = 12;
   const padT = 14;
   const padB = 30;
-  const vals = nights.map((n) => n.pulse_drift as number);
+  const vals = [...nights.map((n) => n.pulse_drift as number), ...pro.map((x) => x.p.drift)];
   const lo = Math.min(-3, ...vals) - 0.3;
   const hi = Math.max(3, ...vals) + 0.3;
   const x = (i: number) => padL + (nights.length > 1 ? (i / (nights.length - 1)) * (W - padL - padR) : 0);
@@ -356,44 +369,96 @@ function DriftSection() {
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Pulse-shape drift per night for the team wearer">
               <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="var(--color-hairline-strong, #b9c2be)" />
               <line x1={padL} x2={W - padR} y1={y(thr)} y2={y(thr)} stroke="var(--color-muted, #55635f)" strokeDasharray="5 4" />
-              <text x={W - padR} y={y(thr) - 5} textAnchor="end" fontSize="11" fill="var(--color-muted, #55635f)">
+              <text x={W - padR} y={y(thr) - 5} textAnchor="end" fontSize="12" fill="var(--color-muted, #55635f)">
                 positive at +{thr.toFixed(1)}
               </text>
               {[lo + 0.3, 0, hi - 0.3].map((v) => (
-                <text key={v} x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted, #55635f)">
+                <text key={v} x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fill="var(--color-muted, #55635f)">
                   {v > 0 ? "+" : ""}
                   {v.toFixed(0)}
                 </text>
               ))}
               <polyline fill="none" stroke="var(--color-ink, #14211e)" strokeWidth="1.6" points={nights.map((n, i) => `${x(i)},${y(n.pulse_drift as number)}`).join(" ")} />
+              {pro.length ? (
+                <g data-testid="drift-prospective">
+                  <polyline fill="none" stroke="var(--color-accent, #0e5a54)" strokeWidth="2" strokeDasharray="6 4" points={pro.map((d) => `${x(d.i)},${y(d.p.drift)}`).join(" ")} />
+                  {pro.map((d) => (
+                    <rect
+                      key={d.n.date}
+                      x={x(d.i) - (d.p.positive ? 5 : 3.5)}
+                      y={y(d.p.drift) - (d.p.positive ? 5 : 3.5)}
+                      width={d.p.positive ? 10 : 7}
+                      height={d.p.positive ? 10 : 7}
+                      transform={`rotate(45 ${x(d.i)} ${y(d.p.drift)})`}
+                      fill={d.p.positive ? "var(--color-accent, #0e5a54)" : "#fff"}
+                      stroke="var(--color-accent, #0e5a54)"
+                      strokeWidth="1.6"
+                    >
+                      <title>{`${d.n.date}: earlier nights only ${d.p.drift} (${d.p.n_baseline_nights} baseline nights)`}</title>
+                    </rect>
+                  ))}
+                </g>
+              ) : null}
               {nights.map((n, i) => (
                 <g key={n.date}>
                   <circle cx={x(i)} cy={y(n.pulse_drift as number)} r={n.pulse_screen_positive ? 5.5 : 3.5} fill={n.pulse_screen_positive ? "var(--color-ink, #14211e)" : "#fff"} stroke="var(--color-ink, #14211e)" strokeWidth="1.6" />
                   {i % 2 === 0 || n.pulse_screen_positive ? (
-                    <text x={x(i)} y={H - 10} textAnchor="middle" fontSize="10.5" fill="var(--color-muted, #55635f)">
+                    <text x={x(i)} y={H - 10} textAnchor={i === nights.length - 1 ? "end" : i === 0 ? "start" : "middle"} fontSize="12" fill="var(--color-muted, #55635f)">
                       {fmtDateKey(n.date)}
                     </text>
                   ) : null}
                 </g>
               ))}
             </svg>
+            <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[0.86rem]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-[2px] w-6 bg-ink" /> Hindsight: leave-one-out over all other nights
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-0 w-6 border-t-2 border-dashed border-accent" /> Prospective: earlier nights only
+                {pro.length ? `, from night ${pro[0].i + 1}` : ""}
+              </span>
+            </div>
             <p className="mt-1 text-[0.86rem] text-muted">
-              Team wearer, {nights.length} nights of raw infrared PPG. Filled dot: positive night. Baseline is leave-one-out over the
-              other nights.
+              Team wearer, {nights.length} nights of raw infrared PPG. Filled marker: positive night. The hindsight line scores each night
+              against nights that came after it too, which a live system cannot do; the prospective line is what the product would
+              have computed that morning{pro.length ? `, starting once ${pro[0].p.n_baseline_nights} earlier nights exist` : ""}.
             </p>
           </div>
           <div>
-            <p className="max-w-[60ch]">
+            <p className="tnum max-w-[62ch]" data-testid="drift-counts">
               <strong>
-                {positives.length} of {nights.length} nights positive
+                Hindsight: {positives.length} of {nights.length} nights positive
               </strong>
-              {positives.length
-                ? `: ${positives.map((n) => fmtDateKey(n.date)).join(", ")}.`
-                : "."}{" "}
-              {positives.some((n) => n.date === "2026-11-26")
-                ? "Nov 26 is the night after a few drinks, the same night the engine graded a mild watch from heart rate and HRV. One positive night is never acted on, and this one cleared."
-                : ""}
+              {positives.length ? ` (${positives.map((n) => fmtDateKey(n.date)).join(", ")})` : ""}.{" "}
+              {pro.length ? (
+                <>
+                  <strong>
+                    Prospective, earlier nights only: {proPositives.length} of {pro.length} nights positive
+                  </strong>
+                  {proPositives.length ? ` (${proPositives.map((d) => `${fmtDateKey(d.n.date)}, drift ${d.p.drift > 0 ? "+" : ""}${d.p.drift.toFixed(1)}`).join("; ")})` : ""}
+                  {`; the first ${nights.length - pro.length} nights have too few earlier nights to score. `}
+                  {sameNights && positives.length ? "Both ways point at the same night." : "The two ways do not point at the same nights."}
+                </>
+              ) : (
+                "No prospective values are in the file yet."
+              )}
             </p>
+            {positives.some((n) => n.date === "2026-11-26") ? (
+              <p className="mt-2 max-w-[62ch]">
+                Nov 26 is the night after a few drinks, the same night the engine graded a mild watch from heart rate and HRV.{" "}
+                <strong>One night, one person: an anecdote, not evidence that drift tracks blood pressure.</strong> With a
+                threshold of +{thr.toFixed(1)} and this few nights, one positive night is also what chance alone could give. One positive
+                night is never acted on, and this one cleared.
+              </p>
+            ) : null}
+            {typeof C === "number" ? (
+              <p className="tnum mt-2 max-w-[62ch] text-[0.92rem] text-muted" data-testid="drift-direction-note">
+                About &ldquo;the direction the classifier learned&rdquo;: with regularisation C = {C}
+                {coefs.length ? ` the coefficients are tiny (${Math.min(...coefs)} to ${Math.max(...coefs)})` : " the coefficients are tiny"}, so the learned
+                direction is close to a difference of class means between the hypertensive and normal groups, not a finely fitted boundary.
+              </p>
+            ) : null}
             {positives[0]?.pulse_drift_detail ? (
               <div className="mt-3 overflow-x-auto">
                 <table className="table-hb tnum min-w-[380px]">
@@ -424,7 +489,7 @@ function DriftSection() {
             <p className="mt-3 text-[0.9rem] text-muted">
               Limits: the direction comes from fingertip data and has not been validated on the wrist or against cuff readings
               in this person. Rise time as a share of the beat moves with heart rate, so part of a drift can be a heart rate
-              effect. {nights.length} nights is a small baseline. The 50% pulse width is left out because on the wrist it flips
+              effect. {nights.length} nights is a small baseline, so a night can sit several spreads from it without meaning much. The 50% pulse width is left out because on the wrist it flips
               between two values depending on where the reflected wave sits.
             </p>
           </div>

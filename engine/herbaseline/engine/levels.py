@@ -90,7 +90,7 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
         strong_now = {s["key"] for s in r.get("signals", []) if s["z"] >= Z_STRONG}
         single_streak = {k: single_streak.get(k, 0) + 1 for k in strong_now}
         persistent = sorted(k for k, v in single_streak.items() if v >= 3)
-        if level == 0 and persistent:
+        if level == 0 and persistent and not r.get("downgraded_from"):
             level = 1
             label = next(s["label"] for s in r["signals"] if s["key"] == persistent[0])
             reason = f"One signal ({label}) has been clearly off her baseline for {single_streak[persistent[0]]} nights running. Watching quietly; she is not alerted."

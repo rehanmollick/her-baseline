@@ -1,6 +1,6 @@
 // Walks the mother's app like a presenter would and saves screenshots at desktop and phone sizes.
 // Usage (dev server on :3000):  node scripts/mother-screens.mjs [baseUrl]
-// Output: ../qa/screens/cycle1-mother/{desktop,phone}/NN-name.png  (override the folder name with OUT_NAME)
+// Output: ../qa/screens/cycle2-mother/{desktop,phone}/NN-name.jpg  (override the folder name with OUT_NAME)
 //
 // Presenter shortcuts (cuff-skip-wait, cuff-fill-script, demo-redo) are NOT inside
 // [data-testid=mother-app] any more: they are portalled into [data-testid=presenter-controls]
@@ -15,13 +15,23 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = process.argv[2] || "http://localhost:3000";
 const index = JSON.parse(fs.readFileSync(path.join(here, "../public/artifacts/index.json"), "utf8"));
-const OUT = path.resolve(here, "../../qa/screens", process.env.OUT_NAME || "cycle1-mother");
+const OUT = path.resolve(here, "../../qa/screens", process.env.OUT_NAME || "cycle2-mother");
 fs.rmSync(OUT, { recursive: true, force: true });
 const patientFile = (id) => JSON.parse(fs.readFileSync(path.join(here, `../public/artifacts/patients/${id}.json`), "utf8"));
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 // 3:00 AM Central on a given date of the demo (December is UTC-6).
 const threeAm = (y, m, d) => Date.UTC(y, m - 1, d, 3) - index.tz_offset_min * MIN;
+const rules = JSON.parse(fs.readFileSync(path.join(here, "../public/artifacts/clinical_rules.json"), "utf8"));
+// The first 3:00 AM after the real wearer's general check-in was sent (the date moves when artifacts are rebuilt).
+const r01Night = (() => {
+  const ask = patientFile("R-01").timeline.find((e) => e.level >= 2);
+  if (!ask) throw new Error("R-01 has no check-in in the artifacts");
+  const d = new Date(ask.t + index.tz_offset_min * MIN);
+  let t = threeAm(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+  if (t <= ask.t) t += 24 * HOUR;
+  return t;
+})();
 
 const CLOCK_KEY = "herbaseline:clock:v1";
 const LIVE_KEY = "herbaseline:live:v1";
@@ -55,6 +65,19 @@ async function run(vp) {
     deviceScaleFactor: vp.isMobile ? 2 : 1,
     hasTouch: vp.isMobile,
   });
+  // "Send this to someone": the desktop run has no share sheet and must fall back to the clipboard;
+  // the phone run gets a stand-in share sheet that records what was shared. Neither touches the network.
+  if (vp.isMobile) {
+    await ctx.addInitScript(() => {
+      window.__shared = [];
+      Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: async (d) => void window.__shared.push(d) });
+    });
+  } else {
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await ctx.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: undefined });
+    });
+  }
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -80,14 +103,29 @@ async function run(vp) {
     await page.waitForTimeout(250);
   }
 
+  // Same as open(), with her replies already on file (the live store), as if she had answered earlier.
+  async function openSeeded(id, t, responses) {
+    await page.goto(`${BASE}/mother?patient=${id}`);
+    await page.evaluate(
+      ([ck, lk, tt, pid, rs]) => {
+        localStorage.setItem(ck, JSON.stringify({ t: tt }));
+        localStorage.setItem(lk, JSON.stringify({ [pid]: rs }));
+      },
+      [CLOCK_KEY, LIVE_KEY, t, id, responses],
+    );
+    await page.reload();
+    await app.waitFor();
+    await page.waitForTimeout(250);
+  }
+
   async function shot(name) {
     n += 1;
     const base = `${String(n).padStart(2, "0")}-${name}`;
     await page.waitForTimeout(150);
     if (vp.isMobile) {
-      await page.screenshot({ path: path.join(dir, `${base}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(dir, `${base}.jpg`), type: "jpeg", quality: 82, fullPage: true });
     } else {
-      await page.screenshot({ path: path.join(dir, `${base}.png`) });
+      await page.screenshot({ path: path.join(dir, `${base}.jpg`), type: "jpeg", quality: 82 });
       // The phone frame scrolls inside itself: capture the lower half too when there is one.
       const more = await app.evaluate((el) => {
         const sc = el.parentElement;
@@ -97,7 +135,7 @@ async function run(vp) {
       });
       if (more) {
         await page.waitForTimeout(100);
-        await page.screenshot({ path: path.join(dir, `${base}-scrolled.png`) });
+        await page.screenshot({ path: path.join(dir, `${base}-scrolled.jpg`), type: "jpeg", quality: 82 });
         await app.evaluate((el) => {
           if (el.parentElement) el.parentElement.scrollTop = 0;
         });
@@ -181,6 +219,42 @@ async function run(vp) {
     await tid("cuff-pulse").fill(pulse ? String(pulse) : "");
   }
 
+  // S-01 at the infection check-in: answer the seven questions, stop on the thermometer step.
+  async function toThermometer(answers = [false, false, false, false, false, false, false]) {
+    await open("S-01", moment("S-01", /check-in sent/i));
+    await tid("checkin-start").click();
+    await answer(answers);
+    await tid("temperature-step").waitFor();
+  }
+  async function typeTemperature(value, unit) {
+    await tid(unit === "C" ? "temperature-unit-c" : "temperature-unit-f").click();
+    await tid("temperature-input").fill(String(value));
+    await tid("temperature-save").click();
+  }
+  const reload = async () => {
+    await page.reload();
+    await app.waitFor();
+    await page.waitForTimeout(250);
+  };
+  // "Your band keeps learning..." is said once, on the calm home only.
+  const learningLines = async () => ((await app.innerText()).match(/keeps learning what is normal/g) || []).length;
+  // What "Send this to someone" handed over: the share sheet on the phone run, the clipboard on desktop.
+  async function handoff(label, { now, includes }) {
+    await tid("send-to-someone").scrollIntoViewIfNeeded();
+    await tid("send-to-someone").click();
+    await tid("send-confirm").waitFor();
+    const how = await tid("send-confirm").getAttribute("data-sent");
+    check(how === (vp.isMobile ? "shared" : "copied"), `${vp.name} ${label}: expected ${vp.isMobile ? "the share sheet" : "the clipboard"}, got "${how}"`);
+    if (!vp.isMobile) check(/Copied\./.test(await tid("send-confirm").innerText()), `${vp.name} ${label}: visible "Copied." confirmation missing`);
+    const text = vp.isMobile ? await page.evaluate(() => window.__shared.at(-1)?.text ?? "") : await page.evaluate(() => navigator.clipboard.readText());
+    check(/Care team line: \(555\) 555-0100/.test(text), `${vp.name} ${label}: hand-off should carry the care line: ${text}`);
+    check(/What to tell them: "/.test(text), `${vp.name} ${label}: hand-off should carry what to tell them: ${text}`);
+    check(now ? /call my care team now|call 911 for me/i.test(text) : /should hear from me today/i.test(text), `${vp.name} ${label}: hand-off urgency wording: ${text}`);
+    for (const inc of includes) check(text.includes(inc), `${vp.name} ${label}: hand-off should include "${inc}": ${text}`);
+    check(!/mastitis|sepsis|preeclampsia|hypertension|infection|hemorrhage/i.test(text), `${vp.name} ${label}: hand-off names a condition: ${text}`);
+    return text;
+  }
+
   const calmText = async (label) => {
     const text = (await app.innerText()).toLowerCase();
     check(text.includes("all steady"), `${vp.name} ${label}: expected "All steady"`);
@@ -227,6 +301,16 @@ async function run(vp) {
   check(/of sleep in \d+ stretches\. Your longest stretch was (about|less than)/i.test(sleepLine), `${vp.name} S-01: sleep line should use stretches: ${sleepLine}`);
   const n0 = patientFile("S-01").nights.filter((n) => n.t <= moment("S-01", /before/i)).pop();
   check(!/about 8 hours/i.test(sleepLine) || Math.round(n0.asleep_hours * 2) / 2 === 8, `${vp.name} S-01: "about 8 hours" without data: ${sleepLine}`);
+  check((await learningLines()) === 1, `${vp.name} S-01 quiet: "keeps learning" should appear exactly once on the calm home`);
+  {
+    // The greeting is the headline; the day count is the small line under it.
+    const sizes = await app.evaluate((el) => {
+      const px = (id) => parseFloat(getComputedStyle(el.querySelector(`[data-testid="${id}"]`)).fontSize);
+      return { greeting: px("greeting"), day: px("day-line"), tag: el.querySelector('[data-testid="greeting"]').tagName };
+    });
+    check(sizes.tag === "H1" && sizes.greeting > sizes.day * 1.6, `${vp.name} S-01 home: greeting should be the headline and the day small: ${JSON.stringify(sizes)}`);
+    check(/^Day \d+$/.test((await tid("day-line").innerText()).trim()), `${vp.name} S-01 home: day line should read "Day N"`);
+  }
   await tapTargets("S-01 home");
   await shot("s01-home-quiet");
   const quietHistory = await neutralHistory();
@@ -244,6 +328,8 @@ async function run(vp) {
 
   await open("S-01", moment("S-01", /check-in sent/i));
   await tid("checkin-card").waitFor();
+  check(/7 short questions · about 1 minute/i.test(await tid("checkin-card").innerText()), `${vp.name} S-01 prompt: "about 1 minute" missing at the start`);
+  check((await learningLines()) === 0, `${vp.name} S-01 prompt: "keeps learning" should not be on the check-in home`);
   await tapTargets("S-01 prompt");
   await shot("s01-checkin-prompt");
   await tid("checkin-start").click();
@@ -266,6 +352,9 @@ async function run(vp) {
   await tid("temperature-input").fill("38.4");
   await tid("temperature-save").click();
   await tid("temperature-error").waitFor();
+  check(await tid("temperature-step").isVisible(), `${vp.name} S-01: a wrong-unit entry must stay on the thermometer step`);
+  check(/Yes, it is 38\.4 °C/.test(await tid("temperature-fix").innerText()), `${vp.name} S-01: one-tap unit correction missing`);
+  await tapTargets("S-01 thermometer wrong unit");
   await shot("s01-thermometer-wrong-unit");
   await tid("temperature-unit-c").click();
   await tid("temperature-save").click();
@@ -275,9 +364,19 @@ async function run(vp) {
   check(!/mastitis|you have an? (infection|breast infection)|possible breast infection/.test(s01), `${vp.name} S-01: result reads like a diagnosis`);
   check(s01.includes("call your care team today"), `${vp.name} S-01: missing "Call your care team today"`);
   check(s01.includes("my temperature was 38.4 °c"), `${vp.name} S-01: thermometer reading missing from what-to-say`);
+  check((await learningLines()) === 0, `${vp.name} S-01 result: "keeps learning" should not be on a result`);
+  check((await tid("calm-line").count()) === 0, `${vp.name} S-01 same-day: the "most women who call" line belongs to call-now only`);
   await tapTargets("S-01 result");
   await noDemoInApp("S-01 result");
   await shot("s01-result-same-day-live");
+  // Nobody answered, same day: try again, and 911 if she feels worse.
+  await tid("nobody-answered").click();
+  check(/Try again in 15 minutes\.\s+If you feel worse, call 911\./.test(await tid("no-answer-next").innerText()), `${vp.name} S-01 same-day: "Nobody answered" next step wording`);
+  await tapTargets("S-01 same-day nobody answered");
+  await shot("s01-same-day-nobody-answered");
+  await handoff("S-01 same-day", { now: false, includes: ["a painful or tender breast", "My last readings: temperature 38.4 °C."] });
+  await tapTargets("S-01 same-day sent");
+  await shot("s01-same-day-sent-to-someone");
 
   // scrub back before the episode: the calm home returns
   await open("S-01", moment("S-01", /before/i), { clearLive: false });
@@ -299,8 +398,117 @@ async function run(vp) {
     check(/call your care team now/i.test(t) && !/sepsis|infection/i.test(t), `${vp.name} S-01 very unwell: wording`);
     check(!/my temperature/i.test(t), `${vp.name} S-01: skipped thermometer should not appear`);
   }
-  await fits("S-01 very unwell", ["result-hero", "call-care-team", "call-911"]);
+  check(
+    (await tid("calm-line").innerText()).trim() === "Most women who call are fine after being checked. Calling now is the safe step.",
+    `${vp.name} S-01 very unwell: calm line under the hero missing`,
+  );
+  await fits("S-01 very unwell", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
   await shot("s01-result-very-unwell-call-now");
+
+  // ---------- thermometer tiers (rules version 3) ----------
+  // 39.5 °C with every answer "no": call now, care team first.
+  await toThermometer();
+  await typeTemperature("39.5", "C");
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} thermometer: 39.5 °C with all-no answers should route now`);
+  check((await tid("result").getAttribute("data-emergency-first")) === "0", `${vp.name} thermometer: 39.5 °C is care team first`);
+  {
+    const t = await app.innerText();
+    check(t.includes("Your temperature reading is high enough that your care team should hear from you now."), `${vp.name} thermometer 39.5: reason sentence: ${t}`);
+    check(t.includes("My temperature was 39.5 °C."), `${vp.name} thermometer 39.5: what-to-say should carry the reading`);
+    check(/CONTACT CARE TEAM · NOW/i.test(await tid("result-eyebrow").innerText()), `${vp.name} thermometer 39.5: eyebrow`);
+    check(!/sepsis|infection|fever/i.test(t), `${vp.name} thermometer 39.5: names a condition`);
+  }
+  await tapTargets("thermometer 39.5 result");
+  await fits("thermometer 39.5 call now", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
+  await shot("thermo-39-5-all-no-call-now");
+  // Nobody answered on a call-now screen: 911 is the next step.
+  await tid("nobody-answered").click();
+  check(/Nobody answered: call 911 now\./.test(await tid("no-answer-next").innerText()), `${vp.name} call-now: "Nobody answered" next step wording`);
+  {
+    const order = await callOrder();
+    check(order[1]?.href === "tel:911" && order[1]?.h >= 64, `${vp.name} call-now nobody answered: 911 should become a big button: ${JSON.stringify(order)}`);
+    const solid = await tid("call-911").evaluate((el) => getComputedStyle(el).backgroundColor);
+    check(!/rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(solid), `${vp.name} call-now nobody answered: 911 should turn solid: ${solid}`);
+  }
+  await tapTargets("call-now nobody answered");
+  await fits("call-now nobody answered", ["result-hero", "call-care-team", "no-answer-next", "call-911"]);
+  await shot("call-now-nobody-answered");
+  await handoff("thermometer 39.5", { now: true, includes: ["My last readings: temperature 39.5 °C.", "If nobody answers, call 911."] });
+  await shot("call-now-sent-to-someone");
+
+  // 35.2 °C with every answer "no": same-day.
+  await toThermometer();
+  await typeTemperature("35.2", "C");
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} thermometer: 35.2 °C should route same day`);
+  check(
+    (await app.innerText()).includes("Your temperature reading is lower than expected. Your care team should hear from you today."),
+    `${vp.name} thermometer 35.2: reason sentence`,
+  );
+  await shot("thermo-35-2-same-day");
+
+  // 38.0 °C exactly is the same-day tier; 37.4 °C with all-no answers reassures.
+  await toThermometer();
+  await typeTemperature("38.0", "C");
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} thermometer: 38.0 °C should route same day`);
+  check(
+    (await app.innerText()).includes("Your temperature reading is high enough that your care team should hear from you today."),
+    `${vp.name} thermometer 38.0: reason sentence`,
+  );
+  await toThermometer();
+  await typeTemperature("37.4", "C");
+  await tid("home").waitFor();
+  check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} thermometer: 37.4 °C with all-no answers should reassure`);
+  check(
+    /Your band saw a change\. Your answers say you are okay\. Both are common after a birth\./.test(await tid("reassured-why").innerText()),
+    `${vp.name} reassured: the line that explains why she was asked is missing`,
+  );
+  check((await learningLines()) === 0, `${vp.name} reassured: "keeps learning" should not be on the reassured home`);
+  await shot("thermo-37-4-reassured-with-why");
+
+  // Wrong unit, "39" typed in °F mode: she stays on the step with a one-tap correction.
+  await toThermometer();
+  await typeTemperature("39", "F");
+  await tid("temperature-error").waitFor();
+  check(await tid("temperature-step").isVisible(), `${vp.name} wrong unit: must stay on the thermometer step`);
+  check((await tid("temperature-fix").innerText()).trim() === "Yes, it is 39 °C", `${vp.name} wrong unit: expected "Yes, it is 39 °C"`);
+  check(await tid("temperature-retype").isVisible(), `${vp.name} wrong unit: "type it again" choice missing`);
+  check(/Skip/.test(await tid("temperature-skip").innerText()), `${vp.name} wrong unit: Skip missing`);
+  await tapTargets("wrong unit 39 F");
+  await shot("thermo-wrong-unit-39-in-f");
+  await tid("temperature-fix").click();
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} wrong unit: 39 corrected to °C should route now`);
+  check((await app.innerText()).includes("My temperature was 39 °C."), `${vp.name} wrong unit: corrected reading should be in what-to-say`);
+  await shot("thermo-wrong-unit-39-corrected-call-now");
+
+  // "102" typed in °C mode: corrected to °F with one tap (38.9 °C, same-day).
+  await toThermometer();
+  await typeTemperature("102", "C");
+  await tid("temperature-error").waitFor();
+  check((await tid("temperature-fix").innerText()).trim() === "Yes, it is 102 °F", `${vp.name} wrong unit: expected "Yes, it is 102 °F"`);
+  await shot("thermo-wrong-unit-102-in-c");
+  await tid("temperature-fix").click();
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} wrong unit: 102 °F should route same day`);
+  check((await app.innerText()).includes("My temperature was 102 °F."), `${vp.name} wrong unit: reading should stay in her unit`);
+
+  // "No, let me type it again" clears the field and keeps her on the step.
+  await toThermometer();
+  await typeTemperature("39", "F");
+  await tid("temperature-retype").click();
+  check((await tid("temperature-input").inputValue()) === "" && (await tid("temperature-error").count()) === 0, `${vp.name} wrong unit: retype should clear the field and the hint`);
+  // A number that fits neither unit: no correction offered, still on the step; Skip continues as before.
+  await tid("temperature-input").fill("55");
+  await tid("temperature-save").click();
+  await tid("temperature-error").waitFor();
+  check((await tid("temperature-fix").count()) === 0 && (await tid("temperature-step").isVisible()), `${vp.name} unreadable temperature: stays on the step with no correction`);
+  await shot("thermo-unreadable-stays-on-step");
+  await tid("temperature-skip").click();
+  await tid("home").waitFor();
+  check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} thermometer skipped after a hint: flow should continue as before`);
 
   // scripted answers have arrived, nobody touched the phone; then the care team has called
   await open("S-01", moment("S-01", /routed/i));
@@ -324,6 +532,8 @@ async function run(vp) {
   await shot("s02-home-watch-still-calm");
   await open("S-02", moment("S-02", /cuff reading requested/i));
   await tid("checkin-card").waitFor();
+  check(/4 short questions · about 1 minute/i.test(await tid("checkin-card").innerText()), `${vp.name} S-02 prompt: "about 1 minute" missing at the start`);
+  check(/a blood pressure reading comes after/i.test(await tid("checkin-card").innerText()), `${vp.name} S-02 prompt: should say a blood pressure reading follows`);
   await shot("s02-checkin-prompt");
   await tid("checkin-start").click();
   await shot("s02-question-1");
@@ -334,6 +544,7 @@ async function run(vp) {
     (await tid("cuff-routed-line").innerText()).includes("Your care team should hear from you today. Let's also get your blood pressure."),
     `${vp.name} S-02: cuff intro should say the care team should hear from her today`,
   );
+  check(/about 10 minutes in total/i.test(await app.innerText()), `${vp.name} S-02 cuff intro: "about 10 minutes in total" missing`);
   await tapTargets("S-02 cuff intro");
   await shot("s02-cuff-instructions-after-symptoms");
   await tid("cuff-start").click();
@@ -386,8 +597,11 @@ async function run(vp) {
     check(stamps.length === 2 && stamps[1] - stamps[0] >= 5 * MIN, `${vp.name} S-02: live readings should be stamped at least 5 minutes apart: ${stamps}`);
   }
   await tapTargets("S-02 result");
-  await fits("S-02 call now", ["result-hero", "call-care-team", "call-911"]);
+  check((await tid("calm-line").count()) === 1, `${vp.name} S-02 call now: calm line missing`);
+  await fits("S-02 call now", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
   await shot("s02-result-call-now");
+  await handoff("S-02 call now", { now: true, includes: ["a headache that will not go away", "My last readings: blood pressure 152/96 and 164/108, pulse 76."] });
+  await shot("s02-call-now-sent-to-someone");
 
   // first reading already severe: call now at once, second reading still possible but quiet
   await startBp([false, false, false, false]);
@@ -423,6 +637,92 @@ async function run(vp) {
   }
   await shot("s02-symptoms-in-range-cuff-same-day");
 
+  // new swelling alone, both readings in range: still a same-day call (rules version 3)
+  await startBp([false, false, false, true]);
+  await saveReading(118, 76);
+  await tid("cuff-wait").waitFor();
+  await demo("cuff-skip-wait");
+  await saveReading(120, 78);
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} S-02: swelling alone with an in-range cuff should route same day`);
+  {
+    const t = await app.innerText();
+    check(/call your care team today/i.test(t) && !/nothing more to do/i.test(t), `${vp.name} S-02 swelling: wording`);
+    check(t.includes("new swelling in my face or hands") && t.includes("118/76 and 120/78"), `${vp.name} S-02 swelling: what-to-say should carry the symptom and readings`);
+    check(t.includes("What you told us should be checked by your care team today, whatever your cuff shows."), `${vp.name} S-02 swelling: reason sentence`);
+  }
+  await shot("s02-swelling-alone-normal-cuff-same-day");
+
+  // 118/76 with a pulse of 150 and no symptoms: shock index, call now on the first reading
+  await startBp([false, false, false, false]);
+  await enterReading(118, 76, 150);
+  await shot("s02-cuff-118-76-pulse-150");
+  await tid("cuff-save").click();
+  await tid("result").waitFor();
+  check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} S-02: 118/76 with pulse 150 should route now (shock index)`);
+  {
+    const t = await app.innerText();
+    check(t.includes("Your pulse is fast compared with your blood pressure. This needs to be checked right away."), `${vp.name} S-02 shock index: reason sentence`);
+    check(t.includes("My blood pressure reading was 118/76. My pulse was 150."), `${vp.name} S-02 shock index: what-to-say should carry the pulse: ${t}`);
+    check(!/shock/i.test(t), `${vp.name} S-02 shock index: clinical term shown to her`);
+  }
+  await fits("S-02 shock index call now", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
+  await shot("s02-shock-index-call-now");
+
+  // she leaves during the wait and comes back: no starting over
+  await startBp([false, false, false, false]);
+  await saveReading(118, 76);
+  await tid("cuff-wait").waitFor();
+  check(/pick up at your second reading/i.test(await tid("cuff-leave-note").innerText()), `${vp.name} resume: the wait screen should say she can leave`);
+  await page.waitForTimeout(2200);
+  await reload(); // the app was closed and opened again
+  await tid("cuff-wait").waitFor();
+  {
+    const left = await tid("cuff-countdown").innerText();
+    check(/^4:5\d$/.test(left.trim()), `${vp.name} resume: the rest should keep counting while she is away, got ${left}`);
+    check(/First reading: 118\/76/.test(await tid("cuff-last").innerText()), `${vp.name} resume: first reading should still be shown`);
+  }
+  await shot("resume-reopened-during-wait");
+  await tid("back").click(); // she taps Home on purpose
+  await tid("checkin-card").waitFor();
+  {
+    const t = await tid("checkin-card").innerText();
+    check(/Your first reading \(118\/76\) is saved, so you do not need to start over\./.test(t), `${vp.name} resume: home card should say the first reading is saved: ${t}`);
+    check(/About 5 minutes of rest left\./.test(t) && /Pick up where I left off/.test(t), `${vp.name} resume: home card should offer to pick up: ${t}`);
+  }
+  await tapTargets("resume home card");
+  await shot("resume-home-card-rest-left");
+  await reload();
+  await tid("home").waitFor(); // she left on purpose, so a reload stays on home
+  await tid("checkin-start").click();
+  await tid("cuff-wait").waitFor();
+  // the rest is over by the time she is back (the baby needed her): straight to the second reading
+  await page.evaluate(() => {
+    const k = "herbaseline:mother:cuff-place:v1";
+    const v = JSON.parse(localStorage.getItem(k));
+    for (const key of Object.keys(v)) v[key].waitUntil = Date.now() - 1000;
+    localStorage.setItem(k, JSON.stringify(v));
+  });
+  await reload();
+  await tid("cuff-entry").waitFor();
+  check((await tid("cuff-entry").getAttribute("data-reading")) === "2", `${vp.name} resume: should reopen at reading 2 of 2`);
+  check(/Your first reading \(118\/76\) is saved\./.test(await tid("cuff-resume-note").innerText()), `${vp.name} resume: second reading screen should confirm the first is saved`);
+  await shot("resume-straight-to-second-reading");
+  await tid("back").click();
+  await tid("checkin-card").waitFor();
+  check(/Add second reading/.test(await tid("checkin-card").innerText()), `${vp.name} resume: with the rest over, the home card should offer the second reading`);
+  await tid("checkin-start").click();
+  await tid("cuff-entry").waitFor();
+  await saveReading(120, 78);
+  await tid("home").waitFor();
+  check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} resume: two in-range readings should reassure`);
+  check(
+    /Your band saw a change\. Your answers and your readings say you are okay\. Both are common after a birth\./.test(await tid("reassured-why").innerText()),
+    `${vp.name} resume: reassured line with readings`,
+  );
+  await reload();
+  await tid("home").waitFor(); // nothing left to resume
+
   // symptoms yes, then a severe reading: the result steps up to call now
   await startBp([true, false, false, false]);
   await saveReading(168, 112);
@@ -447,6 +747,7 @@ async function run(vp) {
   await demo("cuff-skip-wait");
   await saveReading(128, 82);
   await tid("checkin-card").waitFor();
+  check(/so one odd number does not worry you/.test(await tid("checkin-card").innerText()), `${vp.name} S-02 repeat: the short "why" is missing`);
   await shot("s02-one-high-repeat");
 
   // a single low reading: no call, a calm wait, then a repeat
@@ -482,10 +783,16 @@ async function run(vp) {
     check(order[0]?.h > order[1]?.h, `${vp.name} S-03: 911 should be the biggest button: ${JSON.stringify(order)}`);
     const t = await app.innerText();
     check(/call 911 now/i.test(t) && /then call your care team/i.test(t) && /what to tell them/i.test(t), `${vp.name} S-03: 911-first wording`);
+    const eyebrow = (await tid("result-eyebrow").innerText()).trim();
+    check(/^emergency$/i.test(eyebrow), `${vp.name} S-03: eyebrow above "Call 911 now" should read EMERGENCY, got "${eyebrow}"`);
+    check(!/contact care team · now/i.test(t), `${vp.name} S-03: old eyebrow still on the emergency screen`);
+    check((await tid("calm-line").count()) === 0 && (await tid("nobody-answered").count()) === 0, `${vp.name} S-03: 911-first screen should stay as it is`);
   }
   await tapTargets("S-03 result");
   await fits("S-03 911 first", ["result-hero", "call-911", "call-care-team"]);
   await shot("s03-result-911-first");
+  await handoff("S-03 911 first", { now: true, includes: ["Please call 911 for me, then my care team.", "heavy bleeding or large clots"] });
+  await shot("s03-911-first-sent-to-someone");
   await tid("add-second-reading").click();
   await tid("cuff-start").click();
   await demo("cuff-fill-script");
@@ -560,6 +867,10 @@ async function run(vp) {
   await answer([false, false, true]);
   await tid("home").waitFor();
   check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} R-01: no concerns should reassure`);
+  check(
+    (await tid("reassured-why").innerText()).trim() === "Your band saw a change. Your answers say you are okay.",
+    `${vp.name} R-01: reassured line should not mention a birth for a wearer who is not postpartum`,
+  );
   await shot("r01-reassured");
 
   // ---------- night-feed mode: 3 am on the demo clock ----------
@@ -583,7 +894,7 @@ async function run(vp) {
   await shot("night-3am-what-is-shared");
 
   // a non-urgent check-in at 3 am: it can wait until morning
-  await open("R-01", threeAm(2026, 12, 4));
+  await open("R-01", r01Night);
   await tid("checkin-card").waitFor();
   check(/This can wait until morning\. Or do it now: about a minute\./.test(await app.innerText()), `${vp.name} night: gentle framing missing on a non-urgent check-in`);
   await tapTargets("night check-in");
@@ -597,6 +908,64 @@ async function run(vp) {
   await tid("result").waitFor();
   check((await app.getAttribute("data-night")) === "0", `${vp.name} night: a call result must not be dimmed`);
   await shot("night-3am-result-unchanged");
+  await tid("nobody-answered").click();
+  await handoff("night result", { now: false, includes: [] });
+  check((await app.getAttribute("data-night")) === "0", `${vp.name} night: still not dimmed after the new actions`);
+  await shot("night-3am-result-nobody-answered-and-sent");
+
+  // reassured at 3 am: the brief line first, the new "why" line behind Show more, in the dark palette
+  await open("R-01", r01Night);
+  await tid("checkin-start").click();
+  await answer([false, false, true]);
+  await tid("home").waitFor();
+  check((await app.getAttribute("data-night")) === "1", `${vp.name} night: the reassured home should be dim`);
+  await tid("night-more").click();
+  await tid("reassured-why").waitFor();
+  {
+    // new copy must be readable on the dark palette
+    const c = await tid("reassured-why").evaluate((el) => {
+      const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const lum = (s) => {
+        const [r, g, b] = rgb(s).map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      let bgEl = el;
+      while (bgEl && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(bgEl).backgroundColor)) bgEl = bgEl.parentElement;
+      const a = lum(getComputedStyle(el).color);
+      const b = lum(getComputedStyle(bgEl).backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    check(c >= 7, `${vp.name} night: reassured line contrast on the dark palette is ${c.toFixed(1)}:1`);
+  }
+  await shot("night-3am-reassured-show-more");
+
+  // Call-now and emergency results at 3 am are never dimmed. No simulated check-in is sent before
+  // 5 am, so her answers are seeded as if she had replied during a night feed (stamped 2 minutes ago).
+  {
+    const allNo = (kind) => Object.fromEntries(rules.checkins[kind].questions.map((q) => [q.id, false]));
+    const night1 = threeAm(2026, 12, 1); // S-01: infection check-in open since the morning before
+    await openSeeded("S-01", night1, [{ t: night1 - 2 * MIN, type: "checkin", kind: "infection", answers: allNo("infection"), temperature_c: 39.5 }]);
+    await tid("result").waitFor();
+    check(
+      (await tid("result").getAttribute("data-urgency")) === "now" && (await tid("result").getAttribute("data-acked")) === "0",
+      `${vp.name} night: seeded 39.5 °C should be an open call-now result`,
+    );
+    check((await app.getAttribute("data-night")) === "0", `${vp.name} night: a call-now result must not be dimmed`);
+    check((await tid("calm-line").count()) === 1 && (await tid("nobody-answered").count()) === 1, `${vp.name} night call-now: new copy missing`);
+    await fits("night call now", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
+    await shot("night-3am-call-now-not-dimmed");
+
+    const night2 = threeAm(2026, 12, 2); // S-03: bleeding check open since the afternoon before
+    await openSeeded("S-03", night2, [{ t: night2 - 2 * MIN, type: "checkin", kind: "hemorrhage", answers: { ...allNo("hemorrhage"), bleeding_heavy: true } }]);
+    await tid("result").waitFor();
+    check((await tid("result").getAttribute("data-emergency-first")) === "1", `${vp.name} night: seeded heavy bleeding should be 911 first`);
+    check((await app.getAttribute("data-night")) === "0", `${vp.name} night: an emergency result must not be dimmed`);
+    check(/^emergency$/i.test((await tid("result-eyebrow").innerText()).trim()), `${vp.name} night emergency: eyebrow should read EMERGENCY`);
+    await shot("night-3am-emergency-not-dimmed");
+  }
 
   // an urgent check (bleeding) at night keeps its normal framing
   {
@@ -606,6 +975,16 @@ async function run(vp) {
       await open("S-03", lateFlag.t + MIN);
       check(!/can wait until morning/i.test(await app.innerText()), `${vp.name} night: the bleeding check must not say it can wait`);
       await shot("night-urgent-check-not-softened");
+      await tid("checkin-start").click();
+      await answer([true, true, true]);
+      await tid("result").waitFor();
+      check(
+        (await tid("result").getAttribute("data-emergency-first")) === "1" && (await app.getAttribute("data-night")) === "0",
+        `${vp.name} night: an emergency result must not be dimmed`,
+      );
+      await shot("night-emergency-not-dimmed");
+    } else {
+      console.log("  (no night-time bleeding flag for S-03: night emergency walk skipped)");
     }
   }
 
@@ -649,7 +1028,7 @@ async function run(vp) {
     await page.setViewportSize({ width: 1440, height: 810 });
     await open("S-02", moment("S-02", /severe range/i));
     await tid("result").waitFor();
-    await fits("S-02 call now at 1440x810", ["result-hero", "call-care-team", "call-911"]);
+    await fits("S-02 call now at 1440x810", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
     await shot("810-s02-result-call-now");
     await open("S-03", moment("S-03", /shock index/i));
     await tid("result").waitFor();

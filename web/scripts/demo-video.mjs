@@ -97,12 +97,6 @@ async function hideCard() {
     if (el) el.style.display = "none";
   });
 }
-async function clockTo(iso) {
-  // set the demo clock directly (Central time), then let the page pick it up
-  const t = Date.parse(iso + "-06:00");
-  await page.evaluate((tt) => localStorage.setItem("herbaseline:clock:v1", JSON.stringify({ t: tt })), t);
-}
-
 // ---- start clean, behind the opening card
 await page.goto(`${BASE}/ward`);
 await card(["Many serious complications after birth begin at home, after discharge.", "The next routine visit can be weeks away. The band she already wears sees every night."], 300);

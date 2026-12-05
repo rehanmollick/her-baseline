@@ -1,8 +1,9 @@
 "use client";
 
-// Two small things the mother's app keeps on this device only (localStorage):
-// the optional thermometer reading from the infection check-in, and the demo sharing switch.
-// Neither reaches the care team's view and neither changes routing.
+// Small things the mother's app keeps on this device only (localStorage):
+// the thermometer reading in the unit she typed (the value itself travels with her check-in and
+// counts toward routing), the demo sharing switch, and her place in the blood pressure flow so
+// she can leave during the wait and pick up at the second reading.
 
 import { useSyncExternalStore } from "react";
 
@@ -82,6 +83,69 @@ export function fmtTemperature(temp: Temperature): string {
   return `${Number(temp.value.toFixed(1))} °${temp.unit}`;
 }
 
+// ---- her place in the blood pressure flow, per episode ----
+
+const CUFF_KEY = "herbaseline:mother:cuff-place:v1";
+
+export interface CuffPlace {
+  /** Readings saved when this place was written. A different count means the place is stale. */
+  taken: number;
+  /** Wall-clock time (ms) when the rest between readings is over. */
+  waitUntil: number;
+  /** True while the blood pressure screens are open, so a reload returns her there. */
+  open: boolean;
+}
+
+type CuffMap = Record<string, CuffPlace>;
+const EMPTY_CUFF: CuffMap = {};
+let cuffPlaces: CuffMap | null = null;
+
+function loadCuff(): CuffMap {
+  if (cuffPlaces) return cuffPlaces;
+  try {
+    const raw = localStorage.getItem(CUFF_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    cuffPlaces = v && typeof v === "object" ? (v as CuffMap) : EMPTY_CUFF;
+  } catch {
+    cuffPlaces = EMPTY_CUFF;
+  }
+  return cuffPlaces;
+}
+
+function saveCuff(next: CuffMap) {
+  cuffPlaces = next;
+  try {
+    localStorage.setItem(CUFF_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode: kept for this visit only */
+  }
+  emit();
+}
+
+/** Read once, outside React state (used when the app opens). */
+export function readCuffPlace(patientId: string, episodeStart: number | null): CuffPlace | null {
+  if (episodeStart === null) return null;
+  return loadCuff()[tempKey(patientId, episodeStart)] ?? null;
+}
+
+export function setCuffPlace(patientId: string, episodeStart: number, place: CuffPlace | null): void {
+  const next = { ...loadCuff() };
+  if (place) next[tempKey(patientId, episodeStart)] = place;
+  else delete next[tempKey(patientId, episodeStart)];
+  saveCuff(next);
+}
+
+export function clearCuffPlaces(patientId: string): void {
+  const next: CuffMap = {};
+  for (const [k, v] of Object.entries(loadCuff())) if (!k.startsWith(`${patientId}:`)) next[k] = v;
+  saveCuff(next);
+}
+
+export function useCuffPlace(patientId: string, episodeStart: number | null): CuffPlace | null {
+  const map = useSyncExternalStore(subscribe, loadCuff, () => EMPTY_CUFF);
+  return episodeStart === null ? null : (map[tempKey(patientId, episodeStart)] ?? null);
+}
+
 function loadSharing(): boolean {
   if (sharing !== null) return sharing;
   try {
@@ -105,4 +169,19 @@ export function useSharing(): [boolean, (on: boolean) => void] {
     emit();
   };
   return [on, set];
+}
+
+// ---- wall clock, coarse ----
+// The rest between two cuff readings runs on real time (she is really sitting still), not the demo clock.
+
+const TICK_MS = 10 * 1000;
+function subscribeTick(l: () => void) {
+  const id = setInterval(l, TICK_MS);
+  return () => clearInterval(id);
+}
+const wallSnapshot = () => Math.ceil(Date.now() / TICK_MS) * TICK_MS;
+
+/** Real time in ms, rounded up to 10 seconds so it is stable between ticks. */
+export function useWallClock(): number {
+  return useSyncExternalStore(subscribeTick, wallSnapshot, () => 0);
 }

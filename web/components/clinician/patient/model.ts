@@ -8,6 +8,7 @@ import { RULES, evaluateBp, shockIndex } from "@/lib/rules";
 import { stateAt } from "@/lib/state";
 import type { Answers, CareEvent, CheckinKind, CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response, TimelineEntry, Urgency } from "@/lib/types";
 import { criterionLabel, feverThresholdC, fmtDuration, fmtSignal, fmtSigned, fmtTempBoth, plural } from "./fmt";
+import { ackIntervalLine, hardLimits, persistentSingle, persistentTitle, prospective, routeCause, routedLine, steppedLine, urgencyShort, vignetteExtras, type RouteHistory } from "./extra";
 
 const URG: Record<string, number> = { same_day: 1, now: 2 };
 const urgRank = (u: Urgency) => (u ? (URG[u] ?? 0) : 0);
@@ -51,10 +52,14 @@ function quietKind(night?: Night | null): "range" | "single" | "held" {
   return "range";
 }
 
-export function statusLine(state: PatientState, care: CareInfo, t: number, night?: Night | null): string {
+export function statusLine(state: PatientState, care: CareInfo, t: number, night?: Night | null, route?: RouteHistory | null): string {
   switch (state.status) {
     case "routed":
-      return care.ackT !== null ? `In care · acknowledged ${fmtRelative(care.ackT, t)}` : "Routed to the care team · not yet acknowledged";
+      if (care.ackT !== null) return `In care · acknowledged ${fmtRelative(care.ackT, t)}`;
+      if (!route) return "Routed to the care team · not yet acknowledged";
+      return route.steppedUp
+        ? `Not yet acknowledged · ${urgencyShort(route.current.urgency)} reached ${fmtRelative(route.current.t, t)} (first routed ${fmtTime(route.first.t)})`
+        : `Not yet acknowledged · routed ${fmtRelative(route.first.t, t)}`;
     case "under_care":
       return "In care · episode closed by the care team, monitoring continues";
     case "checkin":
@@ -68,6 +73,11 @@ export function statusLine(state: PatientState, care: CareInfo, t: number, night
       return q === "held" ? "Quiet: signals moved on a low-confidence night, held back" : q === "single" ? "Quiet: one signal moved alone, ignored by design" : "Quiet: within her usual range";
     }
   }
+}
+
+function fmtIntervalMin(ms: number): string {
+  const min = Math.max(0, Math.round(ms / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 }
 
 // ---------------------------------------------------------------- answers
@@ -123,6 +133,8 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
   let prev: PatientState | null = null;
   let cuffN = 0;
   let cuffEpisode: number | null = null;
+  let routedFirstT: number | null = null;
+  let routedStepped = false;
   for (let i = 0; i < srcs.length; ) {
     let j = i;
     while (j < srcs.length && srcs[j].t === srcs[i].t) j++;
@@ -165,7 +177,12 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
         pending.push({
           t: c.t,
           kind: "care",
-          title: c.type === "care_ack" ? "Care team acknowledged" : c.type === "care_resolved" ? "Care team closed the episode" : "Care team note",
+          title:
+            c.type === "care_ack"
+              ? `Care team acknowledged${routedFirstT !== null && prev?.status === "routed" && prev.acknowledged_t === null ? `, ${fmtIntervalMin(c.t - routedFirstT)} after ${routedStepped ? "first routing" : "routing"}` : ""}`
+              : c.type === "care_resolved"
+                ? "Care team closed the episode"
+                : "Care team note",
           detail: c.text,
           live: c.live,
           inCare: true,
@@ -190,11 +207,28 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
       } else if (st.status === "checkin") {
         out.push({ t: tt, kind: "level", title: `Level 2: ${capitalize(st.route) || "still waiting for her"}`, detail: null, level: 2, live: liveCaused });
       } else if (st.status === "routed") {
+        // two explicit events when the urgency changes: first routed, then stepped up (or down)
+        const resp = group.filter((s): s is Extract<Src, { src: "resp" }> => s.src === "resp").map((s) => s.r);
+        const cause = routeCause(resp, cuffN, st.route);
+        const wasRouted = prev?.status === "routed";
+        const step = { t: tt, urgency: st.urgency, cause };
+        let title: string;
+        if (!wasRouted) {
+          routedFirstT = tt;
+          routedStepped = false;
+          title = routedLine(step);
+        } else if (urgRank(st.urgency) > urgRank(prev!.urgency)) {
+          routedStepped = true;
+          title = steppedLine(step);
+        } else {
+          title = `Now ${urgencyShort(st.urgency)} ${fmtTime(tt)} ${cause}`.trim();
+        }
+        const crit = st.criterion ? `${criterionLabel(st.criterion)}: ${st.criterion}` : "";
         out.push({
           t: tt,
           kind: "level",
-          title: `Level 3: ${capitalize(st.route)}`,
-          detail: st.criterion ? `${criterionLabel(st.criterion)}: ${st.criterion}` : null,
+          title: `${title}: ${st.route ?? ""}`.replace(/: $/, ""),
+          detail: [crit, wasRouted && routedFirstT !== null ? `First routed ${fmtTime(routedFirstT)}; this is when the current urgency was reached` : ""].filter(Boolean).join(" · ") || null,
           level: 3,
           urgency: st.urgency,
           live: liveCaused,
@@ -403,8 +437,10 @@ export function handoverNote(args: {
   care: CareInfo;
   t: number;
   pulseThreshold?: number;
+  route?: RouteHistory | null;
 }): string {
   const { patient: p, state, night, entry, care, t } = args;
+  const route = args.route ?? null;
   const r = night?.result ?? null;
   const kind = state.episode?.kind ?? null;
   const spec = kind ? RULES.checkins[kind] : null;
@@ -417,7 +453,14 @@ export function handoverNote(args: {
   L.push("SITUATION");
   L.push(`- Level ${state.level}: ${levelName(state.level)}${state.level === 3 ? ` (${urgencyWords(state.urgency)})` : ""}.`);
   if (state.route) L.push(`- Route: ${capitalize(state.route)}.`);
-  if (state.status === "routed") L.push(`- ${care.ackT !== null ? `Acknowledged by the care team at ${fmtDateTime(care.ackT)}.` : "Not yet acknowledged by the care team."}`);
+  if (route) {
+    L.push(`- ${routedLine(route.first)}.`);
+    if (route.steppedUp) L.push(`- ${steppedLine(route.current)}.`);
+  }
+  if (state.status === "routed") {
+    const iv = ackIntervalLine(route, care.ackT);
+    L.push(`- ${care.ackT !== null ? `Acknowledged by the care team at ${fmtDateTime(care.ackT)}.${iv ? ` ${iv}.` : ""}` : "Not yet acknowledged by the care team."}`);
+  }
   if (care.inCare && care.latest) L.push(`- Latest care note (${fmtDateTime(care.latest.t)}): ${care.latest.text}`);
   L.push("");
 
@@ -428,6 +471,7 @@ export function handoverNote(args: {
     L.push(`- Age ${p.vignette.age}. ${p.vignette.delivery}. ${p.vignette.feeding}.`);
     L.push(`- ${p.vignette.summary}`);
     if (p.vignette.risk_factors.length) L.push(`- Risk factors: ${p.vignette.risk_factors.join("; ")}.`);
+    for (const x of vignetteExtras(p.vignette)) L.push(`- ${x.label}: ${x.value}${/[.!?]$/.test(x.value) ? "" : "."}`);
   } else {
     L.push(`- ${p.story}`);
   }
@@ -441,6 +485,10 @@ export function handoverNote(args: {
   if (night && r) {
     const moved = r.signals.filter((s) => s.direction === "worse");
     L.push(`- Night of ${fmtDateKey(night.date)} against her own baseline (${fmtDuration(night.asleep_hours)} asleep, confidence ${r.confidence.label}):`);
+    const limits = hardLimits(r);
+    for (const h of limits) L.push(`    ABOVE AN ABSOLUTE LIMIT (ours, one night is enough): ${h.text}.`);
+    const ps = persistentSingle(r);
+    if (ps) L.push(`    ${persistentTitle(ps)}${ps.signal ? ` (${ps.signal.label})` : ""}: a quiet watch, she is not alerted.`);
     if (moved.length) {
       for (const s of moved) {
         const f = fmtSignal(s);
@@ -452,10 +500,11 @@ export function handoverNote(args: {
     if (r.pattern_text) L.push(`- Pattern: ${r.pattern_text}`);
     if (r.pattern_evidence.length) L.push(`- Pattern evidence: ${r.pattern_evidence.join("; ")}.`);
     if (night.pulse_drift !== null && night.pulse_drift !== undefined && (night.pulse_screen_positive || r.pattern === "hypertensive" || r.pattern === "pulse_watch")) {
+      const pro = prospective(night);
       L.push(
         `- Pulse-shape screen: ${night.pulse_screen_positive ? "positive" : "not positive"}, drift ${fmtSigned(night.pulse_drift, 1)} against her own pulse shape (positive at +${(args.pulseThreshold ?? 2).toFixed(1)} or more)${
-          p.source === "simulated" ? "; simulated drift" : "; from raw band PPG"
-        }. A screen suggests a cuff check; it is not a measurement.`,
+          p.source === "simulated" ? "; simulated drift" : "; from raw band PPG, hindsight baseline (leave-one-out)"
+        }.${pro ? ` Prospective (earlier nights only${pro.n !== null ? `, ${pro.n} nights` : ""}): ${fmtSigned(pro.drift, 1)}, ${pro.positive ? "positive" : "not positive"}.` : ""} A screen suggests a cuff check; it is not a measurement.`,
       );
     }
     if (r.streak > 0) L.push(`- ${plural(r.streak, "night")} away from baseline${r.streak > 1 ? " in a row" : ""}.`);
@@ -488,7 +537,10 @@ export function handoverNote(args: {
     if (v) L.push(`    Reading of the rule: ${v.text}.`);
   }
   if (state.criterion) L.push(`- ${criterionLabel(state.criterion)}: ${state.criterion}.`);
-  else if (r?.rule) L.push(`- Our rule (signals only): ${r.rule}.`);
+  else if (r?.rule) {
+    const driven = r.level >= 1 && (r.grade === "none" || r.grade === "single") && !r.downgraded_from;
+    L.push(driven ? `- What raised the level (our rule): ${r.headline}. Nightly baseline score (not what flagged her): ${r.rule}, score ${r.score} of 100.` : `- Our rule (signals only): ${r.rule}.`);
+  }
   L.push("");
 
   L.push("RECOMMENDATION");

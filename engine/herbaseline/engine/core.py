@@ -133,7 +133,10 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         z = z_score(v, st, sig)
         # dead zone: the band has no more precision than the sensor, so a value within one display
         # unit of the edge of her usual range does not count as moved
-        if abs(z) >= Z_MILD and (st["low"] - sig.edge) <= v <= (st["high"] + sig.edge):
+        lo_b, hi_b = st["center"] - Z_MILD * st["sigma"], st["center"] + Z_MILD * st["sigma"]
+        if sig.log:
+            lo_b, hi_b = math.exp(lo_b), math.exp(hi_b)
+        if abs(z) >= Z_MILD and (lo_b - sig.edge) <= v <= (hi_b + sig.edge):
             z = math.copysign(Z_MILD - 0.01, z)
         direction = "worse" if z >= Z_MILD else "better" if z <= -Z_MILD else "usual"
         moved_up = (v > st["median"])

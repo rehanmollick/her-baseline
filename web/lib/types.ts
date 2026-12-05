@@ -180,11 +180,13 @@ export interface Night {
     n_baseline_nights: number;
     baseline: string;
     features: { feature: string; value: number; usual: number; z: number; toward_higher_bp: boolean; weight: number }[];
+    /** The same drift against EARLIER nights only (what a live system could compute); null until enough earlier nights exist. */
+    prospective?: { drift: number; positive: boolean; n_baseline_nights: number } | null;
   } | null;
   pulse_ood?: boolean;
   /** Sensor Bio's own daily scores from /v1/scores (real bands only). */
   sensorbio_scores?: { recovery?: number; sleep?: number; activity?: number } | null;
-  raw_ppg?: { channel?: string; n_clean_beats?: number; hr_bpm?: number | null; abstained?: boolean } | null;
+  raw_ppg?: { channel?: string; n_clean_beats?: number; hr_bpm?: number | null; r_ratio?: number | null; abstained?: boolean } | null;
   pulse_screen_positive?: boolean | null;
   steps?: number | null;
   late_workout?: boolean;
@@ -290,6 +292,37 @@ export interface ClinicalRules {
   };
   maternal_early_warning: Record<string, string | number>;
   checkins: Record<CheckinKind, CheckinSpec>;
+  /** Thermometer tiers for the infection check-in. */
+  temperature?: { same_day_c: number; now_c: number; low_c: number; level?: number; note?: string };
+  /** Absolute limits on one night, whatever her baseline: a check-in on their own. */
+  band_limits?: { sleeping_hr_bpm?: number; sleeping_resp_brpm?: number; note?: string };
+}
+
+// ---- sensitivity.json ----
+
+export interface SensitivityRow {
+  z_clear: number;
+  shipped: boolean;
+  real: { nights: number; watch: number; checkin: number; people?: number };
+  healthy_simulated: {
+    nights: number;
+    watch: number;
+    checkin: number;
+    checkin_rate_per_night?: number;
+    patients?: number;
+    simulated_healthy_patients?: number;
+    single_signal_nights_ignored?: number;
+    patients_with_any_false_checkin?: number;
+  };
+  conditions: { condition: string; runs: number; reached_checkin: number; median_hours_to_checkin: number | null }[];
+}
+
+export interface SensitivitySweep {
+  generated_at?: string;
+  what: string;
+  note: string;
+  healthy_simulated_patients?: number;
+  rows: SensitivityRow[];
 }
 
 // ---- rule outcomes ----
@@ -457,7 +490,27 @@ export interface EngineStats {
 
 export interface RawValidation {
   n_nights?: number;
-  heart_rate?: { n?: number; mean_abs_diff_bpm?: number; mean_diff_bpm?: number; spearman?: number; note?: string };
+  heart_rate?: {
+    n?: number;
+    mean_abs_diff_bpm?: number;
+    mean_diff_bpm?: number;
+    spearman?: number;
+    /** The night our pipeline disagrees most with the API, with the IR pulse amplitude that night. */
+    worst_night?: { date: string; diff_bpm: number; pulse_amplitude_pct?: number | null; median_pulse_amplitude_pct?: number | null } | null;
+    mean_abs_diff_without_worst_bpm?: number;
+    range_without_worst_bpm?: [number, number];
+    note?: string;
+  };
   oxygen?: { n?: number; spearman?: number; note?: string };
-  pairs?: { date: string; raw_hr?: number | null; api_hr?: number | null; raw_oxygen_index?: number | null; api_spo2?: number | null }[];
+  pairs?: {
+    date: string;
+    raw_hr?: number | null;
+    api_hr?: number | null;
+    raw_oxygen_index?: number | null;
+    /** Our uncalibrated red/IR ratio R (lower R goes with higher oxygen). */
+    raw_r_ratio?: number | null;
+    /** IR pulse amplitude as a percent of raw counts. */
+    pulse_amplitude_pct?: number | null;
+    api_spo2?: number | null;
+  }[];
 }

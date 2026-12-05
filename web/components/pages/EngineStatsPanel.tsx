@@ -4,35 +4,115 @@ import { useMemo } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { countNights } from "@/lib/derive";
-import { useAllPatients, useEngineStats } from "@/lib/hooks";
+import { useAllPatients, useEngineStats, useSensitivity } from "@/lib/hooks";
+import type { EngineStats, SensitivitySweep } from "@/lib/types";
 
 function pct(v: number | undefined): string {
-  return v === undefined ? "n/a" : `${(v * 100).toFixed(1)}%`;
+  return v === undefined ? "n/a" : `${(v * 100).toFixed(v > 0 && v < 0.01 ? 2 : 1)}%`;
 }
 
-/** Measured false-alarm numbers on healthy simulated patients (engine_stats.json). */
+/** The one healthy simulated cohort every page quotes. */
+export interface HealthyCohort {
+  patients: number | null;
+  nights: number;
+  nightsEach: number | null;
+  checkin: number;
+  watch: number;
+  checkinRate: number;
+  watchRate: number;
+  /** Only known when engine_stats.json describes the same cohort. */
+  singleIgnored: number | null;
+  patientsWithAnyCheckin: number | null;
+  note: string | null;
+  /** False while the two files describe different runs (one is being regenerated). */
+  consistent: boolean;
+  /** "200 healthy simulated patients, 22 scored nights each" */
+  label: string;
+}
+
+/** engine_stats.json and sensitivity.json both score healthy simulated patients. They are meant to be
+ * the same cohort; if they disagree (one file is older), the shipped row of sensitivity.json wins for
+ * every number, so the dial and the panels can never show two different rates. */
+export function healthyCohort(stats: EngineStats | null, sweep: SensitivitySweep | null): HealthyCohort | null {
+  const h = stats?.healthy_simulated;
+  const row = sweep?.rows.find((r) => r.shipped)?.healthy_simulated;
+  if (!row && !h) return null;
+  const same = Boolean(row && h && row.nights === h.nights_scored && row.checkin === h.checkin_nights && row.watch === h.watch_nights);
+  let c: Omit<HealthyCohort, "label" | "nightsEach">;
+  if (row) {
+    const patients = row.patients ?? row.simulated_healthy_patients ?? sweep?.healthy_simulated_patients ?? (same ? (h?.simulated_healthy_patients ?? null) : null);
+    c = {
+      patients,
+      nights: row.nights,
+      checkin: row.checkin,
+      watch: row.watch,
+      checkinRate: row.nights ? row.checkin / row.nights : 0,
+      watchRate: row.nights ? row.watch / row.nights : 0,
+      singleIgnored: row.single_signal_nights_ignored ?? (same ? (h?.single_signal_nights_ignored ?? null) : null),
+      patientsWithAnyCheckin: row.patients_with_any_false_checkin ?? (same ? (h?.patients_with_any_false_checkin ?? null) : null),
+      note: h?.note ?? null,
+      consistent: same || !h,
+    };
+  } else {
+    const nights = h?.nights_scored ?? 0;
+    c = {
+      patients: h?.simulated_healthy_patients ?? null,
+      nights,
+      checkin: h?.checkin_nights ?? 0,
+      watch: h?.watch_nights ?? 0,
+      checkinRate: nights ? (h?.checkin_nights ?? 0) / nights : 0,
+      watchRate: nights ? (h?.watch_nights ?? 0) / nights : 0,
+      singleIgnored: h?.single_signal_nights_ignored ?? null,
+      patientsWithAnyCheckin: h?.patients_with_any_false_checkin ?? null,
+      note: h?.note ?? null,
+      consistent: true,
+    };
+  }
+  const nightsEach = c.patients ? Math.round(c.nights / c.patients) : null;
+  const label = c.patients
+    ? `${c.patients.toLocaleString("en-US")} healthy simulated patients, ${nightsEach} scored nights each`
+    : `${c.nights.toLocaleString("en-US")} scored nights of healthy simulated patients`;
+  return { ...c, nightsEach, label };
+}
+
+export function useHealthyCohort(): { cohort: HealthyCohort | null; ready: boolean } {
+  const stats = useEngineStats();
+  const sweep = useSensitivity();
+  const ready = !stats.loading && !sweep.loading;
+  return { cohort: ready ? healthyCohort(stats.data, sweep.data) : null, ready };
+}
+
+/** Measured false-alarm numbers on healthy simulated patients: the same cohort the dial shows. */
 export function HealthySimPanel() {
-  const { data, error } = useEngineStats();
-  const h = data?.healthy_simulated;
-  if (error || (data && !h)) return null;
+  const { cohort: h, ready } = useHealthyCohort();
+  if (ready && !h) return null;
   return (
     <section className="card p-4 sm:p-6" data-testid="healthy-sim">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="eyebrow">Second, a simulation: healthy patients only</div>
           <h2 className="section-title mt-1">How often does it bother a simulated patient who is well?</h2>
+          {h ? (
+            <p className="tnum mt-1 text-[0.95rem] text-ink-2" data-testid="healthy-cohort">
+              One cohort for every simulated number on this page, the dial included: <strong>{h.label}</strong>.
+            </p>
+          ) : null}
         </div>
         <DataTag tag="Simulated" size="sm" />
       </div>
       {h ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Num big={pct(h.checkin_rate_per_night)} label="of healthy nights ended in a check-in" sub={`${h.checkin_nights} of ${h.nights_scored} nights`} chip={2} />
-            <Num big={pct(h.watch_rate_per_night)} label="of healthy nights were a watch" sub={`${h.watch_nights} nights; clinician only, she is not alerted`} chip={1} />
-            <Num big={String(h.single_signal_nights_ignored ?? "n/a")} label="single-signal nights ignored" sub={`of ${h.nights_scored} nights scored`} />
-            <Num big={`${h.patients_with_any_false_checkin} of ${h.simulated_healthy_patients}`} label="healthy patients got any check-in" sub="over the whole simulated period" />
+            <Num big={pct(h.checkinRate)} label="of healthy nights ended in a check-in" sub={`${h.checkin} of ${h.nights} nights`} chip={2} />
+            <Num big={pct(h.watchRate)} label="of healthy nights were a watch" sub={`${h.watch} of ${h.nights} nights; clinician only, she is not alerted`} chip={1} />
+            {h.singleIgnored !== null ? <Num big={String(h.singleIgnored)} label="single-signal nights ignored" sub={`of ${h.nights} nights scored`} /> : null}
+            {h.patientsWithAnyCheckin !== null && h.patients ? (
+              <Num big={`${h.patientsWithAnyCheckin} of ${h.patients}`} label="healthy patients got any check-in" sub="over the whole simulated period" />
+            ) : null}
           </div>
-          {h.note ? <p className="mt-3 max-w-[90ch] text-[0.88rem] text-muted">{h.note}</p> : null}
+          <p className="mt-3 max-w-[90ch] text-[0.88rem] text-muted">
+            {h.note ? `${h.note} ` : ""}One healthy sleeper&apos;s night-to-night noise is the noise model here, so quote the real-band numbers above, not these.
+          </p>
         </>
       ) : (
         <p className="mt-3 text-muted">Loading…</p>
@@ -45,13 +125,12 @@ export function HealthySimPanel() {
  * than real life, and this says so with both numbers. Real counts come from the nightly results in
  * the patient files; simulated ones from engine_stats.json. */
 export function FalseAlarmComparison() {
-  const { data: stats } = useEngineStats();
   const { data: patients } = useAllPatients();
   const real = useMemo(() => (patients ? countNights(patients.filter((p) => p.source === "real")) : null), [patients]);
-  const h = stats?.healthy_simulated;
+  const { cohort: h } = useHealthyCohort();
   const realRate = real && real.nights ? real.checkin / real.nights : undefined;
   const realWatch = real && real.nights ? real.watch / real.nights : undefined;
-  const times = realRate !== undefined && h?.checkin_rate_per_night ? Math.round(realRate / h.checkin_rate_per_night) : null;
+  const times = realRate !== undefined && h?.checkinRate ? Math.round(realRate / h.checkinRate) : null;
   return (
     <section className="card p-4 sm:p-6" data-testid="false-alarm-comparison">
       <h2 className="section-title">Simulated false-alarm rates are lower than real life</h2>
@@ -88,16 +167,16 @@ export function FalseAlarmComparison() {
             <tr>
               <td>
                 <DataTag tag="Simulated" size="sm" />
-                <div className="mt-1 text-[0.86rem] text-muted">{h ? `${h.simulated_healthy_patients} healthy simulated patients` : "Loading…"}</div>
+                <div className="mt-1 text-[0.86rem] text-muted">{h ? (h.patients ? `${h.patients} healthy simulated patients` : "healthy simulated patients") : "Loading…"}</div>
               </td>
-              <td className="text-[1.05rem] font-bold">{h?.nights_scored?.toLocaleString("en-US") ?? "–"}</td>
+              <td className="text-[1.05rem] font-bold">{h?.nights.toLocaleString("en-US") ?? "–"}</td>
               <td>
-                <span className="text-[1.05rem] font-bold">{pct(h?.checkin_rate_per_night)}</span>
-                <span className="text-muted"> · {h ? `${h.checkin_nights} nights` : ""}</span>
+                <span className="text-[1.05rem] font-bold">{pct(h?.checkinRate)}</span>
+                <span className="text-muted"> · {h ? `${h.checkin} nights` : ""}</span>
               </td>
               <td>
-                <span className="text-[1.05rem] font-bold">{pct(h?.watch_rate_per_night)}</span>
-                <span className="text-muted"> · {h ? `${h.watch_nights} nights` : ""}</span>
+                <span className="text-[1.05rem] font-bold">{pct(h?.watchRate)}</span>
+                <span className="text-muted"> · {h ? `${h.watch} nights` : ""}</span>
               </td>
             </tr>
           </tbody>
@@ -105,7 +184,7 @@ export function FalseAlarmComparison() {
       </div>
       <p className="mt-3 max-w-[90ch] text-[0.88rem] text-muted">
         {times && times > 1 ? `On the real bands the check-in rate is about ${times} times the simulated one. ` : ""}
-        {h?.note ?? ""} The real wearers are not postpartum patients, so neither number is a postpartum false-alarm rate.
+        {h?.note ?? ""} The simulated patients inherit one person&apos;s night-to-night noise. The real wearers are not postpartum patients, so neither number is a postpartum false-alarm rate.
       </p>
     </section>
   );
@@ -117,7 +196,7 @@ function Num({ big, label, sub, chip }: { big: string; label: string; sub: strin
       <div className="tnum font-title text-[2.2rem] font-medium leading-none">{big}</div>
       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[0.92rem] font-bold leading-tight">
         {label}
-        {chip !== undefined ? <LevelChip level={chip} size="sm" className="!text-[0.68rem]" /> : null}
+        {chip !== undefined ? <LevelChip level={chip} size="sm" className="!text-[0.72rem]" /> : null}
       </div>
       <div className="tnum text-[0.8rem] leading-tight text-muted">{sub}</div>
     </div>

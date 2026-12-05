@@ -8,6 +8,7 @@ import type {
   Patient,
   PpgSnippets,
   PulseModel,
+  SensitivitySweep,
   SensorBioUsage,
   WardIndex,
 } from "./types";
@@ -56,6 +57,10 @@ export function loadUsage(): Promise<SensorBioUsage> {
 
 export function loadEngineStats(): Promise<EngineStats> {
   return load<EngineStats>("engine_stats.json");
+}
+
+export function loadSensitivity(): Promise<SensitivitySweep> {
+  return load<SensitivitySweep>("sensitivity.json");
 }
 
 /** Clear the in-memory cache (used after the artifacts are regenerated). */

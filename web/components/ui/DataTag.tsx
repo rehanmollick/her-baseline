@@ -17,7 +17,7 @@ export function DataTag({
   className?: string;
 }) {
   const real = /real/i.test(tag);
-  const sz = size === "sm" ? "text-[0.7rem] px-2 py-[1px]" : "text-[0.76rem] px-2.5 py-0.5";
+  const sz = size === "sm" ? "text-[0.72rem] px-2 py-[1px]" : "text-[0.76rem] px-2.5 py-0.5";
   return (
     <span
       data-tag={real ? "real" : "simulated"}

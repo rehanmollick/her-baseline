@@ -38,17 +38,17 @@ export function TimelinePanel({ patient, t, live, defaultOpen }: { patient: Pati
             const neutral = c.inCare;
             return (
               <div key={c.date} className="min-w-0 text-center" data-cell-level={c.future ? "" : c.level} data-in-care={c.inCare ? "1" : "0"}>
-                <div className="tnum mb-1 text-[0.74rem] text-muted">{fmtDateKey(c.date)}</div>
+                <div className="tnum mb-1 text-[0.75rem] text-muted">{fmtDateKey(c.date)}</div>
                 {c.future ? (
                   <div className="flex h-[42px] items-center justify-center rounded-md border border-dashed border-hairline text-[0.7rem] text-hairline-strong">–</div>
                 ) : neutral ? (
-                  <div className="flex h-[42px] flex-col items-center justify-center rounded-md border-[1.5px] border-ink bg-surface px-0.5 text-[0.72rem] font-bold leading-[1.1] text-ink">
+                  <div className="flex h-[42px] flex-col items-center justify-center rounded-md border-[1.5px] border-ink bg-surface px-0.5 text-[0.75rem] font-bold leading-[1.1] text-ink">
                     <span>In care</span>
                     <span className="font-normal text-muted">{c.closed ? "episode closed" : "being seen"}</span>
                   </div>
                 ) : (
                   <div
-                    className="flex h-[42px] flex-col items-center justify-center rounded-md border px-0.5 text-[0.72rem] font-bold leading-[1.1]"
+                    className="flex h-[42px] flex-col items-center justify-center rounded-md border px-0.5 text-[0.75rem] font-bold leading-[1.1]"
                     style={{ background: urgent ? col.solid : col.bg, color: urgent ? "#fff" : col.fg, borderColor: urgent ? col.solid : col.border }}
                   >
                     <span>{c.level === 3 ? "Care team" : levelName(c.level)}</span>
@@ -79,11 +79,11 @@ export function TimelinePanel({ patient, t, live, defaultOpen }: { patient: Pati
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {e.inCare ? (
-                  <InCareBadge className="!text-[0.72rem]">{e.kind === "care" ? "Care team" : "In care"}</InCareBadge>
+                  <InCareBadge className="!text-[0.74rem]">{e.kind === "care" ? "Care team" : "In care"}</InCareBadge>
                 ) : e.level !== undefined ? (
-                  <LevelChip level={e.level} urgency={e.urgency ?? null} size="sm" className="!text-[0.72rem]" />
+                  <LevelChip level={e.level} urgency={e.urgency ?? null} size="sm" className="!text-[0.74rem]" />
                 ) : (
-                  <span className="inline-block rounded-md border border-hairline-strong bg-surface-2 px-2 py-0.5 text-[0.72rem] font-bold text-ink-2">{EVENT_LABEL[e.kind]}</span>
+                  <span className="inline-block rounded-md border border-hairline-strong bg-surface-2 px-2 py-0.5 text-[0.75rem] font-bold text-ink-2">{EVENT_LABEL[e.kind]}</span>
                 )}
                 <span className="font-bold leading-snug">{e.title}</span>
                 {e.live ? <LiveBadge /> : null}
@@ -273,7 +273,7 @@ function BpScale({ cuffs }: { cuffs: CuffResponse[] }) {
             {r.marks.map((m, mi) => (
               <g key={m.v}>
                 <line x1={sx(m.v)} x2={sx(m.v)} y1={y - 13} y2={y + 9} stroke="#14211e" strokeWidth={1.6} strokeDasharray="3 3" />
-                <text x={sx(m.v)} y={y - 18} fontSize="10.5" textAnchor={mi === r.marks.length - 1 ? "start" : mi === 0 && r.marks.length > 2 ? "middle" : "end"} dx={mi === r.marks.length - 1 ? -8 : mi === 0 && r.marks.length > 2 ? 0 : 8} fill="#55635f">
+                <text x={sx(m.v)} y={y - 18} fontSize="13" textAnchor={mi === r.marks.length - 1 ? "start" : mi === 0 && r.marks.length > 2 ? "middle" : "end"} dx={mi === r.marks.length - 1 ? -8 : mi === 0 && r.marks.length > 2 ? 0 : 8} fill="#55635f">
                   {m.text}
                 </text>
               </g>
@@ -281,13 +281,13 @@ function BpScale({ cuffs }: { cuffs: CuffResponse[] }) {
             {r.values.map((v, i) => (
               <g key={i}>
                 <circle cx={sx(v)} cy={y} r={10} fill="#14211e" stroke="#fff" strokeWidth={2} />
-                <text x={sx(v)} y={y + 3.8} fontSize="11" fontWeight={700} textAnchor="middle" fill="#fff">
+                <text x={sx(v)} y={y + 3.8} fontSize="13" fontWeight={700} textAnchor="middle" fill="#fff">
                   {i + 1}
                 </text>
                 <text
                   x={sx(v)}
                   y={y + 25}
-                  fontSize="11.5"
+                  fontSize="13"
                   fontWeight={700}
                   fill="#14211e"
                   textAnchor={r.values.some((o, k) => k !== i && Math.abs(sx(o) - sx(v)) < 22) ? (r.values.some((o, k) => k !== i && (o > v || (o === v && k > i)) && Math.abs(sx(o) - sx(v)) < 22) ? "end" : "start") : "middle"}

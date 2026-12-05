@@ -157,9 +157,10 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
     if (i === 9) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
     if (i === 13) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
+    if (i === 14) await expect(page).toHaveURL(/sensor-bio/);
     seen.push(new URL(page.url()).pathname);
     await page.getByTestId(i < 14 ? "tour-next" : "tour-done").click();
   }
   await expect(tour).toHaveCount(0);
-  expect(new Set(seen).size).toBeGreaterThanOrEqual(8);
+  expect(seen.length).toBe(15);
 });

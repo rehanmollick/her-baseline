@@ -22,7 +22,7 @@ export function PhoneFrame({
       >
         <div
           className="relative overflow-hidden rounded-[42px] bg-paper"
-          style={{ height, maxHeight: "calc(100dvh - 40px)" }}
+          style={{ height, maxHeight: "calc(100dvh / var(--ui-zoom, 1) - var(--frame-chrome, 40px))" }}
         >
           <div
             aria-hidden

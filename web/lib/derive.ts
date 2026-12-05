@@ -135,6 +135,8 @@ export interface WardRow {
   syncT: number | null;
   /** When the latest night was scored (wake + 20 min), at or before the clock. */
   scoredT: number | null;
+  /** Her phone is asking: since when, and the window after which the care team should reach out. */
+  waiting?: { sinceT: number; windowMs: number; overdue: boolean } | null;
 }
 
 /** The latest scored night at or before the clock. */
@@ -180,6 +182,31 @@ export function steppedDown(entry: TimelineEntry | null, night?: Night | null): 
 
 function hasSignals(e: TimelineEntry): boolean {
   return e.grade === "single" || e.grade === "mild" || e.grade === "strong";
+}
+
+/** The engine's "Above an absolute limit" entry: one night past a hard band limit, whatever her baseline. */
+export function isHardLimit(e: Pick<TimelineEntry, "headline" | "reason"> | null | undefined): boolean {
+  return Boolean(e && /absolute limit/i.test(`${e.headline} ${e.reason}`));
+}
+
+/** The engine's "One signal, off for several nights" entry: the same single signal off 3+ nights running. */
+export function isPersistentSingle(e: Pick<TimelineEntry, "headline" | "reason"> | null | undefined): boolean {
+  return Boolean(e && (/^One signal, off for several nights/i.test(e.headline) || /^One signal \(.*\) has been clearly off/i.test(e.reason)));
+}
+
+/** The moved signal of that night in real units ("sleeping heart rate 56 bpm, usually 52 to 55"), when the full patient is loaded. */
+function movedSignalText(entry: TimelineEntry, night?: Night | null): string | null {
+  if (!night || night.date !== entry.date) return null;
+  const r = night.result;
+  const key = r?.moved?.[0];
+  const s = r?.signals?.find((x) => x.key === key);
+  return s?.text ?? null;
+}
+
+/** Evidence for an entry in real units: its detail, unless that is only a count ("1 signals off baseline."). */
+function entryEvidence(entry: TimelineEntry, night?: Night | null): string {
+  if (/^\d+ signals? off baseline\.?$/i.test(entry.detail ?? "")) return movedSignalText(entry, night) ?? entry.reason;
+  return entry.detail || entry.reason;
 }
 
 /** The one sentence for a ward row, in plain words, chosen by state. This is the star of the list. */
@@ -236,7 +263,7 @@ export function wardReason(
       const sent = ago === "just now" ? "just now" : ago;
       const route = state.route ?? "";
       let title: string;
-      const overdue = t - since >= CHECKIN_OVERDUE_MS;
+      const overdue = t - since >= checkinOverdueMs(kind);
       if (overdue && (!route || route.startsWith("waiting for"))) {
         // nothing in the app calls her: an unanswered check-in becomes the care team's job
         title = `No answer to her check-in for ${fmtRelative(since, t).replace(/ ago$/, "")}. Her care team should reach out.`;
@@ -254,7 +281,10 @@ export function wardReason(
         if (e.t >= since && e.level >= 2) why = e;
       }
       const src = why ?? entry;
-      return { kind: "checkin", reason: { title, detail: `Sent because: ${lowerFirst(src.detail)}` }, ...none };
+      const detail = isHardLimit(src)
+        ? `Sent because: above an absolute limit on one night: ${lowerFirst(entryEvidence(src, opts.night))}`
+        : `Sent because: ${lowerFirst(src.detail)}`;
+      return { kind: "checkin", reason: { title, detail }, ...none };
     }
     case "reassured":
       return {
@@ -270,6 +300,26 @@ export function wardReason(
         return {
           kind: "stepped_down",
           reason: { title: `Low-confidence night (${down}): stepped down one grade to a watch.`, detail: entry.detail },
+          ...none,
+        };
+      }
+      if (isHardLimit(entry)) {
+        return {
+          kind: "watch",
+          reason: { title: `Above an absolute limit on one night: ${lowerFirst(entryEvidence(entry, opts.night))}`, detail: entry.reason || null },
+          ...none,
+        };
+      }
+      if (isPersistentSingle(entry)) {
+        const nights = entry.reason.match(/for (\d+) nights/)?.[1];
+        const signal = entry.reason.match(/^One signal \(([^)]*)\)/)?.[1];
+        const moved = movedSignalText(entry, opts.night);
+        return {
+          kind: "watch",
+          reason: {
+            title: `One signal off for ${nights ?? "several"} nights: ${moved ?? signal ?? lowerFirst(entry.detail)}${/[.!?]$/.test(moved ?? signal ?? entry.detail) ? "" : "."}`,
+            detail: "One signal alone is ignored on a single night; the same one off for three nights or more is a watch. She is not alerted.",
+          },
           ...none,
         };
       }
@@ -297,10 +347,29 @@ export function wardReason(
  * drops below anything still waiting on someone. */
 /** After this long without an answer, a check-in is the care team's to chase. */
 export const CHECKIN_OVERDUE_MS = 12 * 3600 * 1000;
+/** Shorter window when the check-in asks for a cuff reading or is the bleeding check: those cannot wait half a day. */
+export const CHECKIN_OVERDUE_URGENT_MS = 4 * 3600 * 1000;
+
+/** How long a check-in of this kind may sit unanswered before the care team should reach out:
+ * 4 hours when it needs a cuff or is the bleeding check, 12 hours otherwise. */
+export function checkinOverdueMs(kind: string | null | undefined): number {
+  if (!kind) return CHECKIN_OVERDUE_MS;
+  const spec = (RULES.checkins as Record<string, { needs_cuff?: boolean } | undefined>)[kind];
+  return kind === "hemorrhage" || spec?.needs_cuff ? CHECKIN_OVERDUE_URGENT_MS : CHECKIN_OVERDUE_MS;
+}
+
+/** For a patient whose phone is asking: since when, the window for this kind of check-in, and whether it has passed. */
+export function checkinWaiting(state: PatientState, t: number): { sinceT: number; windowMs: number; overdue: boolean } | null {
+  if (state.status !== "checkin") return null;
+  const since = state.prompt?.since_t ?? state.episode?.start_t ?? null;
+  if (since === null) return null;
+  const windowMs = checkinOverdueMs(state.prompt?.kind ?? state.episode?.kind);
+  return { sinceT: since, windowMs, overdue: t - since >= windowMs };
+}
 
 export function checkinOverdue(state: PatientState, t: number): boolean {
   const since = state.prompt?.since_t ?? null;
-  return state.status === "checkin" && since !== null && t - since >= CHECKIN_OVERDUE_MS;
+  return state.status === "checkin" && since !== null && t - since >= checkinOverdueMs(state.prompt?.kind ?? state.episode?.kind);
 }
 
 export function attentionRank(state: PatientState, t?: number): number {
@@ -331,6 +400,7 @@ export function buildWardRows(
       attention: attentionRank(state, t),
       syncT: lastSyncT(p, t, fp),
       scoredT: lastScoredT(p, t),
+      waiting: checkinWaiting(state, t),
     };
   });
   rows.sort(

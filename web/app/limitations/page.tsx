@@ -3,6 +3,13 @@ import Link from "next/link";
 import { ConditionRunsPanel, FalseAlarmComparison } from "@/components/pages/EngineStatsPanel";
 import { PulseDriftFact } from "@/components/pages/PulseDriftFact";
 import { DocPage, Section } from "@/components/ui/DocPage";
+import { CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
+import { RULES } from "@/lib/rules";
+
+const LIMITS = RULES.band_limits;
+const TEMP = RULES.temperature;
+const H_GENERAL = CHECKIN_OVERDUE_MS / 3_600_000;
+const H_URGENT = CHECKIN_OVERDUE_URGENT_MS / 3_600_000;
 
 export const metadata: Metadata = { title: "Limitations" };
 
@@ -33,8 +40,23 @@ export default function Page() {
           <li>Short or disturbed nights lower confidence. New mothers have many of them, so real use would see more nights stepped down one grade than this ward does.</li>
           <li>Nights that were flagged are kept out of later baselines, so a baseline can stop learning if her normal really shifts.</li>
           <li>A live system only has earlier nights to compare with. Here, the first nights of each real band are scored against a leave-one-out baseline that includes later nights, because two weeks of data leave no other way to score them. Pulse-shape drift on the real wearer is leave-one-out throughout. Simulated patients are scored causally, on earlier nights only.</li>
+          <li>
+            Absolute limits on one night{LIMITS ? ` (a sleeping heart rate of ${LIMITS.sleeping_hr_bpm} bpm or a sleeping breathing rate of ${LIMITS.sleeping_resp_brpm} a minute)` : ""} send
+            a check-in whatever her baseline says. They are our own numbers, set below the awake Maternal Early Warning Criteria
+            because these are sleeping averages, and no real night in this ward has reached them, so that path is only exercised by tests.
+          </li>
+          <li>
+            The same single signal clearly off for three nights running now becomes a watch instead of being ignored. Three is our
+            choice; a slow rise that stays inside her range is still missed, and a watch reaches only the clinician.
+          </li>
+          <li>Simulated healthy patients inherit one person&apos;s night-to-night noise: one healthy sleeper is the noise model for every simulated mother, so simulated false-alarm rates are lower than real ones.</li>
           <li>Skin temperature comes from the raw export and is only available for the team wearer. Other real bands are scored on four signals.</li>
-          <li>Blood oxygen is an estimate. Our own red and infrared index is uncalibrated and is reported as a relative index, not a percentage.</li>
+          <li>Blood oxygen is an estimate. Our own red and infrared measure is uncalibrated and is reported as the ratio R itself, not a percentage.</li>
+          <li>
+            <strong>Green PPG is known to weaken on darker skin, and this pipeline has only been run on one wearer.</strong> Beat
+            detection, pulse amplitude, pulse-shape drift and the wavelength agreement check have not been tested across skin tones,
+            wrist sizes or band fits. Maternal mortality is highest among Black women, so this is the first thing a real study must check.
+          </li>
         </ul>
       </Section>
       <FalseAlarmComparison />
@@ -56,7 +78,15 @@ export default function Page() {
         <ul>
           <li>Blood pressure, shock index and the red-flag symptom rules come from published criteria (see <Link className="link" href="/sources">Sources</Link>). The rules that combine a baseline change with her answers are our own, and the app labels them &quot;Our rule&quot;. They route; a clinician decides.</li>
           <li><strong>The check-in questions have not been reviewed by an obstetric team</strong>, and have not been tested with patients. They are short by design.</li>
-          <li>Escalation depends on her answering. After 12 hours without an answer the clinician view says so and asks the care team to reach out, but nothing here calls or messages her.</li>
+          <li>
+            Escalation depends on her answering. An unanswered check-in becomes the care team&apos;s to chase after {H_GENERAL} hours, or {H_URGENT} hours
+            when it asks for a cuff reading or is the bleeding check: the clinician view says so, but nothing here calls or messages her, and
+            both windows are our own choice.
+          </li>
+          <li>
+            Thermometer tiers{TEMP ? `: ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes the same day` : ""}.
+            The reading is typed in by her and is optional; a reading in the wrong unit or a broken thermometer is not caught beyond a range check.
+          </li>
           <li>The blood loss pattern is rules only. It flags the pattern; it does not predict bleeding.</li>
         </ul>
       </Section>

@@ -40,6 +40,7 @@ export function Ward() {
     return c;
   }, [shown]);
   const unacked = shown.filter((r) => r.kind === "routed").length;
+  const inCare3 = counts[3] - unacked;
   const nSim = rows.filter((r) => r.patient.source === "simulated").length;
   const nReal = rows.length - nSim;
 
@@ -49,7 +50,7 @@ export function Ward() {
   const ready = Boolean(index && clock.ready);
 
   return (
-    <main className="mx-auto max-w-[1500px] px-3 pb-10 pt-5 sm:px-6 sm:pt-6">
+    <main className="mx-auto max-w-[1500px] px-3 pb-28 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
       <div className="grid grid-cols-1 items-end gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)]">
         <div>
           <div className="eyebrow">Clinician triage</div>
@@ -81,36 +82,50 @@ export function Ward() {
           </div>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:gap-2.5" data-testid="level-counts">
-          {[3, 2, 1, 0].map((lv) => (
-            <div key={lv} className="card flex flex-col justify-between gap-1 px-2.5 py-2 sm:px-3.5 sm:py-2.5" data-count-level={lv}>
-              <div className="tnum font-title text-[1.9rem] font-medium leading-none sm:text-[2.2rem]" aria-label={`${counts[lv]} at ${levelName(lv)}`}>
-                {ready ? counts[lv] : "–"}
-              </div>
-              <div className="hidden sm:block">
-                <LevelChip level={lv} size="sm" className="!text-[0.72rem]" />
-              </div>
-              <div className="text-[0.7rem] font-bold leading-tight sm:hidden">{levelName(lv)}</div>
-              <div className="hidden text-[0.76rem] leading-tight text-muted sm:block">
-                {lv === 3 ? (
-                  !ready || counts[3] === 0 ? (
-                    "Both sides notified"
-                  ) : unacked > 0 ? (
-                    <strong className="text-l3" data-testid="unacked-count">
-                      {unacked} not yet acknowledged
-                    </strong>
+          {[3, 2, 1, 0].map((lv) => {
+            // Red means someone is waiting: the Level 3 tile is red only for unacknowledged patients.
+            const waiting = lv === 3 && ready && unacked > 0;
+            const calm3 = lv === 3 && !waiting;
+            return (
+              <div key={lv} className="card flex flex-col justify-between gap-1 px-2.5 py-2 sm:px-3.5 sm:py-2.5" data-count-level={lv}>
+                <div
+                  className={`tnum font-title text-[1.9rem] font-medium leading-none sm:text-[2.2rem] ${waiting ? "text-l3" : ""}`}
+                  aria-label={lv === 3 ? `${counts[3]} at ${levelName(3)}: ${unacked} waiting, ${inCare3} in care` : `${counts[lv]} at ${levelName(lv)}`}
+                  data-testid={lv === 3 ? "l3-count" : undefined}
+                >
+                  {!ready ? "–" : waiting ? unacked : counts[lv]}
+                </div>
+                <div className="hidden sm:block">
+                  <LevelChip level={lv} size="sm" subdued={calm3} className="!text-[0.74rem]" />
+                </div>
+                <div className="text-[0.72rem] font-bold leading-tight sm:hidden">{levelName(lv)}</div>
+                <div className="text-[0.72rem] leading-tight text-muted sm:text-[0.78rem]">
+                  {lv === 3 ? (
+                    !ready || counts[3] === 0 ? (
+                      <span className="hidden sm:inline">Nobody waiting</span>
+                    ) : (
+                      <>
+                        {unacked > 0 ? (
+                          <strong className="text-l3" data-testid="unacked-count">
+                            {unacked} waiting
+                          </strong>
+                        ) : null}
+                        {unacked > 0 && inCare3 > 0 ? " · " : null}
+                        {inCare3 > 0 ? (
+                          <span className="font-bold text-ink-2" data-testid="in-care-count">
+                            {inCare3} in care
+                          </span>
+                        ) : null}
+                        {unacked === 0 ? <span className="hidden sm:inline">, acknowledged</span> : null}
+                      </>
+                    )
                   ) : (
-                    "All acknowledged, in care"
-                  )
-                ) : lv === 2 ? (
-                  "Her phone is asking"
-                ) : lv === 1 ? (
-                  "Clinician only"
-                ) : (
-                  "Within her usual range"
-                )}
+                    <span className="hidden sm:inline">{lv === 2 ? "Her phone is asking" : lv === 1 ? "Clinician only" : "Within her usual range"}</span>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -226,6 +241,29 @@ function CareMarker({ row, t }: { row: WardRow; t: number }) {
   return null;
 }
 
+/** Check-in rows: how long her phone has been asking, and when it becomes the care team's to chase. */
+function WaitingMarker({ row, t }: { row: WardRow; t: number }) {
+  const w = row.waiting;
+  if (!w) return null;
+  const hours = Math.round(w.windowMs / 3_600_000);
+  const cuff = w.windowMs < 12 * 3_600_000;
+  const waited = fmtRelative(w.sinceT, t).replace(/ ago$/, "");
+  return (
+    <div className="tnum mt-1 flex flex-wrap items-center gap-x-2 text-[0.84rem] text-ink-2" data-testid="checkin-waiting" data-overdue={w.overdue ? "true" : "false"}>
+      <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+        <circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M7 3.8V7l2.2 1.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      <span>
+        <strong>{waited === "just now" ? "Waiting since just now" : `Waiting ${waited}`}</strong>
+        {w.overdue
+          ? ` · past the ${hours}-hour window${cuff ? " for a cuff or bleeding check" : ""}: the care team's to chase`
+          : ` · the care team's to chase after ${hours} h without an answer${cuff ? " (cuff or bleeding check)" : ""}`}
+      </span>
+    </div>
+  );
+}
+
 function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }) {
   const { patient: p, state, reason, kind } = row;
   const loud = kind === "routed";
@@ -244,7 +282,7 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
         } ${edge} ${tone}`}
       >
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 lg:flex-nowrap">
-          <span className="tnum w-4 shrink-0 text-[0.8rem] text-muted" aria-label={`Rank ${rank}`}>
+          <span className="tnum w-4 shrink-0 text-[0.82rem] text-muted" aria-label={`Rank ${rank}`}>
             {rank}
           </span>
           <span className={`whitespace-nowrap font-bold leading-tight ${compact ? "text-[1.02rem]" : "text-[1.1rem]"}`}>{p.display}</span>
@@ -289,6 +327,7 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
                 </div>
               ) : null}
               {loud ? <CareMarker row={row} t={t} /> : null}
+              {kind === "checkin" && row.waiting && !row.waiting.overdue ? <WaitingMarker row={row} t={t} /> : null}
             </>
           )}
         </div>

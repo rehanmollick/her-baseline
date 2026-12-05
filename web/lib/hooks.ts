@@ -9,10 +9,11 @@ import {
   loadIndex,
   loadPatient,
   loadPulseModel,
+  loadSensitivity,
   loadSnippets,
   loadUsage,
 } from "./data";
-import type { EngineStats, Patient, PpgSnippets, PulseModel, SensorBioUsage, WardIndex } from "./types";
+import type { EngineStats, Patient, PpgSnippets, PulseModel, SensitivitySweep, SensorBioUsage, WardIndex } from "./types";
 
 export interface Loaded<T> {
   data: T | null;
@@ -67,4 +68,7 @@ export function useUsage(): Loaded<SensorBioUsage> {
 }
 export function useEngineStats(): Loaded<EngineStats> {
   return useLoader("engine_stats", loadEngineStats);
+}
+export function useSensitivity(): Loaded<SensitivitySweep> {
+  return useLoader("sensitivity", loadSensitivity);
 }

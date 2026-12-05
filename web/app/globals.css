@@ -101,7 +101,21 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Presentation size: the whole UI at 125% for a projector. Zoom keeps px-sized parts (the phone
+   frame, charts) in proportion; --ui-zoom lets viewport-height rules compensate. */
+html {
+  --ui-zoom: 1;
+  scroll-padding-bottom: 7rem;
+}
+html.presentation {
+  zoom: 1.25;
+  --ui-zoom: 1.25;
+  /* the phone frame leaves room for the nav and the bottom bars, so the whole phone fits a projector */
+  --frame-chrome: 215px;
+}
+
 body {
+  min-height: calc(100dvh / var(--ui-zoom));
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);

@@ -69,7 +69,7 @@ def night_records(nights: list[dict[str, Any]], results: list[dict[str, Any]]) -
         rec["result"] = {k: r.get(k) for k in ("grade", "score", "level", "level_name", "level_reason", "headline", "detail",
                                                "signals", "moved", "confidence", "rule", "pattern", "pattern_text",
                                                "pattern_evidence", "checkin_kind", "baseline", "baseline_mode", "streak",
-                                               "resolved", "downgraded_from")}
+                                               "resolved", "downgraded_from", "hard_limit", "persistent_single")}
         recs.append(rec)
     return recs
 

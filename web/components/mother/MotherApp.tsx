@@ -14,7 +14,17 @@ import { Consent, History } from "./Info";
 import { Result } from "./Result";
 import { CARE_LINE_TEL, NIGHT_LINE, greeting, isNightHour, latestNight, nextStep, nightIsStale, sleepSentence } from "./copy";
 import { BigButton, Card, DemoAction, PhoneIcon, RowLink, TextAction } from "./parts";
-import { clearTemperatures, fmtTemperature, setTemperature, useTemperature } from "./store";
+import {
+  clearCuffPlaces,
+  clearTemperatures,
+  fmtTemperature,
+  readCuffPlace,
+  setCuffPlace,
+  setTemperature,
+  useCuffPlace,
+  useTemperature,
+  useWallClock,
+} from "./store";
 
 /**
  * Night-feed palette (midnight to 5 am on the demo clock): dark, low glare, nothing pure white.
@@ -71,7 +81,17 @@ export function MotherApp({
   /** True on a real phone: the document scrolls, not a frame. */
   fullBleed?: boolean;
 }) {
-  const [screen, setScreenRaw] = useState<Screen>({ name: "home" });
+  const episodeStart = state.episode?.start_t ?? null;
+  const readingsRequired = RULES.blood_pressure.readings_required;
+  // If she left in the middle of the blood pressure flow (closed the app during the wait), she comes
+  // back to it: the rest if there is time left on it, otherwise straight to the second reading.
+  const [screen, setScreenRaw] = useState<Screen>(() => {
+    const saved = readCuffPlace(patient.id, episodeStart);
+    if (saved && saved.open && saved.taken >= 1 && saved.taken < readingsRequired && saved.taken === state.cuff.length) {
+      return { name: "cuff", stage: saved.waitUntil > Date.now() ? "wait" : "entry" };
+    }
+    return { name: "home" };
+  });
   // At night the home screen is one line and one button; "Show more" opens the usual home.
   const [nightOpen, setNightOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,9 +114,25 @@ export function MotherApp({
   if (screen.name === "checkin" && !(state.prompt && spec)) view = { name: "home" };
   if (screen.name === "cuff" && !(state.episode && spec && needsCuff && state.level >= 2)) view = { name: "home" };
 
-  const home = () => setScreen({ name: "home" });
+  // Her place in the blood pressure flow. It only counts while it matches the readings on file.
+  const savedPlace = useCuffPlace(patient.id, episodeStart);
+  const place = savedPlace && savedPlace.taken === state.cuff.length ? savedPlace : null;
+  const wallNow = useWallClock();
+  const restLeftMs = place && state.cuff.length < readingsRequired ? Math.max(0, place.waitUntil - wallNow) : 0;
+  const restLeftMin = restLeftMs > 0 ? Math.max(1, Math.round(restLeftMs / 60000)) : 0;
+  // Where the blood pressure flow should open, given what is already saved.
+  const cuffStage = (): CuffStage => (state.cuff.length === 0 ? "intro" : restLeftMs > 0 ? "wait" : "entry");
+  const openCuff = (stage: CuffStage) => {
+    if (place && episodeStart !== null) setCuffPlace(patient.id, episodeStart, { ...place, open: true });
+    setScreen({ name: "cuff", stage });
+  };
 
-  const episodeStart = state.episode?.start_t ?? null;
+  const home = () => {
+    // Leaving the blood pressure screens on purpose: keep the readings and the rest timer, but do not reopen them on reload.
+    if (place && place.open && episodeStart !== null) setCuffPlace(patient.id, episodeStart, { ...place, open: false });
+    setScreen({ name: "home" });
+  };
+
   // Only her own entries count here: a clinician acknowledgement is not her answer.
   const hasLive = episodeStart !== null && liveResponses(live.responses).some((r) => r.t >= episodeStart && r.t <= t);
   const answered = Boolean(state.answers) || state.cuff.length > 0;
@@ -109,6 +145,7 @@ export function MotherApp({
     if (episodeStart === null) return;
     live.reset();
     clearTemperatures(patient.id);
+    clearCuffPlaces(patient.id);
     setT(episodeStart + 60 * 1000);
     home();
   };
@@ -130,7 +167,7 @@ export function MotherApp({
           const cuffs = state.cuff.map((c) => ({ systolic: c.systolic, diastolic: c.diastolic }));
           const after = applyResponses(2, kind, answers, cuffs.length ? cuffs : null, null, tempC);
           const callNow = after.status === "routed" && after.urgency === "now";
-          setScreen(needsCuff && !callNow ? { name: "cuff", stage: "intro" } : { name: "home" });
+          setScreen(needsCuff && !callNow ? { name: "cuff", stage: cuffStage() } : { name: "home" });
         }}
       />
     );
@@ -142,8 +179,12 @@ export function MotherApp({
         kind={kind}
         initialStage={view.stage}
         onCancel={home}
-        onDone={home}
+        onDone={() => setScreen({ name: "home" })}
         onSave={(s, d, p) => live.addCuff(s, d, p)}
+        place={place}
+        onPlace={(next) => {
+          if (episodeStart !== null) setCuffPlace(patient.id, episodeStart, next);
+        }}
         // Readings are stamped with the demo clock, so skipping the wait moves the clock on by the wait.
         onSkipWait={() => setT(t + RULES.blood_pressure.minutes_between * 60 * 1000)}
       />
@@ -153,7 +194,7 @@ export function MotherApp({
   } else if (view.name === "history") {
     body = <History patient={patient} t={t} onBack={home} />;
   } else if (state.status === "routed") {
-    const canAdd = needsCuff && state.cuff.length < RULES.blood_pressure.readings_required && state.acknowledged_t === null;
+    const canAdd = needsCuff && state.cuff.length < readingsRequired && state.acknowledged_t === null;
     body = (
       <>
         <Result
@@ -161,7 +202,7 @@ export function MotherApp({
           day={postpartum ? day : null}
           temperature={temperature}
           canAddReading={canAdd}
-          onAddReading={() => setScreen({ name: "cuff", stage: state.cuff.length ? "entry" : "intro" })}
+          onAddReading={() => openCuff(cuffStage())}
         />
         <div className="space-y-2.5 px-4 pb-4">
           <RowLink onClick={() => setScreen({ name: "consent" })} testId="open-consent">
@@ -171,7 +212,7 @@ export function MotherApp({
       </>
     );
   } else {
-    const step = spec ? nextStep(state, spec.title, spec.why, needsCuff) : null;
+    const step = spec ? nextStep(state, spec.title, spec.why, needsCuff, restLeftMin) : null;
     // At night a first, non-urgent ask can wait. The bleeding check and follow-up readings cannot.
     const firstAsk = Boolean(step && step.action === "questions" && !state.answers && state.cuff.length === 0);
     const canWait = night && firstAsk && kind !== "hemorrhage";
@@ -185,6 +226,7 @@ export function MotherApp({
           ? "Volunteer wearer, real band data"
           : "Welcome";
 
+    const calmHome = !step && state.status !== "reassured" && state.status !== "under_care";
     let status: ReactNode;
     if (state.status === "reassured") {
       status = (
@@ -198,7 +240,11 @@ export function MotherApp({
               <p className="text-[1.05rem] leading-snug text-ink-2">Nothing more to do right now.</p>
             </div>
           </div>
-          <p className="mt-3.5 text-[1.05rem] leading-snug text-ink-2">
+          <p className="mt-3.5 text-[1.05rem] leading-snug text-ink" data-testid="reassured-why">
+            Your band saw a change. Your answers {state.cuff.length ? "and your readings " : ""}say you are okay.
+            {postpartum ? " Both are common after a birth." : ""}
+          </p>
+          <p className="mt-2 text-[1.05rem] leading-snug text-ink-2">
             Your care team can see your answers. Your band keeps watching, and we will only check in again if the change continues.
           </p>
         </Card>
@@ -242,16 +288,23 @@ export function MotherApp({
     body = (
       <div className="flex flex-1 flex-col gap-3.5 px-4 pb-4 pt-1" data-testid="home" data-status={state.status}>
         <div className="px-1">
-          <p className="text-[1.02rem] text-ink-2">{greeting(t)}</p>
-          <h1 className={`font-title font-medium leading-[1.1] ${postpartum ? "text-[2.5rem]" : "text-[1.7rem]"}`} data-testid="day-line">
-            {who}
+          {/* The greeting is the headline. The day count is small: not every mother wants it biggest. */}
+          <h1 className="font-title text-[2.1rem] font-medium leading-[1.1]" data-testid="greeting">
+            {greeting(t)}
           </h1>
+          <p className="mt-1 text-[1rem] text-muted" data-testid="day-line">
+            {who}
+          </p>
         </div>
 
         {step ? (
           <div className="rounded-[22px] border-2 border-accent bg-surface p-5" data-testid="checkin-card" data-step={step.action}>
             <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-accent-strong">
-              {step.action === "questions" ? `${spec?.questions.length ?? 3} short questions` : "Blood pressure"}
+              {step.action === "questions"
+                ? `${spec?.questions.length ?? 3} short questions · about 1 minute`
+                : step.action === "cuff_intro"
+                  ? "Blood pressure · about 10 minutes"
+                  : "Blood pressure"}
             </p>
             <h2 className="font-title mt-1 text-[1.7rem] font-medium leading-[1.15]">{step.title}</h2>
             <p className="mt-2 text-[1.08rem] leading-snug text-ink-2" data-testid="checkin-why">
@@ -268,19 +321,15 @@ export function MotherApp({
                   ? "It takes less than a minute. Your answers go straight to your care team."
                   : canWait
                     ? "This is a check, not an alarm. Your answers go to your care team."
-                    : "This is a check, not an alarm. It takes about a minute, and your answers go to your care team."}
+                    : needsCuff
+                      ? "This is a check, not an alarm. The questions take about a minute, and a blood pressure reading comes after. Your answers go to your care team."
+                      : "This is a check, not an alarm. It takes about a minute, and your answers go to your care team."}
               </p>
             ) : null}
             <BigButton
               className="mt-4"
               testId="checkin-start"
-              onClick={() =>
-                setScreen(
-                  step.action === "questions"
-                    ? { name: "checkin" }
-                    : { name: "cuff", stage: step.action === "cuff_intro" ? "intro" : "entry" },
-                )
-              }
+              onClick={() => (step.action === "questions" ? setScreen({ name: "checkin" }) : openCuff(step.action === "cuff_intro" ? "intro" : cuffStage()))}
             >
               {step.button}
             </BigButton>
@@ -306,7 +355,12 @@ export function MotherApp({
           </Card>
         )}
 
-        <p className="px-1 text-[1.02rem] leading-snug text-ink-2">Your band keeps learning what is normal for you.</p>
+        {/* Said once, on the calm home only (levels 0 and 1). Repeated on every screen it reads as surveillance. */}
+        {calmHome ? (
+          <p className="px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="learning-line">
+            Your band keeps learning what is normal for you.
+          </p>
+        ) : null}
 
         <div className="space-y-2.5">
           <RowLink onClick={() => setScreen({ name: "history" })} testId="open-history">

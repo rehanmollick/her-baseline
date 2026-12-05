@@ -29,7 +29,9 @@ export function fmtSignal(s: Pick<SignalResult, "key" | "value" | "usual_low" | 
 } {
   const base = BASE_DIGITS[s.key] ?? 1;
   let d = base;
-  for (; d <= 3; d++) {
+  // at most one extra decimal: the band has no more precision than that
+  const max = base + 1;
+  for (; d <= max; d++) {
     const v = Number(s.value.toFixed(d));
     const lo = Number(s.usual_low.toFixed(d));
     const hi = Number(s.usual_high.toFixed(d));
@@ -37,7 +39,7 @@ export function fmtSignal(s: Pick<SignalResult, "key" | "value" | "usual_low" | 
     const okHigh = s.value > s.usual_high ? v > hi : v <= hi;
     if (okLow && okHigh && lo !== hi) break;
   }
-  d = Math.min(d, 3);
+  d = Math.min(d, max);
   const low = s.usual_low.toFixed(d);
   const high = s.usual_high.toFixed(d);
   return { value: s.value.toFixed(d), low, high, range: `${low} to ${high}`, digits: d };

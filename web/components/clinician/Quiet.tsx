@@ -10,7 +10,7 @@ import { countNights, whyNotFlagged } from "@/lib/derive";
 import { capitalize, fmtDateKey, fmtDuration } from "@/lib/format";
 import { useAllPatients } from "@/lib/hooks";
 import type { Night, Patient, SignalResult } from "@/lib/types";
-import { HealthySimPanel } from "@/components/pages/EngineStatsPanel";
+import { HealthySimPanel, useHealthyCohort } from "@/components/pages/EngineStatsPanel";
 import { useEngineStats } from "@/lib/hooks";
 import { LoadError } from "./Ward";
 
@@ -32,11 +32,11 @@ function RangeDot({ s }: { s: SignalResult }) {
   const z = Math.max(-4.5, Math.min(4.5, s.z));
   const px = mid + (z / 4.5) * (W / 2 - 10);
   return (
-    <svg width={W} height={34} role="img" aria-label={`${s.label} against her usual range`} className="block">
+    <svg width={W} height={36} role="img" aria-label={`${s.label} against her usual range`} className="block">
       <line x1={4} x2={W - 4} y1={14} y2={14} stroke="#d9dfdc" strokeWidth={2} strokeLinecap="round" />
       <rect x={mid - half} y={7} width={half * 2} height={14} rx={4} fill="#cfe3e0" />
       <circle cx={px} cy={14} r={6} fill="#fff" stroke="#14211e" strokeWidth={2.2} />
-      <text x={mid} y={32} fontSize="10" textAnchor="middle" fill="#55635f">
+      <text x={mid} y={34} fontSize="12" textAnchor="middle" fill="#55635f">
         usual range
       </text>
     </svg>
@@ -55,6 +55,7 @@ function plainReason(reason: string, asleepHours: number): string {
 export function Quiet() {
   const { data: patients, error } = useAllPatients();
   const { data: stats } = useEngineStats();
+  const { cohort: sim } = useHealthyCohort();
   const [filter, setFilter] = useState<Filter>("real");
 
   // The headline is always the real bands: counted from the nightly results in the patient files.
@@ -81,9 +82,8 @@ export function Quiet() {
 
   if (error) return <LoadError message={error} />;
   const ready = Boolean(patients);
-  const sim = stats?.healthy_simulated;
   const realRate = real && real.nights ? real.checkin / real.nights : null;
-  const times = realRate !== null && sim?.checkin_rate_per_night ? Math.round(realRate / sim.checkin_rate_per_night) : null;
+  const times = realRate !== null && sim?.checkinRate ? Math.round(realRate / sim.checkinRate) : null;
 
   return (
     <main className="mx-auto max-w-[1500px] px-3 pb-12 pt-6 sm:px-6 sm:pt-8">
@@ -225,7 +225,7 @@ function Tile({ n, label, sub, strong = false, chip }: { n: number | undefined; 
       <div className="tnum font-title text-[2.4rem] font-medium leading-none">{n ?? "–"}</div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[0.92rem] font-bold leading-tight">
         {label}
-        {chip !== undefined ? <LevelChip level={chip} size="sm" className="!text-[0.68rem]" /> : null}
+        {chip !== undefined ? <LevelChip level={chip} size="sm" className="!text-[0.72rem]" /> : null}
       </div>
       <div className="tnum text-[0.8rem] leading-tight text-muted">{sub}</div>
     </div>

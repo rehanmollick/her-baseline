@@ -6,6 +6,7 @@ import { fmtRelative, levelColors } from "@/lib/format";
 import type { Night, Patient, PatientState, TimelineEntry } from "@/lib/types";
 import { criterionKind } from "./fmt";
 import { actionCopy, handoverNote, scheduleComparison, scheduleLine, type CareInfo } from "./model";
+import { ackIntervalLine, routedLine, steppedLine, type RouteHistory } from "./extra";
 import { InCareBadge, LiveBadge } from "./parts";
 
 const PREECLAMPSIA_LINE = "Postpartum preeclampsia can appear days to weeks after birth, often after she has gone home. A raised reading at this stage should not wait for the routine visit.";
@@ -18,6 +19,7 @@ export function ActionPanel({
   entry,
   t,
   pulseThreshold,
+  route = null,
   onAcknowledge,
 }: {
   patient: Patient;
@@ -27,6 +29,8 @@ export function ActionPanel({
   entry: TimelineEntry | null;
   t: number;
   pulseThreshold?: number;
+  /** when she was first routed and when the current urgency was reached */
+  route?: RouteHistory | null;
   onAcknowledge: () => void;
 }) {
   const [handover, setHandover] = useState(false);
@@ -38,6 +42,7 @@ export function ActionPanel({
   const published = criterionKind(state.criterion) === "published";
   const routed = state.status === "routed";
   const acked = routed && state.acknowledged_t !== null;
+  const ackLine = ackIntervalLine(route, state.acknowledged_t);
 
   return (
     <section className="card overflow-hidden" data-testid="action-panel" data-acknowledged={acked ? "1" : "0"}>
@@ -46,13 +51,27 @@ export function ActionPanel({
           <div className="eyebrow">Suggested action</div>
           <div className="flex flex-wrap items-center gap-1.5">
             {care.inCare ? <InCareBadge /> : null}
-            <LevelChip level={state.level} urgency={state.urgency} size="sm" />
+            <LevelChip level={state.level} urgency={state.urgency} size="sm" subdued={care.inCare} />
           </div>
         </div>
         <div className="font-title mt-2 text-[1.5rem] font-medium leading-snug" data-testid="action-headline">
           {headline}
         </div>
         <p className="mt-1.5 text-[0.96rem]">{body}</p>
+
+        {route ? (
+          <ol className="tnum mt-2.5 space-y-0.5 text-[0.92rem] text-ink-2" data-testid="route-history">
+            <li>
+              <strong className="text-ink">{routedLine(route.first)}</strong>
+              {route.steppedUp ? "" : ` · ${fmtRelative(route.first.t, t)}`}
+            </li>
+            {route.steppedUp ? (
+              <li>
+                <strong className="text-ink">{steppedLine(route.current)}</strong> · {fmtRelative(route.current.t, t)}
+              </li>
+            ) : null}
+          </ol>
+        ) : null}
 
         {state.criterion ? (
           <div className="mt-3 rounded-lg border border-hairline-strong bg-surface-2 p-3">
@@ -69,6 +88,11 @@ export function ActionPanel({
                 <span>In care · acknowledged {fmtRelative(state.acknowledged_t as number, t)}</span>
                 {care.latest?.live ? <LiveBadge /> : null}
               </div>
+              {ackLine ? (
+                <p className="tnum mt-1 text-[0.92rem] font-bold" data-testid="ack-interval">
+                  {ackLine}.
+                </p>
+              ) : null}
               {care.latest ? <p className="mt-1 text-[0.92rem] text-ink-2">{care.latest.text}</p> : null}
               <p className="mt-1 text-[0.84rem] text-muted">Her phone now says her care team is on this.</p>
             </div>
@@ -101,7 +125,7 @@ export function ActionPanel({
         </div>
       </div>
       {handover ? (
-        <HandoverModal text={handoverNote({ patient, state, night, entry, care, t, pulseThreshold })} tag={patient.tag} onClose={() => setHandover(false)} />
+        <HandoverModal text={handoverNote({ patient, state, night, entry, care, t, pulseThreshold, route })} tag={patient.tag} onClose={() => setHandover(false)} />
       ) : null}
     </section>
   );

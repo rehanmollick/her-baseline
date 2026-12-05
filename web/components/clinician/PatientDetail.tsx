@@ -18,6 +18,7 @@ import { simulatedNote } from "./patient/fmt";
 import { careInfo, statusLine, type CareInfo } from "./patient/model";
 import { ResponsesPanel, TimelinePanel } from "./patient/Panels";
 import { DisclosureCard, InCareBadge, PanelHead } from "./patient/parts";
+import { routeHistory, vignetteExtras } from "./patient/extra";
 import { WhyPanel } from "./patient/WhyPanel";
 import { LoadError } from "./Ward";
 
@@ -48,6 +49,7 @@ export function PatientDetail({ id }: { id: string }) {
   const night = latestNight(patient, t);
   const simulated = patient.source === "simulated";
   const care = careInfo(patient, state, t, live.responses);
+  const route = routeHistory(patient, state, t, live.responses);
   const hasPpg = ppg.snippets.length > 0;
   const intradayNow = Boolean(entry && entry.kind === "intraday" && (!night || entry.t >= night.t));
   const hasLiveResponses = live.responses.some((r) => !r.type.startsWith("care_"));
@@ -76,10 +78,10 @@ export function PatientDetail({ id }: { id: string }) {
         ‹ Back to the ward
       </Link>
 
-      <Header patient={patient} state={state} care={care} t={t} line={statusLine(state, care, t, night)} />
+      <Header patient={patient} state={state} care={care} t={t} line={statusLine(state, care, t, night, route)} />
 
       {patient.key_moments.length ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="key-moments">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2" data-testid="key-moments">
           <span className="eyebrow mr-1">Jump to key moment</span>
           {patient.key_moments.map((k, i) => {
             const next = patient.key_moments[i + 1]?.t ?? Infinity;
@@ -93,7 +95,7 @@ export function PatientDetail({ id }: { id: string }) {
         </div>
       ) : null}
 
-      <div className="mt-4 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_27rem] xl:grid-rows-[auto_1fr]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_27rem] xl:grid-rows-[auto_1fr]">
         <WhyPanel patient={patient} state={state} care={care} night={night} entry={entry} t={t} pulseThreshold={index?.pulse_threshold} />
 
         <div className="flex flex-col gap-4 xl:row-span-2">
@@ -106,6 +108,7 @@ export function PatientDetail({ id }: { id: string }) {
             entry={entry}
             t={t}
             pulseThreshold={index?.pulse_threshold}
+            route={route}
             onAcknowledge={() => live.addCareAck(ACK_TEXT)}
           />
           {ppgFirst ? null : ppgStrip}
@@ -127,7 +130,7 @@ export function PatientDetail({ id }: { id: string }) {
         <section className="card p-4 sm:p-5" data-testid="signals-panel">
           <PanelHead title="Nightly signals against her own baseline" sub="Each night against the range that is usual for this person. Nights after the demo clock are hidden." tag={patient.tag} />
           <div className="mt-3">
-            <SignalChart patient={patient} t={t} pulseThreshold={index?.pulse_threshold} rowHeight={64} />
+            <SignalChart patient={patient} t={t} pulseThreshold={index?.pulse_threshold} rowHeight={72} />
           </div>
           <ChartCaption tag={patient.tag} className="mt-2.5 border-t border-hairline pt-2.5">
             {simulated ? simNote : `${patient.tag_detail}.`}
@@ -181,20 +184,19 @@ export function PatientDetail({ id }: { id: string }) {
 
 function Header({ patient, state, care, t, line }: { patient: Patient; state: PatientState; care: CareInfo; t: number; line: string }) {
   const v = patient.vignette;
+  const extras = vignetteExtras(v);
   return (
-    <header className="card mt-2.5 p-4 sm:px-6 sm:py-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="page-title">{patient.display}</h1>
-            <DataTag tag={patient.tag} />
-          </div>
-          <p className="mt-1 text-[0.88rem] text-muted">{patient.tag_detail}</p>
+    <header className="card mt-2 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 lg:flex-nowrap">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="page-title !text-[clamp(1.7rem,1.3rem+1.2vw,2.15rem)] !leading-tight">{patient.display}</h1>
+          <DataTag tag={patient.tag} className="self-center" />
+          <p className="basis-full text-[0.86rem] leading-snug text-muted">{patient.tag_detail}</p>
         </div>
-        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+        <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
           <div className="flex flex-wrap items-center gap-2">
             {care.inCare ? <InCareBadge className="!px-3 !py-1 !text-[0.95rem]" /> : null}
-            <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber className="max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
+            <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber subdued={care.inCare} className="max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
           </div>
           <div className="tnum text-[0.92rem] text-ink-2" data-testid="status-label">
             {line}
@@ -202,35 +204,46 @@ function Header({ patient, state, care, t, line }: { patient: Patient; state: Pa
         </div>
       </div>
       {v ? (
-        <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-3 border-t border-hairline pt-3 lg:grid-cols-[auto_minmax(0,1.15fr)_minmax(0,1fr)]">
-          <dl className="grid grid-cols-[auto_auto] content-start gap-x-6 gap-y-2 sm:grid-cols-[auto_auto_minmax(0,14rem)] lg:grid-cols-[auto_auto]">
+        <div className="mt-2.5 grid grid-cols-1 gap-x-8 gap-y-2.5 border-t border-hairline pt-2.5 lg:grid-cols-[auto_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.15fr)]">
+          <dl className="grid grid-cols-[auto_auto] content-start gap-x-6 gap-y-2 max-lg:justify-start">
             <Fact label="Days postpartum" value={fmtDaysPostpartum(patient.delivered, t)} big />
             <Fact label="Age" value={String(v.age)} big />
-            <div className="col-span-2 sm:col-span-1 lg:col-span-2">
-              <dt className="eyebrow">Delivery · feeding</dt>
-              <dd className="mt-0.5 max-w-[26ch] text-[0.92rem] leading-snug">
-                {v.delivery}. {v.feeding}.
-              </dd>
-            </div>
           </dl>
           <div>
+            <div className="eyebrow">Delivery · feeding</div>
+            <p className="mt-0.5 text-[0.92rem] leading-snug">
+              {v.delivery}. {v.feeding}.
+            </p>
+          </div>
+          <div>
             <div className="eyebrow">Vignette (written for the simulation)</div>
-            <p className="mt-0.5 text-[0.93rem] leading-snug">{v.summary}</p>
-            <p className="mt-0.5 text-[0.93rem] leading-snug text-muted">{patient.story}.</p>
+            <p className="mt-0.5 text-[0.92rem] leading-snug">
+              {v.summary} <span className="text-muted">{patient.story}.</span>
+            </p>
           </div>
           <div>
             <div className="eyebrow">Risk factors</div>
-            <ul className="mt-0.5 list-disc pl-5 text-[0.93rem] leading-snug">
+            <ul className="mt-0.5 list-disc pl-5 text-[0.92rem] leading-snug">
               {v.risk_factors.map((r) => (
                 <li key={r}>{r}</li>
               ))}
             </ul>
           </div>
+          {extras.length ? (
+            <dl className="grid grid-cols-1 gap-x-8 gap-y-1.5 border-t border-hairline pt-2 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-4" data-testid="vignette-extras">
+              {extras.map((x) => (
+                <div key={x.label}>
+                  <dt className="eyebrow">{x.label}</dt>
+                  <dd className="mt-0.5 text-[0.92rem] leading-snug">{x.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
         </div>
       ) : (
-        <div className="mt-3 border-t border-hairline pt-3">
+        <div className="mt-2.5 border-t border-hairline pt-2.5">
           <div className="eyebrow">About this band</div>
-          <p className="mt-0.5 max-w-[110ch] text-[0.93rem] leading-snug">
+          <p className="mt-0.5 max-w-[120ch] text-[0.92rem] leading-snug">
             {patient.story} <span className="text-muted">Days postpartum: not applicable.</span>
           </p>
         </div>

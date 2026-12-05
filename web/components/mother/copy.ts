@@ -141,7 +141,8 @@ export function whatToSay(state: PatientState, day: number | null, temperature: 
   if (state.cuff.length === 1) parts.push(`My blood pressure reading was ${readingsInWords(state.cuff)}.`);
   if (state.cuff.length > 1) parts.push(`My blood pressure readings were ${readingsInWords(state.cuff)}.`);
   const pulse = [...state.cuff].reverse().find((c) => c.heart_rate)?.heart_rate;
-  if (pulse && state.episode?.kind === "hemorrhage") parts.push(`My pulse was ${pulse}.`);
+  const pulseMatters = state.episode?.kind === "hemorrhage" || (state.route ?? "").toLowerCase().startsWith("shock index");
+  if (pulse && pulseMatters) parts.push(`My pulse was ${pulse}.`);
   if (temperature) parts.push(`My temperature was ${temperature}.`);
   return parts.join(" ");
 }
@@ -173,12 +174,48 @@ export function routedReason(state: PatientState): string {
   if (route.startsWith("feels very unwell with signs")) {
     return "Feeling this unwell, together with your band's readings, needs to be checked right away.";
   }
-  if (route.startsWith("headache, vision")) {
+  if (route.startsWith("temperature of 39")) {
+    return "Your temperature reading is high enough that your care team should hear from you now.";
+  }
+  if (route.startsWith("temperature of 38")) {
+    return "Your temperature reading is high enough that your care team should hear from you today.";
+  }
+  if (route.startsWith("low temperature")) {
+    return "Your temperature reading is lower than expected. Your care team should hear from you today.";
+  }
+  if (route.startsWith("headache, vision") || route.startsWith("new swelling")) {
     return "What you told us should be checked by your care team today, whatever your cuff shows.";
   }
   return now
     ? "Your answers and your band's readings fit a pattern your care team should check right away."
     : "Your answers and your band's readings fit a pattern your care team should check today.";
+}
+
+/** Her last readings as one plain line, for the message she can send to someone. Empty when there are none. */
+export function lastReadings(state: PatientState, temperature: string | null): string {
+  const items: string[] = [];
+  if (state.cuff.length) items.push(`blood pressure ${readingsInWords(state.cuff)}`);
+  const pulse = [...state.cuff].reverse().find((c) => c.heart_rate)?.heart_rate;
+  if (pulse) items.push(`pulse ${pulse}`);
+  if (temperature) items.push(`temperature ${temperature}`);
+  return items.join(", ");
+}
+
+/**
+ * The message behind "Send this to someone": who to call, how soon, what to say and her last
+ * readings. Written in her voice so a partner can make the call for her. Symptoms and numbers only.
+ */
+export function handoffText(state: PatientState, day: number | null, temperature: string | null, emergencyFirst: boolean): string {
+  const lines: string[] = [];
+  if (emergencyFirst) lines.push("I need help now. Please call 911 for me, then my care team.");
+  else if (state.urgency === "now") lines.push("I need to call my care team now. Please help me make the call.");
+  else lines.push("My care team should hear from me today. Please help me make the call.");
+  lines.push(`${CARE_LINE_LABEL}: ${CARE_LINE_DISPLAY}`);
+  lines.push(`What to tell them: "${whatToSay(state, day, temperature)}"`);
+  const readings = lastReadings(state, temperature);
+  if (readings) lines.push(`My last readings: ${readings}.`);
+  lines.push(emergencyFirst || state.urgency === "now" ? "If nobody answers, call 911." : "If nobody answers, try again in 15 minutes. If I feel worse, call 911.");
+  return lines.join("\n");
 }
 
 /** What was sent to the care team for this episode. */
@@ -200,7 +237,14 @@ export interface NextStep {
 }
 
 /** The one thing the app is asking her to do at level 2. */
-export function nextStep(state: PatientState, title: string, why: string, needsCuff: boolean): NextStep | null {
+export function nextStep(
+  state: PatientState,
+  title: string,
+  why: string,
+  needsCuff: boolean,
+  /** Minutes of rest still left before the second reading (0 when she can take it now). */
+  restLeftMin = 0,
+): NextStep | null {
   if (state.status !== "checkin" || !state.prompt) return null;
   if (!state.answers) {
     return { title: "A quick check-in", body: why, action: "questions", button: "Start" };
@@ -212,7 +256,7 @@ export function nextStep(state: PatientState, title: string, why: string, needsC
   if (state.cuff.length === 0) {
     return {
       title: "Next: a blood pressure reading",
-      body: "Thank you for your answers. A reading from your cuff is the last step.",
+      body: "Thank you for your answers. A reading from your cuff is the last step. It takes about 10 minutes in total, most of it sitting still.",
       action: "cuff_intro",
       button: "Take a reading",
     };
@@ -220,18 +264,21 @@ export function nextStep(state: PatientState, title: string, why: string, needsC
   if (state.cuff.length === 1) {
     return {
       title: "One more reading",
-      body: route.startsWith("first reading is high")
-        ? "Your first reading was a little high. A second reading a few minutes later helps your care team."
-        : "A second reading a few minutes after the first helps your care team.",
+      body:
+        (route.startsWith("first reading is high")
+          ? "Your first reading was a little high. A second reading a few minutes later helps your care team."
+          : "A second reading a few minutes after the first helps your care team.") +
+        ` Your first reading (${readingsInWords(state.cuff)}) is saved, so you do not need to start over.` +
+        (restLeftMin > 0 ? ` About ${restLeftMin} ${restLeftMin === 1 ? "minute" : "minutes"} of rest left.` : ""),
       action: "cuff_entry",
-      button: "Add second reading",
+      button: restLeftMin > 0 ? "Pick up where I left off" : "Add second reading",
     };
   }
   return {
     title: "Please repeat your reading",
     body: route.startsWith("one of two readings was low")
-      ? "One of your two readings was lower than the other. Rest for 15 minutes, then take one more."
-      : "One of your two readings was high. Rest for 15 minutes, then take one more.",
+      ? `One of your two readings was lower than the other. Rest for 15 minutes, then take one more, so one odd number does not worry you.`
+      : `One of your two readings was high. Rest for 15 minutes, then take one more, so one odd number does not worry you.`,
     action: "cuff_entry",
     button: "Add a reading",
   };

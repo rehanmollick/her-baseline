@@ -75,7 +75,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
               {ready ? (
                 <>
                   {fmtDay(t)} <span className="font-normal text-muted">·</span> {fmtTime(t)}{" "}
-                  <span className="hidden text-[0.72rem] font-normal text-muted sm:inline">Central</span>
+                  <span className="hidden text-[0.74rem] font-normal text-muted sm:inline">Central</span>
                 </>
               ) : (
                 <span className="text-muted">Loading…</span>
@@ -103,7 +103,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
               <div key={k.t} className="absolute top-0 -translate-x-1/2" style={{ left: `${k.pct}%` }}>
                 <div className="mx-auto h-[5px] w-px bg-hairline-strong" />
                 <div
-                  className={`tnum whitespace-nowrap text-[0.66rem] leading-[13px] text-muted ${i % 2 ? "hidden sm:block" : ""}`}
+                  className={`tnum whitespace-nowrap text-[0.7rem] leading-[13px] text-muted ${i % 2 ? "hidden sm:block" : ""}`}
                 >
                   {k.label}
                 </div>

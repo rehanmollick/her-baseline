@@ -7,7 +7,8 @@ import { capitalize, fmtDateKey, fmtDateTime, fmtRelative } from "@/lib/format";
 import type { Night, Patient, PatientState, SignalResult, TimelineEntry } from "@/lib/types";
 import { fmtDuration, fmtSignal, fmtSigned, plural } from "./fmt";
 import type { CareInfo } from "./model";
-import { InCareBadge, PanelHead } from "./parts";
+import { bandLimitsShortNote, hardLimits, persistentSingle, persistentTitle, prospective } from "./extra";
+import { InCareBadge } from "./parts";
 
 const PULSE_FEATURE_NAMES: Record<string, string> = {
   rise_time_s: "rise time",
@@ -36,10 +37,11 @@ function descriptive(s: string | null | undefined): string {
 }
 
 function words(s: SignalResult): { glyph: string; text: string; moved: boolean } {
-  if (s.direction === "usual") return { glyph: "→", text: "in her usual range", moved: false };
+  // inside the engine's small dead zone: just past the edge of her range, not counted as moved
+  if (s.direction === "usual") return { glyph: "→", text: s.value > s.usual_high || s.value < s.usual_low ? "at the edge of her range" : "in range", moved: false };
   const glyph = s.delta > 0 ? "↑" : "↓";
-  if (s.direction === "better") return { glyph, text: `${s.word} than usual, not a direction of concern`, moved: false };
-  return { glyph, text: `${s.word} than usual`, moved: true };
+  if (s.direction === "better") return { glyph, text: `${s.word}, not a concern`, moved: false };
+  return { glyph, text: s.word, moved: true };
 }
 
 function BigTile({
@@ -64,47 +66,43 @@ function BigTile({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl border-2 border-ink bg-surface p-3 ${className}`} data-moved="1">
-      <div className="flex items-start justify-between gap-2">
-        <div className="text-[0.86rem] font-bold leading-tight text-ink-2">{label}</div>
-        {badge}
-      </div>
-      <div className="tnum mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-        <span className="text-[2.1rem] font-bold leading-none">{value}</span>
-        {unit ? <span className="min-w-0 text-[0.82rem] text-muted">{unit}</span> : null}
-        {arrow ? (
-          <span className="ml-auto text-[1.5rem] leading-none" aria-hidden>
-            {arrow}
-          </span>
-        ) : null}
+    <div className={`rounded-xl border-2 border-ink bg-surface px-3 py-2.5 ${className}`} data-moved="1">
+      <div className="text-[0.86rem] font-bold leading-tight text-ink-2">{label}</div>
+      <div className="tnum mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="text-[2rem] font-bold leading-none">{value}</span>
+        {unit ? <span className="min-w-0 self-end text-[0.8rem] text-muted">{unit}</span> : null}
+        {badge ? <span className="ml-auto">{badge}</span> : null}
       </div>
       {line1 ? <div className="tnum mt-1.5 text-[0.88rem] leading-tight text-ink-2">{line1}</div> : null}
-      {line2 ? <div className="text-[0.82rem] leading-tight text-muted">{line2}</div> : null}
+      {line2 || arrow ? (
+        <div className="text-[0.86rem] font-bold leading-tight text-ink">
+          {arrow ? <span aria-hidden>{arrow} </span> : null}
+          {line2}
+        </div>
+      ) : null}
       {children}
     </div>
   );
 }
 
-const MOVED_BADGE = <span className="shrink-0 rounded bg-ink px-1.5 py-[1px] text-[0.64rem] font-bold uppercase tracking-wider text-white">Moved</span>;
+const BADGE = "shrink-0 rounded bg-ink px-1.5 py-[1px] text-[0.69rem] font-bold uppercase tracking-wider text-white";
 
 function SmallTile({ s }: { s: SignalResult }) {
   const f = fmtSignal(s);
   const w = words(s);
   return (
     <div className={`rounded-lg px-2.5 py-2 ${w.moved ? "border-[1.5px] border-ink bg-surface" : "border border-hairline bg-surface-2"}`} data-moved={w.moved ? "1" : "0"}>
-      <div className="flex items-start justify-between gap-1 text-[0.76rem] font-bold leading-tight text-muted">
-        <span className={w.moved ? "text-ink-2" : ""}>{capitalize(s.label)}</span>
-        {w.moved ? <span className="shrink-0 rounded bg-ink px-1 py-[1px] text-[0.58rem] font-bold uppercase tracking-wider text-white">Moved</span> : null}
-      </div>
+      <div className={`text-[0.78rem] font-bold leading-tight ${w.moved ? "text-ink-2" : "text-muted"}`}>{capitalize(s.label)}</div>
       <div className="tnum mt-0.5 flex items-baseline gap-1">
         <span className="text-[1.15rem] font-bold leading-none text-ink-2">{f.value}</span>
-        <span className="text-[0.72rem] text-muted">{s.unit}</span>
-        <span className={`ml-auto text-[1rem] leading-none ${w.moved ? "text-ink" : "text-hairline-strong"}`} aria-hidden>
-          {w.glyph}
-        </span>
+        <span className="text-[0.75rem] text-muted">{s.unit}</span>
+        {w.moved ? <span className={`ml-auto self-center ${BADGE}`}>Moved</span> : null}
       </div>
       <div className="tnum mt-0.5 text-[0.76rem] leading-tight text-muted">usually {f.range}</div>
-      <div className="text-[0.74rem] leading-tight text-muted">{w.text}</div>
+      <div className={`text-[0.76rem] leading-tight ${w.moved ? "font-bold text-ink" : "text-muted"}`}>
+        <span aria-hidden>{w.glyph} </span>
+        {w.text}
+      </div>
     </div>
   );
 }
@@ -172,13 +170,32 @@ export function WhyPanel({
   const trendDriver = r?.pattern === "heart_failure" && r.pattern_evidence.length > 0;
   const recentDrift = night ? patient.nights.filter((n) => n.t <= night.t).slice(-7) : [];
   const evidence = trendDriver ? r!.pattern_evidence.map((e) => ({ e, p: parseEvidence(e) })) : [];
-  const driverCount = (pulseDriver ? 1 : 0) + evidence.filter((x) => x.p).length;
+  const limits = hardLimits(r);
+  const persistent = intraday ? null : persistentSingle(r);
+  const pro = prospective(night);
+  const driverCount = (pulseDriver ? 1 : 0) + evidence.filter((x) => x.p).length + limits.length;
+  if (persistent?.signal) {
+    // the signal that has been off for nights running leads the tiles
+    const i = moved.findIndex((m) => m.key === persistent.signal!.key);
+    if (i > 0) moved.unshift(...moved.splice(i, 1));
+  }
+  // What actually raised the level when it was not the nightly multi-signal score.
+  const raisedBy: { what: string; text: string } | null = intraday
+    ? { what: "Fast daytime pattern", text: `${intraday.headline} (flagged ${fmtDateTime(intraday.t)})` }
+    : limits.length
+      ? { what: "Absolute limit, one night is enough", text: limits.map((h) => capitalize(h.text)).join("; ") }
+      : persistent
+        ? { what: "Persistent single signal", text: `${persistentTitle(persistent)}${persistent.signal ? `: ${persistent.signal.label}` : ""}` }
+        : r && r.level >= 1 && (r.grade === "none" || r.grade === "single") && !r.downgraded_from
+          ? { what: pulseDriver ? "Pulse-shape pattern" : "Pattern", text: r.headline }
+          : null;
 
   // the pulse-shape tile carries a sparkline, so it takes two columns next to other tiles
   const soloPulse = pulseDriver && driverCount === 1 && moved.length === 0;
-  const tileUnits = driverCount + moved.length + (pulseDriver ? 1 : 0);
+  const tileUnits = driverCount + moved.length + (pulseDriver ? 1 : 0) + limits.length;
   const tileCols = soloPulse ? "md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:gap-x-6" : tileUnits === 4 ? "md:grid-cols-4" : tileUnits === 5 ? "md:grid-cols-5" : "md:grid-cols-3";
-  const nightHeadline = r ? (patternNight ? (settled ? descriptive(r.level_reason) || r.headline : r.level_reason) : settled ? r.headline.replace(/\s*No action\.?$/, "") : r.headline) : "";
+  const nightHeadline0 = r ? (patternNight ? (settled ? descriptive(r.level_reason) || r.headline : r.level_reason) : settled ? r.headline.replace(/\s*No action\.?$/, "") : r.headline) : "";
+  const nightHeadline = persistent && !patternNight ? persistentTitle(persistent) : nightHeadline0;
   const nightSub = r && !patternNight ? (settled ? descriptive(r.level_reason) : r.level_reason) : "";
   const baselineN = r ? Math.max(0, ...Object.values(r.baseline ?? {}).map((b) => b.n)) : 0;
   const confReasons = r ? r.confidence.reasons : [];
@@ -194,7 +211,16 @@ export function WhyPanel({
 
   return (
     <section className="card p-4 sm:p-5" data-testid="why-panel">
-      <PanelHead eyebrow={night ? `Latest night: ${fmtDateKey(night.date)}, scored ${fmtRelative(night.t, t)}` : "No night scored yet"} title={title} tag={patient.tag} />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {!inCare && !intraday && r ? <LevelChip level={r.level} size="sm" /> : null}
+          <h2 className="eyebrow">
+            {title}
+            {!inCare && !intraday && r && r.level >= 1 ? ", from signals alone" : ""} · {night ? `night of ${fmtDateKey(night.date)}, scored ${fmtRelative(night.t, t)}` : "no night scored yet"}
+          </h2>
+        </div>
+        <DataTag tag={patient.tag} size="sm" />
+      </div>
 
       {inCare ? (
         <div className="mt-3 rounded-xl border-[1.5px] border-ink bg-surface-2 p-3.5">
@@ -227,13 +253,13 @@ export function WhyPanel({
           {intraday.intraday ? (
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {intraday.intraday.hr_now !== undefined ? (
-                <BigTile label="Resting heart rate, now" value={`${intraday.intraday.hr_now}`} unit="bpm" arrow="↑" line1={intraday.intraday.hr_usual !== undefined ? `usually about ${intraday.intraday.hr_usual} at this time of day` : undefined} badge={MOVED_BADGE} />
+                <BigTile label="Resting heart rate, now" value={`${intraday.intraday.hr_now}`} unit="bpm" arrow="↑" line1={intraday.intraday.hr_usual !== undefined ? `usually about ${intraday.intraday.hr_usual} at this hour` : undefined} line2="higher" />
               ) : null}
               {intraday.intraday.amp_drop_pct !== undefined ? (
-                <BigTile label="Pulse amplitude" value={`−${Math.round(intraday.intraday.amp_drop_pct)}%`} arrow="↓" line1="weaker pulse than earlier today" badge={MOVED_BADGE} />
+                <BigTile label="Pulse amplitude" value={`−${Math.round(intraday.intraday.amp_drop_pct)}%`} arrow="↓" line1="against earlier today" line2="weaker" />
               ) : null}
               {intraday.intraday.hr_rise_bpm !== undefined ? (
-                <BigTile label="Heart rate rise" value={fmtSigned(intraday.intraday.hr_rise_bpm, 0)} unit="bpm" arrow="↑" line1={intraday.intraday.hours !== undefined ? `over ${fmtDuration(intraday.intraday.hours)}` : undefined} />
+                <BigTile label="Heart rate rise" value={fmtSigned(intraday.intraday.hr_rise_bpm, 0)} unit="bpm" arrow="↑" line1={intraday.intraday.hours !== undefined ? `over ${fmtDuration(intraday.intraday.hours)}` : undefined} line2="rising" />
               ) : null}
               {intraday.intraday.temp_rise !== undefined ? (
                 <div className="rounded-xl border border-hairline bg-surface p-3" data-moved="0">
@@ -259,35 +285,53 @@ export function WhyPanel({
       ) : null}
 
       {night && r ? (
-        <div className="mt-3">
+        <div className={inCare || intraday ? "mt-3" : "mt-2"}>
           {inCare ? (
             <div className="eyebrow mb-1">Signals last night</div>
           ) : intraday ? (
             <div className="eyebrow mb-1">Last night, for context</div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <LevelChip level={r.level} size="sm" />
-              <span className="text-[0.84rem] text-muted">from signals alone (signals never go above Check-in)</span>
-            </div>
-          )}
-          <div className={`font-title font-medium leading-snug ${inCare || intraday ? "text-[1.15rem]" : "mt-1.5 text-[1.6rem]"}`} data-testid={inCare || intraday ? undefined : "why-headline"}>
+          ) : null}
+          <div className={`font-title font-medium leading-snug ${inCare || intraday ? "text-[1.15rem]" : "text-[1.6rem]"}`} data-testid={inCare || intraday ? undefined : "why-headline"}>
             {nightHeadline}
           </div>
-          {nightSub ? <p className={`mt-0.5 text-ink-2 ${inCare || intraday ? "text-[0.92rem]" : "text-[1rem]"}`}>{nightSub}</p> : null}
+          {nightSub && nightSub.replace(/\.$/, "") !== nightHeadline.replace(/\.$/, "") ? <p className={`mt-0.5 text-ink-2 ${inCare || intraday ? "text-[0.92rem]" : "text-[1rem]"}`}>{nightSub}</p> : null}
 
           {driverCount > 0 || moved.length > 0 ? (
-            <div className={`mt-3 grid grid-cols-2 gap-2.5 ${tileCols}`}>
+            <div className={`mt-2.5 grid grid-cols-2 gap-2.5 ${tileCols}`}>
+              {limits.map((h) => (
+                <BigTile
+                  key={h.text}
+                  className="col-span-2"
+                  label={`Above an absolute limit: ${h.label}${h.value !== null ? ` ${h.value}` : ""}${h.limit !== null ? `, limit ${h.limit}` : ""}`}
+                  value={h.value ?? "Over"}
+                  unit={h.unit || undefined}
+                  arrow="↑"
+                  line1={h.limit !== null ? `limit ${h.limit}${h.unit ? ` ${h.unit}` : ""}, whatever her baseline` : undefined}
+                  line2="above the limit on one night"
+                  badge={<span className={BADGE}>Limit</span>}
+                >
+                  <div className="mt-1 text-[0.8rem] leading-snug text-muted" data-testid="hard-limit-note">
+                    {bandLimitsShortNote()}
+                  </div>
+                </BigTile>
+              ))}
               {pulseDriver && night ? (
                 <BigTile
                   className={soloPulse ? "col-span-2 md:col-span-1" : "col-span-2"}
                   label="Pulse-shape drift"
                   value={fmtSigned(night.pulse_drift as number, 1)}
                   arrow={(night.pulse_drift as number) >= thr ? "↑" : undefined}
-                  line1={`against her own pulse shape; positive at +${thr.toFixed(1)} or more`}
-                  line2="a cuff is asked for after 2 positive nights"
+                  line1={
+                    simulated
+                      ? `against her own pulse shape; positive at +${thr.toFixed(1)} or more`
+                      : pro
+                        ? `Hindsight ${fmtSigned(night.pulse_drift as number, 1)} · Prospective ${fmtSigned(pro.drift, 1)} (earlier nights only${pro.n !== null ? `, ${plural(pro.n, "night")}` : ""})`
+                        : `Hindsight (leave-one-out) ${fmtSigned(night.pulse_drift as number, 1)} · prospective needs 5 earlier nights`
+                  }
+                  line2={simulated ? "cuff asked after 2 positive nights" : `positive at +${thr.toFixed(1)} or more${pro ? `; prospective ${pro.positive ? "positive" : "not positive"}` : ""}`}
                   badge={
                     <span className="flex shrink-0 items-center gap-1.5">
-                      <span className={`rounded px-1.5 py-[1px] text-[0.64rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>
+                      <span className={`rounded px-1.5 py-[1px] text-[0.69rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>
                         {night.pulse_screen_positive ? "Positive" : "Not positive"}
                       </span>
                       {simulated ? <DataTag tag="Simulated" size="sm" /> : null}
@@ -297,7 +341,7 @@ export function WhyPanel({
                   <div className="flex flex-wrap items-end gap-x-3">
                     <DriftSpark nights={recentDrift} threshold={thr} />
                     <div className="tnum pb-1 text-[0.78rem] leading-tight text-muted">
-                      last {recentDrift.length} nights
+                      last {recentDrift.length} nights{simulated ? "" : ", hindsight"}
                       <br />
                       dashed line: threshold
                     </div>
@@ -318,12 +362,24 @@ export function WhyPanel({
                 </p>
               ) : null}
               {evidence.map(({ e, p }) =>
-                p ? <BigTile key={e} label={p.label} value={p.value} unit={p.rest} arrow={p.arrow} line1="slow trend, against her own earlier nights" badge={<span className="shrink-0 rounded bg-ink px-1.5 py-[1px] text-[0.64rem] font-bold uppercase tracking-wider text-white">Trend</span>} /> : null,
+                p ? <BigTile key={e} label={p.label} value={p.value} unit={p.rest} arrow={p.arrow} line1="slow trend" badge={<span className={BADGE}>Trend</span>} /> : null,
               )}
               {moved.map((s) => {
                 const f = fmtSignal(s);
                 const w = words(s);
-                return <BigTile key={s.key} label={capitalize(s.label)} value={f.value} unit={s.unit} arrow={w.glyph} line1={`usually ${f.range}`} line2={w.text} badge={MOVED_BADGE} />;
+                const lead = persistent?.signal?.key === s.key;
+                return (
+                  <BigTile
+                    key={s.key}
+                    label={capitalize(s.label)}
+                    value={f.value}
+                    unit={s.unit}
+                    arrow={w.glyph}
+                    line1={`usually ${f.range}`}
+                    line2={lead && persistent?.nights ? `${w.text}, ${persistent.nights} nights running` : w.text}
+                    badge={lead ? <span className={BADGE}>{persistent?.nights ? `${persistent.nights} nights` : "Persistent"}</span> : undefined}
+                  />
+                );
               })}
             </div>
           ) : null}
@@ -349,12 +405,25 @@ export function WhyPanel({
 
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-hairline pt-3 text-[0.88rem] md:grid-cols-3">
             <div>
-              <dt className="eyebrow">Rule that fired (ours)</dt>
-              <dd className="mt-0.5 font-bold">{capitalize(r.rule) || "No rule fired"}</dd>
-              <dd className="tnum text-muted">
-                Score {r.score} of 100 · {r.streak > 0 ? `${plural(r.streak, "night")} away from baseline${r.streak > 1 ? " in a row" : ""}` : "no streak"} · baseline from {plural(baselineN, "night")}
-              </dd>
-              {patternNight ? <dd className="text-muted">The level comes from the pattern, not from a baseline deviation.</dd> : null}
+              {raisedBy ? (
+                <>
+                  <dt className="eyebrow">What raised the level (our rule)</dt>
+                  <dd className="mt-0.5 font-bold" data-testid="raised-by">
+                    {raisedBy.what}: {raisedBy.text.charAt(0).toLowerCase() + raisedBy.text.slice(1)}
+                  </dd>
+                  <dd className="tnum mt-1 text-muted" data-testid="baseline-score">
+                    <span className="font-bold text-ink-2">Nightly baseline score (not what flagged her):</span> {r.rule || "no rule fired"} · score {r.score} of 100 · baseline from {plural(baselineN, "night")}
+                  </dd>
+                </>
+              ) : (
+                <>
+                  <dt className="eyebrow">Rule that fired (ours)</dt>
+                  <dd className="mt-0.5 font-bold">{capitalize(r.rule) || "No rule fired"}</dd>
+                  <dd className="tnum text-muted">
+                    Score {r.score} of 100 · {r.streak > 0 ? `${plural(r.streak, "night")} away from baseline${r.streak > 1 ? " in a row" : ""}` : "no streak"} · baseline from {plural(baselineN, "night")}
+                  </dd>
+                </>
+              )}
               {r.downgraded_from ? <dd className="text-muted">Would have scored “{r.downgraded_from}”; stepped down because confidence was low.</dd> : null}
             </div>
             <div>
@@ -398,7 +467,7 @@ export function WhyPanel({
               <div className="md:col-span-3">
                 <dt className="eyebrow">Pulse-shape screen</dt>
                 <dd className="tnum mt-0.5 text-muted">
-                  <strong className="text-ink">{night.pulse_screen_positive ? "Positive" : "Not positive"}</strong>: drift {fmtSigned(night.pulse_drift as number, 1)} against her own pulse-shape baseline (positive at +{thr.toFixed(1)} or more), from{" "}
+                  <strong className="text-ink">{night.pulse_screen_positive ? "Positive" : "Not positive"}</strong>: drift {fmtSigned(night.pulse_drift as number, 1)} hindsight (leave-one-out){pro ? `, ${fmtSigned(pro.drift, 1)} prospective (earlier nights only${pro.n !== null ? `, ${plural(pro.n, "night")}` : ""})` : "; prospective needs 5 earlier nights"}, against her own pulse-shape baseline (positive at +{thr.toFixed(1)} or more), from{" "}
                   {night.raw_ppg?.n_clean_beats ?? "the"} clean beats of raw {(night.raw_ppg?.channel ?? "").toUpperCase()} PPG. A positive night suggests a blood pressure check; it is not a measurement.
                 </dd>
               </div>

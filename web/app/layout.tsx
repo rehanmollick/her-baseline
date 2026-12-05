@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full">
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex flex-col">
         <Suspense fallback={<div className="h-[52px] border-b border-hairline bg-surface" />}>
           <TopNav />
         </Suspense>

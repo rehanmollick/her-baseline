@@ -1,7 +1,18 @@
+"use client";
+
+import { useState } from "react";
 import { fmtTime } from "@/lib/format";
 import type { PatientState } from "@/lib/types";
-import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, routedReason, sharedItems, whatToSay } from "./copy";
+import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, handoffText, routedReason, sharedItems, whatToSay } from "./copy";
 import { BigButton, Card, PhoneIcon, TextAction } from "./parts";
+
+function ShareIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      <path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 /**
  * Level 3: the one screen that must be unmistakable. Says who to call and how soon, what to say,
@@ -26,6 +37,31 @@ export function Result({
   // Heavy bleeding, or chest pain or breathlessness at rest: emergency services first, care team second.
   const emergencyFirst = now && !acked && Boolean(state.emergency_first);
   const say = whatToSay(state, day, temperature);
+  // "Nobody answered" opens the next step. "Send this to someone" hands the call to a partner.
+  const [noAnswer, setNoAnswer] = useState(false);
+  const [sent, setSent] = useState<"shared" | "copied" | "manual" | null>(null);
+  const handoff = handoffText(state, day, temperature, emergencyFirst);
+
+  // Demo-safe: the phone's own share sheet when it has one, otherwise the clipboard. No network call of ours.
+  const send = async () => {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text: handoff });
+        setSent("shared");
+        return;
+      } catch (e) {
+        // She closed the share sheet: nothing to confirm, nothing to fall back to.
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(handoff);
+      setSent("copied");
+    } catch {
+      // No clipboard either: show the words so she can copy them by hand.
+      setSent("manual");
+    }
+  };
   const shared = sharedItems(state);
 
   let hero;
@@ -43,7 +79,9 @@ export function Result({
     // Compact on purpose: the hero and both call buttons must fit one screen without scrolling.
     hero = (
       <div className="rounded-[22px] bg-[var(--l3-solid)] px-5 py-4 text-white" data-testid="result-hero">
-        <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-white/90">Contact care team · now</p>
+        <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-white/90" data-testid="result-eyebrow">
+          {emergencyFirst ? "Emergency" : "Contact care team · now"}
+        </p>
         <h1 className="font-title mt-1 text-[2.05rem] font-semibold leading-[1.08]">{emergencyFirst ? "Call 911 now" : "Call your care team now"}</h1>
         <p className="mt-2 text-[1.06rem] leading-snug">{routedReason(state)}</p>
       </div>
@@ -86,14 +124,32 @@ export function Result({
     calls = (
       <>
         {careLine("urgent", true)}
-        <div className="rounded-2xl border-2 border-[var(--l3-solid)] bg-surface px-4 py-3" data-testid="emergency">
-          <p className="text-[1.08rem] font-bold leading-snug text-ink">If you cannot reach them, call 911.</p>
+        {/* One row, so the hero and both call buttons still fit one screen. Tapping "Nobody answered" makes 911 the main button. */}
+        <div data-testid="emergency" data-no-answer={noAnswer ? "1" : "0"} className={noAnswer ? "" : "grid grid-cols-2 gap-2.5"}>
+          {noAnswer ? (
+            <p className="mb-2 px-1 text-[1.08rem] font-bold leading-snug text-ink" data-testid="no-answer-next" role="status">
+              Nobody answered: call 911 now. Tell them the same words.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setNoAnswer(true)}
+              data-testid="nobody-answered"
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-hairline-strong bg-surface px-2 text-center text-[1.05rem] font-bold leading-tight text-ink"
+            >
+              Nobody answered
+            </button>
+          )}
           <a
             href="tel:911"
             data-testid="call-911"
-            className="mt-2 flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 border-[var(--l3-solid)] text-[1.1rem] font-bold !text-l3 no-underline"
+            aria-label={noAnswer ? "Call 911" : "If you cannot reach them, call 911"}
+            className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[var(--l3-solid)] px-2 text-center font-bold leading-tight no-underline ${
+              noAnswer ? "min-h-[68px] bg-[var(--l3-solid)] text-[1.3rem] !text-white" : "min-h-[56px] bg-surface text-[1.1rem] !text-l3"
+            }`}
           >
-            <PhoneIcon size={20} /> Call 911
+            <PhoneIcon size={noAnswer ? 24 : 20} />
+            <span>Call 911</span>
           </a>
         </div>
       </>
@@ -102,6 +158,23 @@ export function Result({
     calls = (
       <>
         {careLine(acked ? "secondary" : "urgent", true)}
+        {acked ? null : noAnswer ? (
+          <div className="rounded-2xl border-2 border-hairline-strong bg-surface px-4 py-3" data-testid="no-answer-next" role="status">
+            <p className="text-[1.08rem] font-bold leading-snug text-ink">Try again in 15 minutes.</p>
+            <p className="mt-1 text-[1.02rem] leading-snug text-ink-2">
+              If you feel worse, <a href="tel:911" className="inline-flex min-h-[48px] items-center font-bold !text-l3 underline underline-offset-4" data-testid="no-answer-911">call 911</a>.
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoAnswer(true)}
+            data-testid="nobody-answered"
+            className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border-2 border-hairline-strong bg-surface px-3 text-[1.05rem] font-bold text-ink"
+          >
+            Nobody answered
+          </button>
+        )}
         <p className="px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="emergency">
           If you feel much worse, or cannot reach them and it feels urgent, <strong>call 911</strong>.
         </p>
@@ -119,12 +192,42 @@ export function Result({
     >
       {hero}
 
+      {now && !acked && !emergencyFirst ? (
+        <p className="px-1 text-[1.02rem] leading-snug text-ink" data-testid="calm-line">
+          Most {day !== null ? "women" : "people"} who call are fine after being checked. Calling now is the safe step.
+        </p>
+      ) : null}
+
       {calls}
 
       {!acked ? (
         <Card testId="what-to-say">
           <p className="text-[0.86rem] font-bold uppercase tracking-[0.07em] text-muted">What to tell them</p>
           <p className="mt-1.5 text-[1.12rem] leading-snug text-ink">&ldquo;{say}&rdquo;</p>
+          <p className="mt-3 text-[1rem] leading-snug text-ink-2">Want someone else to make the call, or to be with you?</p>
+          <BigButton variant="secondary" onClick={send} testId="send-to-someone" className="mt-2 !min-h-[52px] !text-[1.05rem]">
+            <ShareIcon />
+            Send this to someone
+          </BigButton>
+          {sent ? (
+            <div className="mt-2 rounded-xl bg-accent-soft px-3 py-2.5" data-testid="send-confirm" data-sent={sent} role="status">
+              <p className="text-[1.02rem] font-bold leading-snug text-accent-strong">
+                {sent === "shared" ? "Sent to your share sheet." : sent === "copied" ? "Copied." : "Copy these words:"}
+              </p>
+              <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">
+                {sent === "shared"
+                  ? "It has who to call, what to say and your readings."
+                  : sent === "copied"
+                    ? "Paste it into a message to someone you trust. It has who to call, what to say and your readings."
+                    : null}
+              </p>
+              {sent === "manual" ? (
+                <p className="mt-1 select-all whitespace-pre-line text-[0.98rem] leading-snug text-ink" data-testid="send-text">
+                  {handoff}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

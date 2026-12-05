@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RULES, applyResponses } from "@/lib/rules";
 import type { CheckinKind, CuffResponse, Patient, PatientState } from "@/lib/types";
 import { BackBar, BigButton, Card, DemoAction, TextAction } from "./parts";
+import type { CuffPlace } from "./store";
 
 export type CuffStage = "intro" | "entry" | "wait";
 
@@ -74,21 +75,23 @@ function NumberField({
   );
 }
 
-function Countdown({ minutes, onReady }: { minutes: number; onReady: () => void }) {
-  const [left, setLeft] = useState(minutes * 60);
+/** Counts down to a wall-clock time, so it keeps running while she is away from this screen. */
+function Countdown({ until, onReady }: { until: number; onReady: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
   return (
     <>
-      <div className="tnum mt-6 text-center text-[3.4rem] font-bold leading-none text-ink" aria-live="off" data-testid="cuff-countdown">
+      <div className="tnum mt-5 text-center text-[3.4rem] font-bold leading-none text-ink" aria-live="off" data-testid="cuff-countdown">
         {mm}:{ss}
       </div>
       <p className="mt-2 text-center text-[1rem] text-muted">{left > 0 ? "until your second reading" : "You can take your second reading now."}</p>
-      <div className="mt-auto pt-8">
+      <div className="mt-auto pt-6">
         <BigButton onClick={onReady} disabled={left > 0} testId="cuff-ready">
           Take second reading
         </BigButton>
@@ -106,6 +109,8 @@ export function CuffFlow({
   onDone,
   onCancel,
   onSkipWait,
+  place,
+  onPlace,
 }: {
   patient: Patient;
   state: PatientState;
@@ -116,6 +121,10 @@ export function CuffFlow({
   onCancel: () => void;
   /** Presenter shortcut: the demo clock jumps ahead by the wait, so the two readings are stamped apart. */
   onSkipWait: () => void;
+  /** Her saved place in the flow for this episode, if any (kept on this device). */
+  place: CuffPlace | null;
+  /** Save or clear her place, so leaving during the wait does not mean starting over. */
+  onPlace: (place: CuffPlace | null) => void;
 }) {
   const [stage, setStage] = useState<CuffStage>(initialStage);
   const [sys, setSys] = useState("");
@@ -205,8 +214,13 @@ export function CuffFlow({
     // Show the result as soon as this reading changes who she should call or how soon. If she was
     // already sent to her care team today by her answers, keep going to the second reading.
     const newlyRouted = outcome.status === "routed" && (!alreadyRouted || outcome.urgency === "now");
-    if (newlyRouted || next.length >= required) onDone();
-    else setStage("wait");
+    if (newlyRouted || next.length >= required) {
+      onPlace(null);
+      onDone();
+    } else {
+      onPlace({ taken: next.length, waitUntil: Date.now() + waitMinutes * 60 * 1000, open: true });
+      setStage("wait");
+    }
   };
 
   if (stage === "intro") {
@@ -233,7 +247,8 @@ export function CuffFlow({
           ))}
         </ol>
         <p className="mt-5 rounded-2xl bg-accent-soft px-4 py-3 text-[1rem] leading-snug text-ink-2">
-          We will ask for {required} readings, a few minutes apart. If the baby needs you, that comes first. Come back when you can.
+          This takes about 10 minutes in total: {required} readings, {waitMinutes} minutes apart. If the baby needs you, that comes first. Each reading
+          is saved, so you can leave and come back without starting over.
         </p>
         <div className="mt-auto pt-6">
           <BigButton onClick={() => setStage("entry")} testId="cuff-start">
@@ -270,9 +285,13 @@ export function CuffFlow({
             ? "Stay seated and keep your arm relaxed. You do not need to wait to call your care team. Tap Home to see the number."
             : "Stay seated and keep your arm relaxed. If the baby needs you, that comes first."}
         </p>
-        <Countdown minutes={waitMinutes} onReady={() => setStage("entry")} />
+        <p className="mt-2 text-[1.02rem] leading-snug text-ink-2" data-testid="cuff-leave-note">
+          You can leave this screen. When you come back, you pick up at your second reading.
+        </p>
+        <Countdown until={place && place.taken === taken ? place.waitUntil : 0} onReady={() => setStage("entry")} />
         <DemoAction
           onClick={() => {
+            onPlace({ taken, waitUntil: 0, open: true });
             onSkipWait();
             setStage("entry");
           }}
@@ -292,7 +311,14 @@ export function CuffFlow({
         Blood pressure{readingNo <= required ? ` · reading ${readingNo} of ${required}` : ""}
       </p>
       <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">{title}</h1>
-      <p className="mt-1.5 text-[1.02rem] text-ink-2">Enter the numbers shown on your cuff.</p>
+      <p className="mt-1.5 text-[1.02rem] text-ink-2">
+        {readingNo === 2 && last ? (
+          <span data-testid="cuff-resume-note">
+            Your first reading ({last.systolic}/{last.diastolic}) is saved.{" "}
+          </span>
+        ) : null}
+        Enter the numbers shown on your cuff.
+      </p>
 
       {error ? (
         <Card className="mt-3 !border-2 !border-ink-2 !p-4" testId="cuff-error">
