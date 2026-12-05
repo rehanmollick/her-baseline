@@ -106,14 +106,14 @@ const STEPS: Step[] = [
     path: "/patient/S-01",
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "Her answers decide the routing",
-    text: "Signals alone stop at a check-in. Her answers and thermometer reading routed her: a same-day call, with the reason in real units and the criterion it came from. On the ward she is now first, marked not yet acknowledged.",
+    text: "Signals alone stop at a check-in. Her answers and thermometer reading routed her: a same-day call, with the reason in real units. She is first on the ward, not yet acknowledged.",
   },
   {
     path: "/patient/S-01",
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "The nurse acknowledges",
-    text: "The nurse presses Acknowledge. The panel records who has it and since when, and the ward row drops from not yet acknowledged to in care.",
-    tryIt: "Press it yourself on the page, or use the button here. Next shows her phone change.",
+    text: "The nurse presses Acknowledge. The panel records who has it and since when, and her ward row drops to in care.",
+    tryIt: "Press it on the page or here.",
     auto: [{ click: "ack-button" }],
     autoLabel: "Press Acknowledge",
   },
@@ -140,7 +140,7 @@ const STEPS: Step[] = [
   {
     path: "/sensor-bio",
     title: "Built on Sensor Bio",
-    text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: the colours tell us about motion and pulse size about fit; a rule we set afterwards uses both to name the one night our numbers were off.",
+    text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: colour tells us about motion, pulse size about fit, and a rule we set afterwards names the one night our numbers were off.",
     cta: { label: "Replay a real night", href: "/tonight?night=2026-11-26" },
   },
   {
@@ -184,8 +184,8 @@ const STEPS: Step[] = [
     path: "/patient/R-01",
     moment: { id: "R-01", label: /Hackathon week/ },
     title: "Real data, same levels: it asked our own teammate",
-    text: "Not simulated. Two rough nights running in hackathon week, and the same engine sent our own wearer a real check-in. Real bands go through the same watch, check-in and routing as the simulated mothers.",
-    tryIt: "Open the band's phone from the panel on the right and answer it.",
+    text: "Not simulated. Two rough nights running in hackathon week, and the same engine sent our own wearer a real check-in.",
+    tryIt: "Open the band's phone from the panel and answer it.",
   },
   {
     path: "/quiet",
@@ -199,8 +199,8 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
     ackPatient: "S-02",
-    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the band stays quiet, her phone asks, and her answers put her in front of her care team.",
-    tryIt: "Patients S-03 and S-04 show two more patterns: delayed bleeding and a slow heart-strain trend.",
+    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now.",
+    tryIt: "Patients S-03 and S-04 show delayed bleeding and a slow heart-strain trend.",
   },
 ];
 
