@@ -8,6 +8,14 @@ Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: T
 
 **Not a medical device. Demonstration only.** It flags changes and routes them to a care team. It does not diagnose.
 
+![The ward: one mother routed and not yet acknowledged, with the reason in real units](docs/img/ward.png)
+
+| Her phone | The clinician's view |
+|---|---|
+| ![Call your care team now, after two cuff readings](docs/img/mother.png) | ![Why it flagged, in real units, with the suggested action](docs/img/patient.png) |
+
+A 77-second walkthrough is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
+
 ## What it does
 
 Two views on one engine, driven by a shared demo clock:
@@ -32,6 +40,12 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 - **Raw export**: 50 Hz green, red and IR PPG, 50 Hz accelerometer, beat-to-beat intervals and skin temperature, read in place and streamed.
 - **Three wavelengths as a trust check**: each overnight burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 381 of 440 still bursts and 3 of 59 moving ones. Trust needs agreement and pulse size together; that rule names the one loose-band night, and the engine drops that night's pulse-shape result. The pulse-size floor was set after seeing that night.
 - **Raw PPG pipeline**: accelerometer-gated still periods, 0.5 to 8 Hz bandpass, beat segmentation, per-beat morphology, a red/IR relative oxygen index, and personal pulse-shape drift whose direction is learned from a public cuff-labeled dataset. Our own beat detection is checked against Sensor Bio's nightly numbers on the same nights, and the engine's flags are compared with Sensor Bio's recovery score; both results are on the "Sensor Bio" page.
+
+![Three wavelengths, three independent heart rates, and the trust rule](docs/img/wavelengths.png)
+
+**Replay a night.** The "Replay a night" page plays one real night from our wearer in about 20 seconds: every burst of raw PPG as it arrived, checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's, and the verdict the engine reached in the morning.
+
+![A real night replayed burst by burst](docs/img/replay.png)
 
 ## Data, labeled
 
