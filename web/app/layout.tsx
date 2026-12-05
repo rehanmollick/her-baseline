@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import "@fontsource/atkinson-hyperlegible-next/400.css";
-import "@fontsource/atkinson-hyperlegible-next/400-italic.css";
-import "@fontsource/atkinson-hyperlegible-next/600.css";
-import "@fontsource/atkinson-hyperlegible-next/700.css";
-import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/inter/opsz.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
 import "./globals.css";
 import { BottomBar, TopNav } from "@/components/ui/AppShell";
 import { DISCLAIMER, PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/config";
@@ -17,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f3f5f3",
+  themeColor: "#f6f5f1",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

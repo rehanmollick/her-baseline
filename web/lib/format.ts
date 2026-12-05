@@ -133,10 +133,10 @@ export function statusLabel(status: Status): string {
 
 /** Level colors. Used ONLY for levels, and always next to a text label. */
 export const LEVEL_COLORS: Record<Level, { fg: string; bg: string; solid: string; border: string }> = {
-  0: { fg: "#4C5C56", bg: "#E9EEEC", solid: "#5E6F69", border: "#C9D3CF" },
-  1: { fg: "#7A4F00", bg: "#FFF1D0", solid: "#B07A0A", border: "#EBCF8C" },
-  2: { fg: "#9A3C07", bg: "#FFE3D1", solid: "#C8571A", border: "#F2B994" },
-  3: { fg: "#A3122A", bg: "#FFDCE0", solid: "#A3122A", border: "#EFA3AE" },
+  0: { fg: "#23704F", bg: "#E7F3EC", solid: "#3FA37C", border: "#C3E3D2" },
+  1: { fg: "#8A5A00", bg: "#FBF0D9", solid: "#E2A336", border: "#F1D9A6" },
+  2: { fg: "#A3441A", bg: "#FDE8DC", solid: "#EC7A45", border: "#F6C7AE" },
+  3: { fg: "#B4232B", bg: "#FCE4E5", solid: "#E5484D", border: "#F4B9BB" },
 };
 
 export function levelColors(level: number) {

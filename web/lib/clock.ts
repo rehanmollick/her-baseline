@@ -1,7 +1,7 @@
 "use client";
 
 // The demo clock and the live responses, shared by every page and across browser tabs.
-// A small external store + localStorage (persistence) + BroadcastChannel (other tabs).
+// A small external store mirrored from the server (app/api/live) over server-sent events.
 // Hydration-safe: the server snapshot is a fixed "not ready" state.
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -11,9 +11,6 @@ import { setTzOffsetMin } from "./format";
 import { isCareEvent } from "./types";
 import type { Answers, CheckinKind, LiveEvent, Response } from "./types";
 
-const CLOCK_KEY = "herbaseline:clock:v1";
-const LIVE_KEY = "herbaseline:live:v1";
-const CHANNEL = "herbaseline";
 const TICK_MS = 50;
 
 export interface ClockRange {
@@ -34,9 +31,35 @@ interface ClockState {
 
 type LiveMap = Record<string, LiveEvent[]>;
 
+interface ServerClock {
+  t: number;
+  playing: boolean;
+  speed: number;
+  at: number;
+}
+
+export interface SyncInfo {
+  at: number;
+  ok: boolean;
+  nights?: number;
+  newNights?: number;
+  last?: { date: string; level: number; grade: string; headline: string } | null;
+  error?: string;
+  running?: boolean;
+}
+
+interface Snapshot {
+  rev: number;
+  now: number;
+  clock: ServerClock | null;
+  live: LiveMap;
+  syncs: Record<string, SyncInfo>;
+}
+
 const SERVER_CLOCK: ClockState = { t: 0, playing: false, speed: CLOCK_SPEEDS[1].msPerSec, ready: false, range: null };
 const EMPTY: LiveEvent[] = [];
 const EMPTY_MAP: LiveMap = {};
+const EMPTY_SYNCS: Record<string, SyncInfo> = {};
 export const DEFAULT_ACK_TEXT = "Acknowledged in the clinician view";
 
 /** Only her own responses (check-in answers and cuff readings), without live care events. */
@@ -44,17 +67,23 @@ export function liveResponses(list: LiveEvent[] | null | undefined): Response[] 
   return (list ?? []).filter((r): r is Response => !isCareEvent(r));
 }
 
+// The live state lives on the server (app/api/live). Every window holds a copy, updated by a
+// server-sent event stream, and writes through POST. Local changes apply at once (optimistic).
 let clock: ClockState = SERVER_CLOCK;
 let liveMap: LiveMap = EMPTY_MAP;
+let syncs: Record<string, SyncInfo> = EMPTY_SYNCS;
+let server: ServerClock | null = null;
+/** server wall clock minus ours */
+let skew = 0;
+let connected = false;
 const clockListeners = new Set<() => void>();
 const liveListeners = new Set<() => void>();
-let channel: BroadcastChannel | null = null;
+const connListeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
-let lastTick = 0;
-let lastPersist = 0;
 let started = false;
-/** index.generated_at of the artifacts this clock value belongs to. */
-let artifactStamp: string | null = null;
+let es: EventSource | null = null;
+let lastClockPost = 0;
+let pendingClock: ReturnType<typeof setTimeout> | null = null;
 
 function emitClock() {
   clockListeners.forEach((l) => l());
@@ -68,32 +97,26 @@ function clamp(t: number, r: ClockRange | null): number {
   return Math.max(r.start, Math.min(r.end, t));
 }
 
-function persistClock(force = false) {
-  const now = Date.now();
-  if (!force && now - lastPersist < 250) return;
-  lastPersist = now;
-  try {
-    localStorage.setItem(CLOCK_KEY, JSON.stringify({ t: clock.t, speed: clock.speed, gen: artifactStamp }));
-  } catch {
-    /* private mode: the clock still works in this tab */
-  }
+function serverT(): number | null {
+  if (!server) return null;
+  return server.playing ? server.t + ((Date.now() + skew - server.at) / 1000) * server.speed : server.t;
 }
 
-function post(msg: unknown) {
-  try {
-    channel?.postMessage(msg);
-  } catch {
-    /* ignore */
-  }
+function api(body: unknown): void {
+  fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {
+    /* the stream will resync */
+  });
 }
 
-function setClock(patch: Partial<ClockState>, opts: { broadcast?: boolean; persist?: boolean } = {}) {
-  clock = { ...clock, ...patch };
-  emitClock();
-  if (opts.persist !== false && clock.ready) persistClock(!clock.playing);
-  if (opts.broadcast !== false && clock.ready) {
-    post({ type: "clock", t: clock.t, playing: clock.playing, speed: clock.speed });
-  }
+function postClock(force = false) {
+  const send = () => {
+    lastClockPost = Date.now();
+    pendingClock = null;
+    api({ op: "clock", t: clock.t, playing: clock.playing, speed: clock.speed });
+  };
+  if (pendingClock) clearTimeout(pendingClock);
+  if (force || Date.now() - lastClockPost > 120) send();
+  else pendingClock = setTimeout(send, 120);
 }
 
 function stopTimer() {
@@ -102,101 +125,79 @@ function stopTimer() {
 }
 
 function startTimer() {
-  stopTimer();
-  lastTick = performance.now();
+  if (timer) return;
   timer = setInterval(() => {
-    const now = performance.now();
-    const dt = now - lastTick;
-    lastTick = now;
-    if (!clock.playing || !clock.range) return;
-    const next = clock.t + (dt / 1000) * clock.speed;
-    if (next >= clock.range.end) {
+    if (!clock.playing || !clock.range || !server) return;
+    const st = serverT();
+    if (st === null) return;
+    if (st >= clock.range.end) {
       stopTimer();
-      setClock({ t: clock.range.end, playing: false });
-    } else {
-      setClock({ t: next });
+      clock = { ...clock, t: clock.range.end, playing: false };
+      emitClock();
+      postClock(true);
+      return;
     }
+    clock = { ...clock, t: clamp(st, clock.range) };
+    emitClock();
   }, TICK_MS);
 }
 
-function readLive(): LiveMap {
-  try {
-    const raw = localStorage.getItem(LIVE_KEY);
-    if (!raw) return EMPTY_MAP;
-    const v = JSON.parse(raw);
-    return v && typeof v === "object" ? (v as LiveMap) : EMPTY_MAP;
-  } catch {
-    return EMPTY_MAP;
+function applyServerClock() {
+  if (!clock.range) return;
+  if (!server) {
+    // nobody has set a clock yet: start the story at the default moment
+    clock = { ...clock, t: clock.range.default, playing: false, ready: true };
+    emitClock();
+    return;
   }
+  clock = { ...clock, t: clamp(serverT() ?? clock.range.default, clock.range), playing: server.playing, speed: server.speed, ready: true };
+  emitClock();
+  if (server.playing) startTimer();
+  else stopTimer();
 }
 
-function writeLive(next: LiveMap) {
-  liveMap = next;
-  try {
-    localStorage.setItem(LIVE_KEY, JSON.stringify(next));
-  } catch {
-    /* ignore */
+function applySnapshot(s: Snapshot) {
+  skew = s.now - Date.now();
+  server = s.clock;
+  if (s.live !== undefined) {
+    liveMap = s.live ?? EMPTY_MAP;
+    emitLive();
   }
+  syncs = s.syncs ?? EMPTY_SYNCS;
   emitLive();
-  post({ type: "live" });
+  applyServerClock();
+}
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource("/api/live/stream");
+  es.onopen = () => {
+    connected = true;
+    connListeners.forEach((l) => l());
+  };
+  es.onmessage = (ev) => {
+    try {
+      applySnapshot(JSON.parse(ev.data) as Snapshot);
+    } catch {
+      /* ignore a bad frame */
+    }
+  };
+  es.onerror = () => {
+    connected = false;
+    connListeners.forEach((l) => l());
+  };
 }
 
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  liveMap = readLive();
-  try {
-    channel = new BroadcastChannel(CHANNEL);
-    channel.onmessage = (ev: MessageEvent) => {
-      const m = ev.data as { type?: string; t?: number; playing?: boolean; speed?: number };
-      if (m?.type === "clock" && typeof m.t === "number") {
-        // Another tab drives the clock: follow it, and stop driving from here.
-        stopTimer();
-        clock = {
-          ...clock,
-          t: clamp(m.t, clock.range),
-          playing: Boolean(m.playing),
-          speed: typeof m.speed === "number" ? m.speed : clock.speed,
-        };
-        emitClock();
-      } else if (m?.type === "live") {
-        liveMap = readLive();
-        emitLive();
-      }
-    };
-  } catch {
-    channel = null;
-  }
-  window.addEventListener("storage", (ev) => {
-    if (ev.key === LIVE_KEY) {
-      liveMap = readLive();
-      emitLive();
-    }
-  });
   loadIndex()
     .then((ix) => {
       setTzOffsetMin(ix.tz_offset_min);
       const range: ClockRange = { ...ix.demo, default: clamp(ix.demo.default, ix.demo) };
-      artifactStamp = ix.generated_at ?? null;
-      let t = range.default;
-      let speed = clock.speed;
-      try {
-        const raw = localStorage.getItem(CLOCK_KEY);
-        if (raw) {
-          const v = JSON.parse(raw) as { t?: number; speed?: number; gen?: string | null };
-          // A value saved by the app against an older build of the artifacts is stale (the range and
-          // the stories may have moved): start from the default again. A bare {t} (the screenshot
-          // scripts and tests write one) is taken as is. Either way it is clamped to the range.
-          const savedByApp = "gen" in v || "speed" in v;
-          const stale = savedByApp && (v.gen ?? null) !== artifactStamp;
-          if (!stale && typeof v.t === "number" && Number.isFinite(v.t)) t = v.t;
-          if (typeof v.speed === "number" && CLOCK_SPEEDS.some((s) => s.msPerSec === v.speed)) speed = v.speed;
-        }
-      } catch {
-        /* ignore */
-      }
-      clock = { ...clock, t: clamp(t, range), speed, range, ready: true };
-      emitClock();
+      clock = { ...clock, range };
+      applyServerClock();
+      connect();
     })
     .catch(() => {
       /* pages show their own load error */
@@ -224,33 +225,39 @@ function subscribeLive(l: () => void) {
 
 // ---- actions (usable outside React too) ----
 
+function localClock(patch: Partial<ClockState>, force = false) {
+  clock = { ...clock, ...patch };
+  // our own change wins locally until the server echoes it back
+  server = { t: clock.t, playing: clock.playing, speed: clock.speed, at: Date.now() + skew };
+  emitClock();
+  if (clock.playing) startTimer();
+  else stopTimer();
+  postClock(force);
+}
+
 export function setT(t: number): void {
   if (!clock.ready) return;
-  // If this tab is not the one ticking, scrubbing takes over and pauses.
-  setClock({ t: clamp(t, clock.range), playing: clock.playing && timer !== null });
+  localClock({ t: clamp(t, clock.range) });
 }
 
 export function play(): void {
   if (!clock.ready || !clock.range) return;
   const t = clock.t >= clock.range.end ? clock.range.start : clock.t;
-  setClock({ t, playing: true });
-  startTimer();
+  localClock({ t, playing: true }, true);
 }
 
 export function pause(): void {
-  stopTimer();
-  setClock({ playing: false });
+  localClock({ playing: false }, true);
 }
 
 export function setSpeed(msPerSec: number): void {
-  setClock({ speed: msPerSec });
+  localClock({ speed: msPerSec }, true);
 }
 
 /** Back to the default demo time, paused. Does not clear live responses (see resetAllLive). */
 export function resetClock(): void {
-  stopTimer();
   if (!clock.range) return;
-  setClock({ t: clock.range.default, playing: false });
+  localClock({ t: clock.range.default, playing: false }, true);
 }
 
 export function getClockT(): number {
@@ -258,7 +265,45 @@ export function getClockT(): number {
 }
 
 export function resetAllLive(): void {
-  writeLive({});
+  liveMap = EMPTY_MAP;
+  emitLive();
+  api({ op: "reset" });
+}
+
+function addLive(patientId: string, r: LiveEvent) {
+  liveMap = { ...liveMap, [patientId]: [...(liveMap[patientId] ?? []), r] };
+  emitLive();
+  api({ op: "add", patient: patientId, event: r });
+}
+
+function resetLiveFor(patientId: string) {
+  const next = { ...liveMap };
+  delete next[patientId];
+  liveMap = next;
+  emitLive();
+  api({ op: "reset", patient: patientId });
+}
+
+/** Whether the live stream is up (both sides in step). */
+export function useConnected(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      start();
+      connListeners.add(l);
+      return () => connListeners.delete(l);
+    },
+    () => connected,
+    () => false,
+  );
+}
+
+/** The last "Sync from Sensor Bio" result per band. */
+export function useSyncs(): Record<string, SyncInfo> {
+  return useSyncExternalStore(
+    subscribeLive,
+    () => syncs,
+    () => EMPTY_SYNCS,
+  );
 }
 
 // ---- hooks ----
@@ -315,6 +360,8 @@ export interface Live {
   addPartnerCalled: (called911?: boolean) => void;
   /** She tapped "No one picked up" after calling the care line. Display only. */
   addNoAnswer: () => void;
+  /** The care team closes the episode (seen, treated or cleared). */
+  addResolved: (text?: string) => void;
   addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => void;
   addCuff: (systolic: number, diastolic: number, heartRate?: number | null) => void;
   reset: () => void;
@@ -331,8 +378,7 @@ export function useLive(patientId: string | null | undefined): Live {
   const add = useCallback(
     (r: LiveEvent) => {
       if (!patientId) return;
-      const cur = readLive();
-      writeLive({ ...cur, [patientId]: [...(cur[patientId] ?? []), r] });
+      addLive(patientId, r);
     },
     [patientId],
   );
@@ -374,16 +420,18 @@ export function useLive(patientId: string | null | undefined): Live {
     () => add({ t: Math.round(clock.t), type: "care_noanswer", text: "She called the care line and nobody picked up." }),
     [add],
   );
+  const addResolved = useCallback(
+    (text?: string) => add({ t: Math.round(clock.t), type: "care_resolved", text: text ?? "Seen by the care team. Episode closed." }),
+    [add],
+  );
   const reset = useCallback(() => {
     if (!patientId) return;
-    const cur = { ...readLive() };
-    delete cur[patientId];
-    writeLive(cur);
+    resetLiveFor(patientId);
   }, [patientId]);
 
   return useMemo(
-    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, reset }),
-    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, reset],
+    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, reset }),
+    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, reset],
   );
 }
 

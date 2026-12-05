@@ -27,12 +27,38 @@ function load<T>(path: string): Promise<T> {
   return p;
 }
 
+/** Live mode: the artifacts carry a scripted story (her answers, cuff readings and care-team notes
+ * at set times) for the old self-playing demo. The app now runs on what is entered live, so the
+ * scripted parts are dropped here. Nights and the engine's timeline are untouched. */
+function liveOnly<T extends { scripted?: unknown[]; care?: unknown[]; key_moments?: unknown[] }>(p: T): T {
+  return { ...p, scripted: [], care: [], key_moments: [] };
+}
+
+const liveCache = new Map<string, Promise<unknown>>();
+function loadLive<T extends { scripted?: unknown[]; care?: unknown[] }>(path: string, map: (v: T) => T): Promise<T> {
+  const hit = liveCache.get(path);
+  if (hit) return hit as Promise<T>;
+  const p = load<T>(path).then(map);
+  p.catch(() => liveCache.delete(path));
+  liveCache.set(path, p);
+  return p;
+}
+
 export function loadIndex(): Promise<WardIndex> {
-  return load<WardIndex>("index.json");
+  return loadLive<WardIndex & { scripted?: unknown[] }>("index.json", (ix) => ({ ...ix, patients: ix.patients.map(liveOnly) }));
 }
 
 export function loadPatient(id: string): Promise<Patient> {
-  return load<Patient>(`patients/${encodeURIComponent(id)}.json`);
+  return loadLive<Patient>(`patients/${encodeURIComponent(id)}.json`, liveOnly);
+}
+
+/** Drop one patient from the caches (after "Sync from Sensor Bio" rewrote its artifact). */
+export function invalidatePatient(id: string): void {
+  const path = `patients/${encodeURIComponent(id)}.json`;
+  cache.delete(path);
+  liveCache.delete(path);
+  cache.delete("index.json");
+  liveCache.delete("index.json");
 }
 
 export function loadAllPatients(): Promise<Patient[]> {
@@ -66,4 +92,5 @@ export function loadSensitivity(): Promise<SensitivitySweep> {
 /** Clear the in-memory cache (used after the artifacts are regenerated). */
 export function clearDataCache(): void {
   cache.clear();
+  liveCache.clear();
 }

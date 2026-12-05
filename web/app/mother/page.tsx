@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { MotherView } from "@/components/mother/MotherView";
+import { HerView } from "@/components/her/HerView";
 
-export const metadata: Metadata = { title: "Mother's app" };
+export const metadata: Metadata = { title: "Her app" };
 
-export default function MotherPage() {
+export default function HerPage() {
   return (
     <Suspense fallback={<div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>}>
-      <MotherView />
+      <HerView />
     </Suspense>
   );
 }
