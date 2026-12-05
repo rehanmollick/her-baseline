@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Sat Dec 5, 2:40 AM CT
+**Cycle 2 built.** All suites green (70 Python, 15 web unit, 4 end-to-end including the guided demo). CI green.
+- Mother's app: "EMERGENCY" on 911-first screens, thermometer tiers and a wrong-unit correction, cuff flow resumes where she left it, "Nobody answered" next step, "Send this to someone" hand-off, calmer copy.
+- Patient page: what raised the level leads the rule box, drift shown in hindsight and prospectively, wavelength trust badge, routed vs stepped-up times, in-care rows no longer red, 13 px type floor.
+- Shell: "Evidence" menu, "Presentation size" switch (125% for projectors), honest wording on the Sensor Bio page (the worst night is named and explained by a loose band), a nurse's-Monday alert load tied to the dial.
+- **Recut video: `qa/video/demo-latest.mp4`** (87 s, committed, 3 MB): stakes card, real raw PPG first, S-02 with the acknowledge loop, S-01, the dial, closing card.
+- Screens: `qa/screens/cycle2-shell/`, `qa/screens/cycle2-patient/`, `qa/screens/cycle2-mother/`.
+- Next: stats finish, critique 3.
+
 ## Sat Dec 5, 2:20 AM CT
 **Cycle 2.** Second independent critique: **83/100** (was 77): creativity 28, SDK and data use 21, working demo 17, polish 17. File: `qa/critique-20261205-0100.md`. Acting on it:
 - Done in the engine: thermometer tiers (39.0 C or more is call-now, under 36.0 C routes too), face or hand swelling routes on its own, absolute band limits on one night (sleeping heart rate 110, breathing 26) send a check-in, the same single signal off three nights running becomes a watch, a dead zone so a value 0.02 outside the band no longer counts as moved, pulse-shape drift computed prospectively as well as in hindsight (Nov 26 is positive both ways), the worst raw-validation night named instead of claiming "no scatter".

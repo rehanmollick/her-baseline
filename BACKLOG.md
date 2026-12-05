@@ -82,10 +82,10 @@ Bold ideas, not started
 - [x] Wavelength agreement (multi-wavelength trust check)
 - [x] Injected-change test on real nights
 - [x] Guided demo; unanswered check-in rule; CI
-- [ ] Mother's app: emergency eyebrow, copy, wrong-unit path, partner hand-off (agent)
-- [ ] Patient page: rule box, drift toggle, type floor, in-care color (agent)
-- [ ] Shell: Evidence menu, presentation size, stats wording, nurse load (agent)
-- [ ] Video recut (script written; record after agents finish)
+- [x] Mother's app: emergency eyebrow, copy, wrong-unit path, partner hand-off (agent)
+- [x] Patient page: rule box, drift toggle, type floor, in-care color (agent)
+- [x] Shell: Evidence menu, presentation size, stats wording, nurse load (agent)
+- [x] Video recut (script written; record after agents finish)
 - [ ] Critique 3
 
 Ideas parked
