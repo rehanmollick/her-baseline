@@ -175,11 +175,23 @@ export function Together() {
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2" data-testid="together-moments">
         <span className="eyebrow mr-1">Jump to</span>
-        {p.key_moments.map((k) => (
-          <button key={`${k.t}:${k.label}`} type="button" className="btn btn-sm" onClick={() => clock.setT(k.t)} title={fmtDateTime(k.t)}>
-            {k.label}
-          </button>
-        ))}
+        {p.key_moments.map((k, n) => {
+          // the stage the clock is in now: at or after this moment and before the next one
+          const next = p.key_moments[n + 1];
+          const current = clock.t >= k.t && (!next || clock.t < next.t);
+          return (
+            <button
+              key={`${k.t}:${k.label}`}
+              type="button"
+              aria-pressed={current}
+              className={`btn btn-sm ${current ? "!border-accent !bg-accent-soft" : ""}`}
+              onClick={() => clock.setT(k.t)}
+              title={fmtDateTime(k.t)}
+            >
+              {k.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-4 grid grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-[auto_auto_minmax(0,24rem)] lg:justify-center lg:gap-8">

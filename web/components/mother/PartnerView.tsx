@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { Mark } from "@/components/ui/AppShell";
 import { DataTag } from "@/components/ui/DataTag";
 import { PhoneFrame } from "@/components/ui/PhoneFrame";
 import { type Live, useClock, useLive } from "@/lib/clock";
@@ -28,9 +29,12 @@ export function PartnerScreen({ p, state, t, live }: { p: Patient; state: Patien
   const readings = lastReadings(state, null);
 
   return (
-          <div className="flex h-full flex-col gap-3 overflow-y-auto bg-[var(--bg,#f3f5f3)] px-4 pb-5 pt-9" data-testid="partner" data-called={called ? "1" : "0"}>
+          <div className="flex h-full flex-col gap-3 overflow-y-auto bg-[var(--bg,#f3f5f3)] px-4 pb-5 pt-2" data-testid="partner" data-called={called ? "1" : "0"}>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-title text-[1.15rem]">Her Baseline</span>
+              <span className="flex items-center gap-2">
+                <Mark size={22} />
+                <span className="font-title text-[1.05rem] font-semibold leading-none">Her Baseline</span>
+              </span>
               <DataTag tag={p.tag} size="sm" />
             </div>
             {!routed ? (
