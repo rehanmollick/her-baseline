@@ -43,7 +43,7 @@ Newest first.
 
 **Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
 
-## Sat Dec 5, 5:50 AM CT
+## Sat Dec 5, 5:33 AM CT
 **Cycle 11: seventh review (adversarial bug hunt), 91/100** (creativity 32, SDK 24, demo 18, polish 17). File: `qa/critique-20261205-0530.md`. The guided demo survived two full runs at both sizes plus Back, Skip, reload and restart with no errors. Bugs it found, all fixed:
 - **Unsafe, fixed:** on a call-now patient, if she had reported "No one picked up" and the nurse then acknowledged, the red 911 button disappeared. After an acknowledgement on call-now her phone now keeps a "Call 911" button and says "You said nobody picked up: if your phone has not rung in 10 minutes, call 911." A new end-to-end test covers this and the emergency case.
 - The hand-off now records which number was called (911 or the care line) everywhere it is shown. Opposite notes no longer stack on her phone.
@@ -54,7 +54,7 @@ Newest first.
 - Known and left: while the clock plays, the first pause is the slow-trend patient (S-04) 37 minutes before S-01; changing it means re-seeding the simulation.
 - 73 Python tests, 19 web unit tests, 7 end-to-end walks, mother's-app walk, all green.
 
-## Sat Dec 5, 5:30 AM CT
+## Sat Dec 5, 5:12 AM CT
 **Cycle 10: third first-time judge, 82/100** (creativity 27, SDK 22, demo 17, polish 16). File: `qa/naive-judge-20261205-0515.md`. It took the guided demo with its play buttons and nothing broke. What it asked for, now done:
 - The judge presses Acknowledge (one button in the guide strip presses it on the page) instead of the demo doing it silently; same on the call-now patient.
 - The Sensor Bio step lands at the top of the page (13,418 beats, 46 bands, 2,722 calls) and offers "Replay a real night" as its button.
@@ -66,7 +66,7 @@ Newest first.
 - Naive scores so far: 81, 81, 82. Informed: 90 to 91. What the naive judges still mark down cannot be fixed in code: clinical episodes are simulated, raw PPG depth is one wearer, the video is silent with no person in it.
 - 73 Python tests, 19 web unit tests, 6 end-to-end walks green.
 
-## Sat Dec 5, 5:10 AM CT
+## Sat Dec 5, 4:54 AM CT
 **Cycle 9: second first-time judge, 81/100 again** (creativity 27, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0500.md`. Same score as the first naive judge even after the home-page fixes, for new reasons: a Next-only judge never saw the check-in or cuff entry happen, the ending buried the number, and pulse shape was shown before saying what it is for. The gap between informed critics (90) and naive judges (81) is the main risk for unattended judging.
 - Fixed: guided demo steps 4 and 11 now have "Play her answers" / "Play her readings": the demo taps and types on her phone at a readable pace and ends on her result screen (Skip is beside it). The last step leads with the numbers and offers "See all three seats". Step 8 opens by saying what pulse shape is for. The home pitch has a "play the week" link.
 - Fixed: the patient page chip now reads "Band alone reached: Check-in; her answers lowered it to Watch" instead of looking like a second verdict.
@@ -74,13 +74,13 @@ Newest first.
 - Not done (decision): opening the ward on a busy moment instead of the quiet default. The quiet ward is the product's claim and the pitch starts there; the play link and the pause-on-route cover the "dead" first screen.
 - 73 Python tests, 19 web unit tests, 6 end-to-end walks green.
 
-## Sat Dec 5, 4:50 AM CT
+## Sat Dec 5, 4:43 AM CT
 **Cycle 8: two ideas from critique 6 built.**
 - **Three seats** (`/together`, in the menu): her phone, the hand-off page and the care team's row side by side on one clock. A tap in any seat changes the other two. It is in the video (97 s) and is the suggested closing shot in the pitch notes.
 - **The failure path is visible:** when she taps "No one picked up", the ward row, the timeline and the three-seats view say she called and nobody answered, and her phone tells her the care team can see that.
 - 73 Python tests, 19 web unit tests, 6 end-to-end walks, mother's-app walk, all green.
 
-## Sat Dec 5, 4:45 AM CT
+## Sat Dec 5, 4:32 AM CT
 **Cycle 7: sixth review, 90/100** (creativity 32, SDK 24, demo 17, polish 17; by seat: engineer 91, nurse 88, mother 92, designer 88). File: `qa/critique-20261205-0445.md`. It says a first-time judge would now land around 86 to 88 (was 81), and that the new surfaces cost a point each until their bugs were fixed. All five listed bugs are fixed:
 - **Unsafe, fixed:** a nurse pressing Acknowledge took "Call 911 now" off her phone in an emergency. An emergency screen now never changes on an acknowledgement; it adds "Your care team saw this at 1:34 PM. Still call 911 first." Call-now waits 10 minutes for the nurse's call, same-day 30.
 - Ward no longer scrolls itself away from the row that paused the clock; the row lands just under the pinned note.
@@ -104,7 +104,7 @@ Newest first.
 - Not done from that list (decision): renaming real bands from "Patient R-xx" to "Band R-xx" (touches every screen and test for little gain); collapsing evidence sections by default (the informed critics and the SDK rubric line reward them being visible; the contents row is the compromise).
 - 73 Python tests, 17 web unit tests, 4 end-to-end walks green.
 
-## Sat Dec 5, 3:40 AM CT
+## Sat Dec 5, 3:34 AM CT
 **Cycle 4.** Fourth independent critique: **91/100** (89 before): creativity 31, SDK and data use 24, working demo 18, polish 18. File: `qa/critique-20261205-0400.md`. It clicked through about 45 live phone flows; all matched the clinician side on level and urgency and none read as a diagnosis.
 - Fixed from it: a red-flag yes now ends the questions at once (it used to wait behind an optional thermometer screen); a bleeding check needs the pulse so it cannot end in reassurance without a shock index; the one-tap "rough night" answer is labeled as such for the nurse; thermometer notes follow the real tiers; the pitch no longer says "nothing is flagged" over a ward with one watch; the trust rule's "set after seeing that night" caveat is now in the pitch, Devpost, README and the panel itself.
 - New: **Replay a night** (`/tonight`): one real night from our wearer replayed burst by burst, three wavelengths and pulse size per burst, our heart rate against Sensor Bio's, then the morning verdict. The guided demo ends on it.

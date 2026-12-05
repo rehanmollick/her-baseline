@@ -33,6 +33,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
   const onReset = () => {
     resetAllLive();
     clock.reset();
+    window.scrollTo({ top: 0 });
   };
 
   return (

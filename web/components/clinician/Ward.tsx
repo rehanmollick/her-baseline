@@ -38,25 +38,35 @@ export function Ward() {
   // While the clock plays, stop at the moment someone is routed, so the "not yet acknowledged" row is
   // seen instead of flying past (the scripted care team acknowledges within the hour).
   const routedBefore = useRef<Set<string> | null>(null);
-  const [pausedFor, setPausedFor] = useState<string | null>(null);
+  const [pausedFor, setPausedFor] = useState<{ id: string; escalated: boolean } | null>(null);
   useEffect(() => {
     if (!rows.length) return;
-    const now = new Set(rows.filter((r) => r.state.status === "routed").map((r) => r.patient.id));
+    // "S-02" once she is routed, plus "S-02:now" once it is call-now: stepping up pauses the clock again
+    const now = new Set<string>();
+    for (const r of rows) {
+      if (r.state.status !== "routed") continue;
+      now.add(r.patient.id);
+      if (r.state.urgency === "now" && r.state.acknowledged_t === null) now.add(`${r.patient.id}:now`);
+    }
     const before = routedBefore.current;
     routedBefore.current = now;
     if (!before || !clock.playing) return;
     const fresh = rows.find((r) => now.has(r.patient.id) && !before.has(r.patient.id));
-    if (!fresh) return;
-    const since = routedSince(fresh.patient, fresh.state, clock.t, live[fresh.patient.id]);
+    const stepped = fresh ? null : rows.find((r) => now.has(`${r.patient.id}:now`) && !before.has(`${r.patient.id}:now`));
+    const row = fresh ?? stepped;
+    if (!row) return;
     pause();
-    if (since !== null) setT(since + 60_000);
-     
-    setPausedFor(fresh.patient.id);
-    const id = fresh.patient.id;
+    if (fresh) {
+      const since = routedSince(fresh.patient, fresh.state, clock.t, live[fresh.patient.id]);
+      if (since !== null) setT(since + 60_000);
+    }
+    const id = row.patient.id;
+    setPausedFor({ id, escalated: !fresh });
     // after the reorder animation settles, put her row just under the pinned note
     window.setTimeout(() => {
       const el = document.querySelector(`[data-testid="ward-row-${id}"]`);
-      if (el) window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - 150), behavior: "smooth" });
+      const under = window.innerWidth < 640 ? 210 : 150;
+      if (el) window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - under), behavior: "smooth" });
     }, 650);
   }, [rows, clock.playing, clock.t, live]);
   useEffect(() => {
@@ -132,8 +142,11 @@ export function Ward() {
       </section>
       {pausedFor ? (
         <div className="sticky top-[64px] z-20 mb-4 rounded-xl border-[1.5px] border-ink bg-surface px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
-          <strong>Clock paused:</strong> Patient {pausedFor} was just routed to the care team and nobody has acknowledged yet. Open her row to
-          acknowledge, or press play to carry on.
+          <strong>Clock paused:</strong>{" "}
+          {pausedFor.escalated
+            ? `Patient ${pausedFor.id} just stepped up to call-now and nobody has acknowledged yet.`
+            : `Patient ${pausedFor.id} was just routed to the care team and nobody has acknowledged yet.`}{" "}
+          Open her row to acknowledge, or press play to carry on.
         </div>
       ) : null}
       <div className="grid grid-cols-1 items-end gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)]">
