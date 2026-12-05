@@ -1,5 +1,6 @@
 // Records the demo video from the real app: both lead scenarios, then the quiet patient.
-//   node scripts/demo-video.mjs            (needs the app on http://localhost:3000)
+//   npm run demo                            (production build, so no dev overlay)
+//   node scripts/demo-video.mjs             (or BASE_URL=http://localhost:3100 node scripts/demo-video.mjs)
 // Output: ../qa/video/demo-<timestamp>.webm (+ .mp4 if ffmpeg is installed)
 // Captions are an overlay added by this script for the recording only; they are not part of the app.
 import { chromium } from "@playwright/test";
@@ -14,10 +15,12 @@ const H = 1080;
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
-// A 1440x810 viewport recorded at 1920x1080 keeps the type large in a 1080p video.
+// Recorded at 1440x810 so the layout is the one the app is designed for, then upscaled to 1080p.
+const VW = 1440;
+const VH = 810;
 const ctx = await browser.newContext({
-  viewport: { width: 1440, height: 810 },
-  recordVideo: { dir: path.join(OUT, "raw"), size: { width: W, height: H } },
+  viewport: { width: VW, height: VH },
+  recordVideo: { dir: path.join(OUT, "raw"), size: { width: VW, height: VH } },
 });
 const page = await ctx.newPage();
 const t0 = Date.now();
@@ -130,7 +133,8 @@ await wait(4200);
 // ---- the quiet patient: real band data
 await page.goto(`${BASE}/patient/R-01`);
 await page.getByTestId("patient-detail").waitFor();
-await caption("Real band data: our own wearer. Two rough nights were watched and cleared. The phone never buzzed.");
+await moment(/Short sleep: stepped down/);
+await caption("Real band data: our own wearer. Two rough nights were watched and cleared. The phone stayed silent.");
 await wait(3000);
 await scrollTo("signals-panel");
 await wait(3600);
@@ -159,7 +163,7 @@ const secs = ((Date.now() - t0) / 1000).toFixed(0);
 console.log(`recorded ${secs}s -> ${webm}`);
 try {
   const mp4 = webm.replace(/\.webm$/, ".mp4");
-  execSync(`ffmpeg -y -loglevel error -i "${webm}" -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart "${mp4}"`);
+  execSync(`ffmpeg -y -loglevel error -i "${webm}" -vf "scale=${W}:${H}:flags=lanczos" -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart "${mp4}"`);
   console.log(`mp4 -> ${mp4}`);
 } catch {
   console.log("ffmpeg not available: kept the webm only");
