@@ -154,6 +154,7 @@ test("guided demo walks every step and lands each story on the right state", asy
     await beat(page, PACE * 2);
     if (i === 1) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toContainText("Watch");
     if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
+    if (i === 3) test.setTimeout(90_000);
     if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
     // the tour presses Acknowledge itself, and her phone changes
     if (i === 5) await expect(page.getByTestId("action-panel").filter({ visible: true })).toHaveAttribute("data-acknowledged", "1");
@@ -165,6 +166,12 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 13) await expect(page.getByTestId("ward-list").filter({ visible: true })).toBeVisible();
     // the tour closes on a ward where nobody is left waiting
     if (i === 13) await expect(page.getByTestId("not-acknowledged")).toHaveCount(0);
+    // steps 4 and 11 can play her answers: the demo taps her phone, and it must end on her result screen
+    if (i === 3 || i === 10) {
+      await page.getByTestId("tour-play").click();
+      await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("result").filter({ visible: true })).toHaveAttribute("data-urgency", i === 3 ? "same_day" : "now");
+    }
     await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
   }
   await expect(tour).toHaveCount(0);

@@ -44,6 +44,9 @@ interface Step {
   focus?: string;
   /** On entering the step, press the patient page's Acknowledge button if it is there. */
   ack?: boolean;
+  /** Taps and typing the demo can perform on her phone, so a Next-only viewer still sees her answer. */
+  auto?: AutoAction[];
+  autoLabel?: string;
   /** Acknowledge this patient for the viewer when the step opens (the closing ward should have nobody waiting). */
   ackPatient?: string;
   /** Said after "Back to <date>" when this step moves the clock backwards. */
@@ -63,6 +66,11 @@ function nightsOffBaseline(p: { timeline: TimelineEntry[] } | undefined, t: numb
   for (let k = nights.length - 1; k >= 0 && nights[k].level >= 1; k--) n++;
   return n >= 2 ? n : null;
 }
+
+type AutoAction = { click: string } | { fill: string; value: string };
+
+const yes: AutoAction = { click: "answer-yes" };
+const no: AutoAction = { click: "answer-no" };
 
 const STEPS: Step[] = [
   {
@@ -88,7 +96,9 @@ const STEPS: Step[] = [
     moment: { id: "S-01", label: /Check-in sent/ },
     title: "A second night, and temperature joins",
     text: "Now her phone asks a few plain questions, one per screen.",
-    tryIt: "Answer them yourself, or press Next to use her scripted answers.",
+    tryIt: "Answer them yourself, or let the demo tap her answers.",
+    auto: [{ click: "checkin-start" }, yes, yes, yes, no, no, no, no, { fill: "temperature-input", value: "101.1" }, { click: "temperature-save" }],
+    autoLabel: "Play her answers",
   },
   {
     path: "/patient/S-01",
@@ -121,7 +131,7 @@ const STEPS: Step[] = [
       const night = wearer && t !== null ? latestNight(wearer, t) : null;
       const wa = night?.wavelength_agreement;
       const agree = wa ? `From the raw PPG, three wavelengths agree on ${wa.agree} of ${wa.checked} bursts that night` : "From the raw PPG, each burst is read once per wavelength";
-      return `The night after a few drinks. Heart rate up, HRV down: a mild watch that cleared. ${agree}, and the pulse shape drifted past the threshold on this night only. One night, one person: an anecdote.`;
+      return `Pulse shape is how we look for a blood pressure change without a cuff; this is it on a real band. The night after a few drinks. Heart rate up, HRV down: a mild watch that cleared. ${agree}, and the pulse shape drifted past the threshold on this night only. One night, one person: an anecdote.`;
     },
     tryIt: "Toggle a wavelength off and on. Below: that night's average beat over the baseline beat.",
     focus: "ppg-panel",
@@ -144,7 +154,23 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Cuff reading requested/ },
     title: "Two cuff readings",
     text: "A few symptom questions, then a guided cuff flow.",
-    tryIt: "Enter 152 over 96, then 164 over 108. Or press Next for her scripted readings.",
+    tryIt: "Enter 152 over 96, then 164 over 108 yourself, or let the demo type them.",
+    auto: [
+      { click: "checkin-start" },
+      no,
+      no,
+      no,
+      no,
+      { click: "cuff-start" },
+      { fill: "cuff-sys", value: "152" },
+      { fill: "cuff-dia", value: "96" },
+      { click: "cuff-save" },
+      { click: "cuff-skip-wait" },
+      { fill: "cuff-sys", value: "164" },
+      { fill: "cuff-dia", value: "108" },
+      { click: "cuff-save" },
+    ],
+    autoLabel: "Play her readings",
   },
   {
     path: "/patient/S-02",
@@ -166,8 +192,7 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
     ackPatient: "S-02",
-    text: "The nurse has acknowledged the call-now patient too, so nobody is waiting. The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. In simulation, the four mothers were routed 10 to 16 days before their next routine visit would have been; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
-    tryIt: "Open Three seats in the menu: her phone, the page she sends to someone she trusts, and the ward, side by side.",
+    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. The nurse has acknowledged the call-now patient too, so nobody is waiting. The band stays quiet, her phone asks, and her answers, never the signals alone, put her in front of her care team. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
   },
 ];
 
@@ -206,6 +231,15 @@ function waitFor(find: () => boolean, tries = 24, everyMs = 180): () => void {
     if (timer) clearTimeout(timer);
   };
 }
+
+/** Type into one of her phone's inputs the way a person would, so React sees the change. */
+function typeInto(el: HTMLElement, value: string) {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  set?.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+const AUTO_PACE_MS = 620;
 
 export function GuidedTour() {
   const router = useRouter();
@@ -319,6 +353,48 @@ export function GuidedTour() {
     });
   }, [i, onStepPage, clock.ready]);
 
+  // "Play her answers": the demo taps through her phone at a readable pace. Stops if the step changes.
+  const [auto, setAuto] = useState<{ step: number; phase: "running" | "done" } | null>(null);
+  useEffect(() => {
+    if (!auto || auto.phase !== "running" || i !== auto.step) return;
+    const actions = STEPS[auto.step].auto ?? [];
+    let k = 0;
+    let waited = 0;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tick = () => {
+      if (stop) return;
+      if (k >= actions.length) {
+        setAuto({ step: auto.step, phase: "done" });
+        return;
+      }
+      const a = actions[k];
+      const el = visibleByTestId("click" in a ? a.click : a.fill);
+      if (!el) {
+        // a screen she already passed (or a red-flag answer ended the questions): skip after a short wait
+        waited += 150;
+        if (waited > 2400) {
+          k++;
+          waited = 0;
+        }
+        timer = setTimeout(tick, 150);
+        return;
+      }
+      waited = 0;
+      if ("click" in a) el.click();
+      else typeInto(el, a.value);
+      k++;
+      timer = setTimeout(tick, "fill" in a ? AUTO_PACE_MS * 0.7 : AUTO_PACE_MS);
+    };
+    timer = setTimeout(tick, 250);
+    return () => {
+      stop = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [auto, i]);
+  const canPlay = Boolean(step?.auto && onStepPage && (!auto || auto.step !== i));
+  const playing = Boolean(auto && auto.step === i && auto.phase === "running");
+
   const start = useCallback(() => {
     resetAllLive();
     go(0);
@@ -397,14 +473,42 @@ export function GuidedTour() {
           <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" disabled={i === 0} onClick={() => go(i - 1)} data-testid="tour-back">
             Back
           </button>
-          {i < STEPS.length - 1 ? (
+          {canPlay || playing ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4"
+                disabled={playing}
+                onClick={() => setAuto({ step: i, phase: "running" })}
+                data-testid="tour-play"
+              >
+                {playing ? "Playing…" : (step.autoLabel ?? "Play it")}
+              </button>
+              <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(i + 1)} data-testid="tour-skip">
+                Skip
+              </button>
+            </>
+          ) : i < STEPS.length - 1 ? (
             <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-5" onClick={() => go(i + 1)} data-testid="tour-next">
               Next
             </button>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-5" onClick={() => go(null)} data-testid="tour-done">
-              Done
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4"
+                onClick={() => {
+                  go(null);
+                  router.push("/together?patient=S-01");
+                }}
+                data-testid="tour-finish-together"
+              >
+                See all three seats
+              </button>
+              <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(null)} data-testid="tour-done">
+                Done
+              </button>
+            </>
           )}
           <button type="button" className="ml-1 inline-flex items-center text-[0.86rem] font-bold text-muted underline max-sm:min-h-[44px] max-sm:px-2" onClick={() => go(null)} data-testid="tour-exit">
             Exit

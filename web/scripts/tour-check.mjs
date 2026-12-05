@@ -10,6 +10,6 @@ for (let i = 0; i < 14; i++) {
   const status = await p.locator('[data-testid="status-label"], [data-testid="care-status"]').filter({ visible: true }).first().textContent({ timeout: 800 }).catch(() => "");
   console.log(i + 1, new URL(p.url()).pathname + new URL(p.url()).search, "|", (clock || "").replace(/\s+/g, " ").trim(), "|", (status || "").trim().slice(0, 60));
   if ([0, 4, 5, 6, 7, 10, 11, 13, 14].includes(i)) await p.screenshot({ path: `${process.argv[2]}/tour${i + 1}.png` });
-  if (i < 13) await p.getByTestId("tour-next").click(); else await p.getByTestId("tour-done").click();
+  if (i < 13) await p.getByTestId((await p.getByTestId("tour-skip").count()) ? "tour-skip" : "tour-next").click(); else await p.getByTestId("tour-done").click();
 }
 console.log(errs.length ? "ERRORS\n" + errs.join("\n") : "no errors"); await b.close();

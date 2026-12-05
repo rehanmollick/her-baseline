@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { pause, setT, useAllLive, useClock, useLive } from "@/lib/clock";
+import { pause, play, setT, useAllLive, useClock, useLive } from "@/lib/clock";
 import { DAY_MS } from "@/lib/config";
 import { buildWardRows, quickAnswerText, routedSince, splitWard, type WardRow } from "@/lib/derive";
 import { daysPostpartum, fmtDateTime, fmtRelative, fmtTime, levelName } from "@/lib/format";
@@ -121,7 +121,13 @@ export function Ward() {
           >
             Start the guided demo
           </button>
-          <span className="text-center text-[0.82rem] text-muted">3 minutes, 14 steps, or press play on the clock below</span>
+          <span className="text-center text-[0.82rem] text-muted">
+            3 minutes, 14 steps. Or{" "}
+            <button type="button" className="font-bold text-accent-strong underline" onClick={() => play()} data-testid="hero-play">
+              play the week
+            </button>
+            : the clock stops when someone needs a nurse.
+          </span>
         </div>
       </section>
       {pausedFor ? (
