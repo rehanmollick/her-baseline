@@ -24,7 +24,7 @@ Newest first.
 **What changed overnight (since about midnight).**
 - Evidence: three-wavelength agreement (381 of 440 still bursts, 3 of 59 moving), a trust rule that names the one night our own pipeline got wrong and withholds its result, daytime pulse size, an injected-change test on real nights, a sensitivity dial that re-scores everything.
 - Safety: red-flag answers end the questions and route at once; bleeding check needs a pulse; absolute limits; one signal three nights running becomes a watch; unanswered check-ins become the care team's task.
-- Product: home pitch, 14-step guided demo that ends on numbers, clock pauses when someone is routed, Replay a night, hand-off page for a partner, "what our own reviews caught" on Limitations, phone and small-laptop fixes.
+- Product: home pitch, 15-step guided demo that plays her answers and ends on numbers, clock pauses when someone is routed, Replay a night, hand-off page for a partner, "what our own reviews caught" on Limitations, phone and small-laptop fixes.
 - Docs: README with screenshots, pitch click path with Q&A, Devpost draft, video narration.
 
 **Decisions for you to review** (full list under "Decisions made" below).
@@ -32,7 +32,7 @@ Newest first.
 2. **The trust rule's two cuts were set after seeing the one bad night.** Every page and doc now says so. Keep, or drop the claim to "pulse size explains the night".
 3. **Real bands are now called "Band R-xx"**, not "Patient R-xx" (two first-time judges tripped on it). One line in the data build; say so if you prefer the old name.
 4. **Hand-off page and "All three views"** are new since 4 AM. The hand-off is display only: it never changes a level or counts as the care team's acknowledgement. Cut it if it feels like one view too many.
-5. Guided demo was cut from 16 to 14 steps; S-03 and S-04 are mentioned on the last step but no longer visited.
+5. Guided demo is 15 steps; S-03 and S-04 are mentioned on the last step but no longer visited. It now plays her check-in and cuff entry itself, and the viewer presses Acknowledge.
 
 **What I want from you.**
 1. **A voice and a wrist for the video.** Read `docs/video-narration.md` over `qa/video/demo-latest.mp4` in one take, and film two seconds of the band on a wrist. Every critic said a silent video will not be reposted. I rejected text-to-speech.
