@@ -14,11 +14,12 @@ Newest first.
 - [03-patient-call-now.png](qa/screens/morning/03-patient-call-now.png): clinician detail at call-now
 - [04-her-phone-call-now.png](qa/screens/morning/04-her-phone-call-now.png): her phone at the same moment
 - [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page her partner opens
+- [11-three-seats.png](qa/screens/morning/11-three-seats.png): new, her phone, the hand-off page and the nurse's row side by side on one clock
 - [06-real-band.png](qa/screens/morning/06-real-band.png): our wearer, raw PPG
 - [09-replay.png](qa/screens/morning/09-replay.png): new, a real night replayed burst by burst
 - [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): three wavelengths and the trust rule
 - [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
-- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (88 s, captions, no sound). Script to read over it: `docs/video-narration.md`.
+- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (97 s, captions, no sound). Script to read over it: `docs/video-narration.md`.
 
 **What changed overnight (since about midnight).**
 - Evidence: three-wavelength agreement (381 of 440 still bursts, 3 of 59 moving), a trust rule that names the one night our own pipeline got wrong and withholds its result, daytime pulse size, an injected-change test on real nights, a sensitivity dial that re-scores everything.

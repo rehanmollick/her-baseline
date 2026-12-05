@@ -1,6 +1,6 @@
 # Video narration
 
-Timed to `qa/video/demo-latest.mp4` (88 seconds). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
+Timed to `qa/video/demo-latest.mp4` (97 seconds). The video has captions and no sound. Read these lines over it for a voiced version; each line fits the time until the next. To re-record: `npm run demo` in one terminal, `node web/scripts/demo-video.mjs` in another.
 
 Opening card (0:00): "Many serious complications after birth begin at home, after discharge. The next routine visit can be weeks away. The band she already wears sees every night."
 
@@ -20,7 +20,10 @@ Opening card (0:00): "Many serious complications after birth begin at home, afte
 | 0:59 | The clinician sees the readings, the published criterion, and that her next routine visit was weeks away. |
 | 1:03 | The nurse acknowledges. |
 | 1:06 | And her phone changes: your care team is on this. |
-| 1:10 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
+| 1:10 | One loop, three people, one clock: her phone, whoever is awake with her, and her nurse. |
+| 1:14 | Someone she trusts makes the call. Her phone and her care team both see it. |
+| 1:17 | The nurse acknowledges, and her phone changes. |
+| 1:21 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
 
 Result card: "Routed 10 to 16 days before her next routine visit. That is four simulated mothers. On 106 real nights from real bands, the phone asked 3 times."
 
