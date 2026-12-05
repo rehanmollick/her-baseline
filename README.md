@@ -60,6 +60,7 @@ To refresh from the Sensor Bio API (needs `.env`, see `.env.example`):
 ```bash
 npm run sync        # coverage report, pull, rebuild artifacts
 npm run build:data  # rebuild artifacts from the local cache and raw export only
+npm run build:stats # re-measure false alarms, the sensitivity sweep and the injected-change test
 ```
 
 After cloning, turn on the secret check: `git config core.hooksPath .githooks`

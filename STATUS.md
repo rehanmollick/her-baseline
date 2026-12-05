@@ -81,6 +81,11 @@ Built:
 - Daytime pulse amplitude from green PPG bursts on real data, with the honest finding that amplitude alone is far too noisy.
 - Agreement with Sensor Bio's recovery score across 106 real nights.
 - Red-flag tier and 911-first routing; symptoms route without waiting for the cuff.
+- Semi-synthetic detection test: the infection pattern injected onto real nights from the real bands at six sizes. At S-01's full size the engine reaches a check-in by the third night in 11 of 11 runs and by the second in 8 of 11; at half size 5 of 11. Small n, stated. On the Quiet page.
+- Guided demo: 15 captioned steps that drive the clock and pages.
+- Unanswered check-in after 12 hours tells the care team to reach out.
+- Thermometer reading in the infection check-in; 38.0 C or more routes same-day.
+- CI on GitHub; it caught a lockfile that only installed on this Mac.
 
 Rejected:
 - Scoring resting HR and average sleeping HR as two signals: they move together and would double count.

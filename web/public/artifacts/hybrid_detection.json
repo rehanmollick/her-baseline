@@ -1,0 +1,341 @@
+{
+ "generated_at": "2026-12-05T08:07:36+00:00",
+ "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
+ "bands": 8,
+ "full_size": {
+  "hr": 12.0,
+  "resp": 2.4,
+  "hrv_frac": -0.38,
+  "spo2": -0.6,
+  "temp": 1.15
+ },
+ "night_hours_since_onset": [
+  21.0,
+  45.0,
+  69.0
+ ],
+ "share_of_peak_on_each_night": {
+  "hr": [
+   0.37,
+   0.9,
+   1.0
+  ],
+  "resp": [
+   0.52,
+   0.95,
+   1.0
+  ],
+  "temp": [
+   0.08,
+   0.82,
+   1.0
+  ],
+  "hrv_frac": [
+   0.37,
+   0.9,
+   1.0
+  ],
+  "spo2": [
+   0.37,
+   0.9,
+   1.0
+  ]
+ },
+ "rows": [
+  {
+   "scale": 0.15,
+   "trials": 11,
+   "watch_on_night_1": 2,
+   "checkin_by_night_2": 0,
+   "checkin_by_night_3": 0,
+   "checkin_rate_by_night_3": 0.0,
+   "change_at_peak": {
+    "hr": 1.8,
+    "resp": 0.36,
+    "temp": 0.17,
+    "spo2": -0.09,
+    "hrv_pct": -6
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 0
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 0
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 0
+    }
+   }
+  },
+  {
+   "scale": 0.25,
+   "trials": 11,
+   "watch_on_night_1": 3,
+   "checkin_by_night_2": 0,
+   "checkin_by_night_3": 0,
+   "checkin_rate_by_night_3": 0.0,
+   "change_at_peak": {
+    "hr": 3.0,
+    "resp": 0.6,
+    "temp": 0.29,
+    "spo2": -0.15,
+    "hrv_pct": -10
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 0
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 0
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 0
+    }
+   }
+  },
+  {
+   "scale": 0.35,
+   "trials": 11,
+   "watch_on_night_1": 6,
+   "checkin_by_night_2": 0,
+   "checkin_by_night_3": 3,
+   "checkin_rate_by_night_3": 0.273,
+   "change_at_peak": {
+    "hr": 4.2,
+    "resp": 0.84,
+    "temp": 0.4,
+    "spo2": -0.21,
+    "hrv_pct": -13
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 1
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 0
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 1
+    }
+   }
+  },
+  {
+   "scale": 0.5,
+   "trials": 11,
+   "watch_on_night_1": 6,
+   "checkin_by_night_2": 2,
+   "checkin_by_night_3": 5,
+   "checkin_rate_by_night_3": 0.455,
+   "change_at_peak": {
+    "hr": 6.0,
+    "resp": 1.2,
+    "temp": 0.57,
+    "spo2": -0.3,
+    "hrv_pct": -19
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 2
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 1
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 0
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 1
+    }
+   }
+  },
+  {
+   "scale": 0.75,
+   "trials": 11,
+   "watch_on_night_1": 9,
+   "checkin_by_night_2": 7,
+   "checkin_by_night_3": 10,
+   "checkin_rate_by_night_3": 0.909,
+   "change_at_peak": {
+    "hr": 9.0,
+    "resp": 1.8,
+    "temp": 0.86,
+    "spo2": -0.45,
+    "hrv_pct": -28
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 4
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 2
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 2
+    }
+   }
+  },
+  {
+   "scale": 1.0,
+   "trials": 11,
+   "watch_on_night_1": 10,
+   "checkin_by_night_2": 8,
+   "checkin_by_night_3": 11,
+   "checkin_rate_by_night_3": 1.0,
+   "change_at_peak": {
+    "hr": 12.0,
+    "resp": 2.4,
+    "temp": 1.15,
+    "spo2": -0.6,
+    "hrv_pct": -38
+   },
+   "per_band": {
+    "R-01": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-05": {
+     "trials": 5,
+     "checkin_by_night_3": 5
+    },
+    "R-07": {
+     "trials": 2,
+     "checkin_by_night_3": 2
+    },
+    "R-17": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-19": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-21": {
+     "trials": 1,
+     "checkin_by_night_3": 1
+    },
+    "R-32": {
+     "trials": 0,
+     "checkin_by_night_3": 0
+    },
+    "R-34": {
+     "trials": 2,
+     "checkin_by_night_3": 2
+    }
+   }
+  }
+ ],
+ "note": "Real noise, injected change. Skin temperature is only injected on the band that has it (the team wearer); the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."
+}

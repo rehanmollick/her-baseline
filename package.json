@@ -8,6 +8,7 @@
     "build:data": "cd engine && ../.venv/bin/python -m herbaseline.build",
     "test": "cd engine && ../.venv/bin/python -m pytest tests -q && cd ../web && npm test",
     "demo": "npm --prefix web run demo",
-    "dev": "npm --prefix web run dev"
+    "dev": "npm --prefix web run dev",
+    "build:stats": "cd engine && ../.venv/bin/python -m herbaseline.stats && ../.venv/bin/python -m herbaseline.sensitivity && ../.venv/bin/python -m herbaseline.hybrid"
   }
 }

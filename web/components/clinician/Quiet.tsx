@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { HybridDetection } from "@/components/pages/HybridDetection";
 import { SensitivityDial } from "@/components/pages/SensitivityDial";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
@@ -96,6 +97,8 @@ export function Quiet() {
       </div>
 
       <SensitivityDial />
+
+      <HybridDetection />
 
       <section className="card mt-5 border-l-[6px] border-l-ink p-4 sm:p-6" data-testid="quiet-headline">
         <div className="flex flex-wrap items-start justify-between gap-3">
