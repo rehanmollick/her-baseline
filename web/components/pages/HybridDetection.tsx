@@ -40,10 +40,10 @@ export function HybridDetection() {
   const ci = (iv?: [number, number]) => (iv ? <span className="block text-[0.82rem] font-normal text-muted">about {iv[0]}% to {iv[1]}%</span> : null);
   const bar = (k: number, total: number) => (
     <div className="flex items-center gap-2">
-      <div className="h-2.5 w-[110px] overflow-hidden rounded-full bg-hairline" aria-hidden>
+      <div className="h-2.5 w-[80px] shrink-0 overflow-hidden rounded-full bg-hairline" aria-hidden>
         <div className="h-full rounded-full bg-accent" style={{ width: `${total ? (100 * k) / total : 0}%` }} />
       </div>
-      <span className="tnum font-bold">
+      <span className="tnum whitespace-nowrap font-bold">
         {k} of {total}
       </span>
     </div>
