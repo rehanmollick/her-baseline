@@ -9,22 +9,9 @@ import { useClock, useLive } from "@/lib/clock";
 import { daysPostpartum } from "@/lib/format";
 import { usePatient } from "@/lib/hooks";
 import { stateAt } from "@/lib/state";
-import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, lastReadings, whatToSay } from "./copy";
+import { CARE_LINE_DISPLAY, CARE_LINE_LABEL, CARE_LINE_TEL, forHer, lastReadings, whatToSay } from "./copy";
 import { useFrameHeight, useIsPhone } from "./MotherView";
 import { PhoneIcon } from "./parts";
-
-/** Her words, turned into words someone else can say for her. Symptoms and numbers only. */
-function forHer(say: string): string {
-  const third = say
-    .replace(/\bI am\b/g, "she is")
-    .replace(/\bI have\b/g, "she has")
-    .replace(/\bI should\b/g, "she should")
-    .replace(/\bI stand\b/g, "she stands")
-    .replace(/\b[Mm]y\b/g, "her")
-    .replace(/\bI\b/g, "she")
-    .replace(/\bme\b/g, "her");
-  return third.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
-}
 
 /**
  * The page behind "Send this to someone": one screen for the person she trusted with the call.

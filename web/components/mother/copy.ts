@@ -88,7 +88,7 @@ export function sleepSentence(night: Night): string {
 export const NIGHT_LINE = "Your band kept track of your heart rate, breathing and temperature while you slept.";
 
 // What she said yes to, as words she can read out on the phone. Symptoms only, no conclusions.
-const SYMPTOM_WORDS: Record<string, string> = {
+export const SYMPTOM_WORDS: Record<string, string> = {
   breast_pain: "a painful or tender breast",
   breast_red: "a red, hard or warm spot on my breast",
   fever_chills: "fever or chills",
@@ -327,4 +327,17 @@ export function bandWasLoose(night: Night | null): boolean {
   // raw_trust is only on the real wearer's nights (R-01); read it without assuming the shared type lists it.
   const trust = (night as { raw_trust?: { weak_pulse?: boolean } | null } | null)?.raw_trust;
   return trust?.weak_pulse === true;
+}
+
+/** Her words, turned into words someone else can say for her. Symptoms and numbers only. */
+export function forHer(say: string): string {
+  const third = say
+    .replace(/\bI am\b/g, "she is")
+    .replace(/\bI have\b/g, "she has")
+    .replace(/\bI should\b/g, "she should")
+    .replace(/\bI stand\b/g, "she stands")
+    .replace(/\b[Mm]y\b/g, "her")
+    .replace(/\bI\b/g, "she")
+    .replace(/\bme\b/g, "her");
+  return third.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 }
