@@ -43,6 +43,8 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
                             heart_rate=hr,
                             temperature_c=answers_r[-1].get("temperature_c") if answers_r else None)
         o["temperature_c"] = answers_r[-1].get("temperature_c") if answers_r else None
+        # a one-tap answer in her own words ("rough night, I'm fine"): context for the nurse, routes like all-no
+        o["quick"] = answers_r[-1].get("quick") if answers_r else None
         o["answers"] = answers
         o["cuff"] = cuffs
         o["answered_t"] = max([r["t"] for r in src], default=None)
@@ -100,12 +102,18 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
     ack = None
     if status == "routed":
         ack = next((c for c in care if c["type"] == "care_ack" and c["t"] >= outcome["answered_t"]), None)
+    # the care team reaching out about an unanswered check-in (clicked live in the clinician view)
+    outreach = None
+    if episode is not None:
+        outreach = next((c for c in reversed(care) if c["type"] == "care_outreach" and c["t"] >= episode["start_t"]), None)
     return {
+        "outreach": {"t": outreach["t"], "text": outreach.get("text")} if outreach else None,
         "level": level, "status": status, "urgency": urgency, "route": route, "criterion": criterion,
         "entry_t": cur["t"] if cur else None, "score": cur["score"] if cur else 0,
         "episode": {"kind": episode["kind"], "start_t": episode["start_t"]} if episode else None,
         "prompt": prompt, "answers": (outcome or {}).get("answers"), "cuff": (outcome or {}).get("cuff") or [],
         "acknowledged_t": ack["t"] if ack else None,
         "temperature_c": (outcome or {}).get("temperature_c"),
+        "quick": (outcome or {}).get("quick"),
         "emergency_first": bool((outcome or {}).get("emergency_first")) if status == "routed" else False,
     }

@@ -13,8 +13,8 @@ import json
 from typing import Any
 
 from . import config, features
-from .build import _simulate, pulse_threshold
-from .engine import core, patterns, run
+from .build import _simulate, prepare_real_nights, pulse_threshold
+from .engine import core, levels, patterns, run
 from .sim.generator import SimPatient
 from .sim.patients import build_sim_patients
 
@@ -28,12 +28,13 @@ def _set(z_strong: float) -> None:
     for mod in (core, patterns):
         mod.Z_STRONG = z_strong
         mod.Z_MILD = z_mild
+    levels.Z_STRONG = z_strong
 
 
 def _real(ids: list[str]) -> dict[str, int]:
     out = {"nights": 0, "watch": 0, "checkin": 0}
     for pid in ids:
-        nights = features.nights_for(pid)
+        nights = prepare_real_nights(pid)
         for r in run(nights, "auto"):
             if r["grade"] == "unscored":
                 continue

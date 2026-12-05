@@ -43,6 +43,8 @@ export interface CheckinResponse {
   answers: Answers;
   /** Optional thermometer reading she typed in, in degrees Celsius. */
   temperature_c?: number | null;
+  /** A one-tap answer in her own words, e.g. "rough_night": context for the nurse; routes like all-no. */
+  quick?: string | null;
 }
 
 export interface CuffResponse {
@@ -59,7 +61,7 @@ export type Response = CheckinResponse | CuffResponse;
  * the same live list as responses so it syncs across tabs; stateAt separates them. */
 export interface LiveCareEvent {
   t: number;
-  type: "care_ack" | "care_resolved";
+  type: "care_ack" | "care_resolved" | "care_outreach";
   text: string;
 }
 
@@ -72,7 +74,7 @@ export function isCareEvent(r: { type: string }): r is LiveCareEvent {
 
 export interface CareEvent {
   t: number;
-  type: "care_ack" | "care_note" | "care_resolved";
+  type: "care_ack" | "care_note" | "care_resolved" | "care_outreach";
   text: string;
 }
 
@@ -370,6 +372,10 @@ export interface PatientState {
   acknowledged_t: number | null;
   /** True only when routed and the matched rule says emergency services come first. */
   emergency_first: boolean;
+  /** The care team reaching out about an unanswered check-in (recorded live in the clinician view). */
+  outreach?: { t: number; text?: string | null } | null;
+  /** Her one-tap answer for this episode, if she used it (e.g. "rough_night"). */
+  quick?: string | null;
   /** Thermometer reading she typed in during the check-in, if any (degrees Celsius). */
   temperature_c?: number | null;
 }

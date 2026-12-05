@@ -43,6 +43,7 @@ interface Outcome {
   source: "live" | "scripted" | null;
   emergency_first: boolean;
   temperature_c: number | null;
+  quick: string | null;
 }
 
 export interface StatePatient {
@@ -78,6 +79,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
     const lastAnswers = answersR.length ? answersR[answersR.length - 1] : null;
     const answers = lastAnswers && lastAnswers.type === "checkin" ? lastAnswers.answers : null;
     const temperatureC = lastAnswers && lastAnswers.type === "checkin" ? (lastAnswers.temperature_c ?? null) : null;
+    const quick = lastAnswers && lastAnswers.type === "checkin" ? (lastAnswers.quick ?? null) : null;
     let hr: number | null = null;
     for (let i = cuffs.length - 1; i >= 0; i--) {
       const h = cuffs[i].heart_rate;
@@ -106,6 +108,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
       source: lv.length ? "live" : src.length ? "scripted" : null,
       emergency_first: Boolean(o.emergency_first),
       temperature_c: temperatureC,
+      quick,
     };
   };
 
@@ -174,6 +177,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
         source: null,
         emergency_first: false,
         temperature_c: null,
+        quick: null,
       };
     }
     level = outcome.level;
@@ -203,7 +207,20 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
     ackT = ack ? ack.t : null;
   }
 
+  // the care team reaching out about an unanswered check-in
+  let outreach: { t: number; text?: string | null } | null = null;
+  if (episode) {
+    const start = episode.start_t;
+    for (let i = care.length - 1; i >= 0; i--) {
+      if (care[i].type === "care_outreach" && care[i].t >= start) {
+        outreach = { t: care[i].t, text: care[i].text };
+        break;
+      }
+    }
+  }
+
   return {
+    outreach,
     level: level as Level,
     status,
     urgency,
@@ -218,5 +235,6 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
     acknowledged_t: ackT,
     emergency_first: status === "routed" && outcome ? outcome.emergency_first : false,
     temperature_c: outcome ? outcome.temperature_c : null,
+    quick: outcome ? outcome.quick : null,
   };
 }

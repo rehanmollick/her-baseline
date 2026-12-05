@@ -309,7 +309,9 @@ export interface Live {
   responses: LiveEvent[];
   /** The clinician acknowledges the routed patient. Syncs to her phone like any live response. */
   addCareAck: (text?: string) => void;
-  addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null) => void;
+  /** The care team reached out about an unanswered check-in ("Reached her", "Left a message"). */
+  addCareOutreach: (text: string) => void;
+  addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => void;
   addCuff: (systolic: number, diastolic: number, heartRate?: number | null) => void;
   reset: () => void;
 }
@@ -331,9 +333,10 @@ export function useLive(patientId: string | null | undefined): Live {
     [patientId],
   );
   const addCheckin = useCallback(
-    (kind: CheckinKind, answers: Answers, temperatureC?: number | null) => {
+    (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => {
       const r: Response = { t: Math.round(clock.t), type: "checkin", kind, answers };
       if (temperatureC !== null && temperatureC !== undefined) r.temperature_c = Math.round(temperatureC * 10) / 10;
+      if (quick) r.quick = quick;
       add(r);
     },
     [add],
@@ -350,6 +353,10 @@ export function useLive(patientId: string | null | undefined): Live {
     (text?: string) => add({ t: Math.round(clock.t), type: "care_ack", text: text ?? DEFAULT_ACK_TEXT }),
     [add],
   );
+  const addCareOutreach = useCallback(
+    (text: string) => add({ t: Math.round(clock.t), type: "care_outreach", text }),
+    [add],
+  );
   const reset = useCallback(() => {
     if (!patientId) return;
     const cur = { ...readLive() };
@@ -358,8 +365,8 @@ export function useLive(patientId: string | null | undefined): Live {
   }, [patientId]);
 
   return useMemo(
-    () => ({ responses, addCheckin, addCuff, addCareAck, reset }),
-    [responses, addCheckin, addCuff, addCareAck, reset],
+    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, reset }),
+    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, reset],
   );
 }
 

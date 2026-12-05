@@ -40,7 +40,8 @@ TEMPLATE_CORR = 0.9        # a clean beat matches the burst's median beat shape 
 PERIOD_TOL = 0.25          # and its duration is within this fraction of the burst's median
 CHANNELS = {"green": "ppg_green", "ir": "ppg_ir"}
 SNIPPET_DATES = {"2026-11-26": "a few drinks the evening before", "2026-11-29": "hard day, late workout",
-                 "2026-11-27": "typical night"}
+                 "2026-11-27": "typical night",
+                 "2026-12-01": "weak pulse: band probably loose"}
 SNIPPET_S = 12.0
 R_INDEX_A, R_INDEX_B = 110.0, 25.0   # textbook linear form; NOT calibrated for this sensor
 

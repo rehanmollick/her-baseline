@@ -19,13 +19,14 @@ import datetime as dt
 import json
 from typing import Any
 
-from . import config, features
+from . import config
+from .build import prepare_real_nights
 from .engine import run
 from .sim.generator import load_shape, shape_value
 
 # full-size changes: the same ones the simulated infection patient reaches at full severity
 FULL = {"hr": 12.0, "resp": 2.4, "hrv_frac": -0.38, "spo2": -0.6, "temp": 1.15}
-SCALES = [0.15, 0.25, 0.35, 0.5, 0.75, 1.0]
+SCALES = [0.0, 0.15, 0.25, 0.35, 0.5, 0.75, 1.0]
 NIGHT_HOURS = (21.0, 45.0, 69.0)      # hours since onset at the three injected nights (as for S-01)
 MIN_HISTORY = 6
 
@@ -59,6 +60,18 @@ def inject(nights: list[dict[str, Any]], k: int, scale: float, sev: dict[str, tu
     return out
 
 
+def wilson(k: int, n: int) -> list[float] | None:
+    """95% Wilson interval for k of n, as percentages."""
+    if not n:
+        return None
+    z = 1.96
+    ph = k / n
+    den = 1 + z * z / n
+    mid = (ph + z * z / (2 * n)) / den
+    half = z * ((ph * (1 - ph) / n + z * z / (4 * n * n)) ** 0.5) / den
+    return [round(100 * max(0.0, mid - half)), round(100 * min(1.0, mid + half))]
+
+
 def main() -> int:
     if not (config.CACHE_DIR / config.WEARER_PSEUDONYM).exists():
         print("no API cache on this machine: keeping the committed hybrid_detection.json")
@@ -66,15 +79,23 @@ def main() -> int:
     idx = json.loads((config.ARTIFACTS_DIR / "index.json").read_text())
     ids = [p["id"] for p in idx["patients"] if p["source"] == "real"]
     sev = _severity()
-    bands = {pid: features.nights_for(pid) for pid in ids}
+    bands = {pid: prepare_real_nights(pid) for pid in ids}
     base = {pid: run(n, "auto") for pid, n in bands.items()}
     rows = []
     for scale in SCALES:
         trials = watch1 = checkin2 = checkin3 = 0
+        any_trials = any_new = 0
         per_band = {}
         for pid, nights in bands.items():
             b_tr = b_hit = 0
             for k in range(MIN_HISTORY, len(nights) - 2):
+                # any three consecutive nights, clean or not: count a catch only when the injection
+                # produced a check-in that the real nights did not already have
+                had = any(base[pid][j]["level"] >= 2 for j in (k, k + 1, k + 2))
+                if not had:
+                    res_any = run(inject(nights, k, scale, sev), "auto")
+                    any_trials += 1
+                    any_new += any(res_any[j]["level"] >= 2 for j in (k, k + 1, k + 2))
                 # skip positions where the real nights were already flagged around the injection
                 if any(base[pid][j]["level"] >= 1 for j in (k, k + 1, k + 2)) or base[pid][k - 1]["level"] >= 2:
                     continue
@@ -93,15 +114,18 @@ def main() -> int:
         rows.append({"scale": scale, "trials": trials, "watch_on_night_1": watch1, "checkin_by_night_2": checkin2,
                      "checkin_by_night_3": checkin3,
                      "checkin_rate_by_night_3": round(checkin3 / trials, 3) if trials else None,
+                     "interval_95_by_night_3_pct": wilson(checkin3, trials),
+                     "any_three_nights": {"trials": any_trials, "checkin_by_night_3": any_new,
+                                          "interval_95_pct": wilson(any_new, any_trials)},
                      "change_at_peak": s2, "per_band": per_band})
-        print(scale, trials, "watch n1", watch1, "check-in by n2", checkin2, "by n3", checkin3, s2, flush=True)
+        print(scale, trials, "watch n1", watch1, "by n2", checkin2, "by n3", checkin3, "| any-3:", any_new, "of", any_trials, flush=True)
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
         "bands": len(bands), "full_size": FULL, "night_hours_since_onset": list(NIGHT_HOURS),
         "share_of_peak_on_each_night": {k: [round(x, 2) for x in v] for k, v in sev.items()},
         "rows": rows,
-        "note": ("Real noise, injected change. Skin temperature is only injected on the band that has it (the team wearer); "
+        "note": ("Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); "
                  "the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon "
                  "volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this "
                  "measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."),

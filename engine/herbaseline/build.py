@@ -32,7 +32,7 @@ HALF_HOUR = 30 * 60 * 1000
 NIGHT_KEYS = ["date", "start_ms", "end_ms", "start_local", "end_local", "hours", "asleep_hours", "fragmentation",
               "sleep_stretches", "longest_stretch_hours", "pooled_sessions", "pooled_asleep_hours",
               "hr", "resting_hr", "hrv", "resp", "temp", "spo2", "pulse_amp", "pulse_drift", "pulse_drift_detail", "pulse_screen_positive", "pulse_ood", "raw_ppg",
-              "wavelength_agreement",
+              "wavelength_agreement", "raw_trust", "pulse_untrusted",
               "steps", "late_workout", "late_workout_note", "sensorbio_scores", "sources"]
 
 
@@ -165,10 +165,27 @@ def wearer_moments(nights: list[dict[str, Any]], results: list[dict[str, Any]]) 
     return sorted(out, key=lambda m: m["t"])
 
 
-def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, Any]], thr: float) -> dict[str, Any] | None:
+def load_pulse_by_date() -> dict[str, dict[str, Any]]:
+    pm = config.ARTIFACTS_DIR / "pulse_model.json"
+    out: dict[str, dict[str, Any]] = {}
+    if pm.exists():
+        try:
+            for n in json.loads(pm.read_text()).get("band_application", {}).get("nights", []):
+                out[n["date"]] = n
+        except Exception:
+            pass
+    return out
+
+
+def prepare_real_nights(pseud: str, pulse_by_date: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """The exact nights the shipped artifacts score for one real band (steps, pulse flags, trust,
+    coarse times). stats.py, sensitivity.py and hybrid.py use this too, so every page agrees."""
+    is_wearer = pseud == config.WEARER_PSEUDONYM
+    if pulse_by_date is None:
+        pulse_by_date = load_pulse_by_date() if is_wearer else {}
     nights = features.nights_for(pseud)
     if len(nights) < 5:
-        return None
+        return []
     steps = daily_steps_api(pseud)
     scores = api_scores(pseud)
     for n in nights:
@@ -193,29 +210,52 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
             n["start_local"] = dt.datetime.fromtimestamp(n["start_ms"] / 1000, TZ).strftime("%Y-%m-%dT%H:%M")
             n["end_local"] = dt.datetime.fromtimestamp(n["end_ms"] / 1000, TZ).strftime("%Y-%m-%dT%H:%M")
             n["hours"] = round(n["hours"] * 2) / 2
-    if is_wearer and pulse_by_date:
-        # personal pulse-shape drift from our own raw-PPG beat features (leave-one-out baseline)
-        feats = [pulse_by_date.get(n["date"], {}).get("features") for n in nights]
-        hindsight = drift_series(feats, "loo")
-        prospective = drift_series(feats, "causal")     # earlier nights only: what a live system has
-        for n, d, c in zip(nights, hindsight, prospective):
-            if d:
-                n["pulse_drift"] = d["drift"]
-                n["pulse_screen_positive"] = d["positive"]
-                n["pulse_drift_detail"] = {"n_baseline_nights": d["n_baseline_nights"], "features": d["features"][:4],
-                                           "baseline": "leave-one-out over this person's other nights with raw PPG (hindsight)",
-                                           "prospective": ({"drift": c["drift"], "positive": c["positive"],
-                                                            "n_baseline_nights": c["n_baseline_nights"]} if c else None)}
     if is_wearer:
+        # signal trust from the raw PPG: three wavelengths agree AND the pulse is not weak
         wa = config.ARTIFACTS_DIR / "wavelength_agreement.json"
+        untrusted: set[str] = set()
         if wa.exists():
-            by = {r["date"]: r for r in json.loads(wa.read_text()).get("nights", [])}
+            wj = json.loads(wa.read_text())
+            by = {r["date"]: r for r in wj.get("nights", [])}
+            rule = wj.get("trust_rule", {})
             for n in nights:
                 r = by.get(n["date"])
                 if r:
                     s = r["still"]
                     n["wavelength_agreement"] = {"agree": s["all_three_agree"], "checked": s["bursts_checked"],
                                                  "share": s["agree_share"], "median_spread_bpm": s["median_spread_bpm"]}
+                    n["raw_trust"] = {"trusted": bool(r.get("trusted_night", True)), "trusted_bursts": r.get("trusted_bursts"),
+                                      "bursts_checked": s["bursts_checked"], "weak_pulse": bool(r.get("weak_pulse_night")),
+                                      "median_pulse_pct": r.get("median_pulse_pct"),
+                                      "own_median_pulse_pct": rule.get("own_median_pulse_pct"),
+                                      "pulse_floor_pct": rule.get("amp_floor_pct")}
+                    if not n["raw_trust"]["trusted"]:
+                        untrusted.add(n["date"])
+        if pulse_by_date:
+            # personal pulse-shape drift from our own raw-PPG beat features. Untrusted nights neither get a
+            # drift value nor enter anyone else's baseline: the trust rule changes what the engine uses.
+            feats = [None if n["date"] in untrusted else pulse_by_date.get(n["date"], {}).get("features") for n in nights]
+            hindsight = drift_series(feats, "loo")
+            prospective = drift_series(feats, "causal")     # earlier nights only: what a live system has
+            for n, d, c in zip(nights, hindsight, prospective):
+                if n["date"] in untrusted:
+                    n["pulse_untrusted"] = True
+                    n["pulse_screen_positive"] = False
+                    continue
+                if d:
+                    n["pulse_drift"] = d["drift"]
+                    n["pulse_screen_positive"] = d["positive"]
+                    n["pulse_drift_detail"] = {"n_baseline_nights": d["n_baseline_nights"], "features": d["features"][:4],
+                                               "baseline": "leave-one-out over this person's other trusted nights with raw PPG (hindsight)",
+                                               "prospective": ({"drift": c["drift"], "positive": c["positive"],
+                                                                "n_baseline_nights": c["n_baseline_nights"]} if c else None)}
+    return nights
+
+
+def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, Any]], thr: float) -> dict[str, Any] | None:
+    nights = prepare_real_nights(pseud, pulse_by_date)
+    if not nights:
+        return None
     results = run(nights, "auto")
     trace = api_trace(pseud, 15 * 60 * 1000 if is_wearer else 60 * 60 * 1000, with_detail=is_wearer)
     if is_wearer:
@@ -224,7 +264,7 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
     return {
         "id": pseud, "display": f"Patient {pseud}", "source": "real", "tag": "Real band data",
         "tag_detail": "Team wearer, real band data" if is_wearer else "Real band data, pseudonymized hackathon volunteer",
-        "story": ("Our own wearer, not a postpartum patient. Healthy, with two rough nights that the engine watched and let clear. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."
+        "story": ("Our own wearer, not a postpartum patient. Healthy, with rough nights that the engine watched and let clear, and one real check-in during hackathon week. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."
                   if is_wearer else "Background ward. A real Sensor Bio band worn by a hackathon volunteer, not a postpartum patient. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."),
         "condition": None, "delivered": None, "vignette": None,
         "signals_available": sorted({k for n in nights for k in ("hr", "hrv", "resp", "temp", "spo2") if n.get(k) is not None}),
@@ -441,7 +481,19 @@ def recovery_agreement(patients: list[dict[str, Any]]) -> dict[str, Any] | None:
         r = sorted(rec for _, rec, l in pairs if l == lv)
         if r:
             by_level[str(lv)] = {"nights": len(r), "median_recovery": r[len(r) // 2]}
+    within = []
+    for p in patients:
+        if p["source"] != "real":
+            continue
+        pp = [(n["result"]["score"], (n.get("sensorbio_scores") or {}).get("recovery")) for n in p["nights"]
+              if (n.get("sensorbio_scores") or {}).get("recovery") is not None and n["result"]["grade"] != "unscored"]
+        rho = _spearman([a for a, _ in pp], [b for _, b in pp]) if len(pp) >= 8 else None
+        if rho is not None:
+            within.append(rho)
+    within.sort()
     return {"n_nights": len(pairs), "spearman": _spearman([a for a, _, _ in pairs], [b for _, b, _ in pairs]),
+            "within_person_spearman": within,
+            "within_person_median": within[len(within) // 2] if within else None,
             "median_recovery_by_level": by_level,
             "note": "A sanity check, not a validation: both scores are computed from the same sleeping heart rate and HRV, and nights from the same person are not independent. It shows the engine is not contradicting Sensor Bio's recovery score. The two answer different questions: recovery says how ready, ours says which signals moved against her own baseline and what to ask."}
 
