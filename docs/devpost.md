@@ -38,7 +38,9 @@ It flags and routes. It never diagnoses.
 - **Raw export.** 50 Hz green, red and IR PPG, accelerometer, beat-to-beat intervals and skin temperature, streamed in place.
 - **Raw PPG pipeline.** Accelerometer-gated still bursts, bandpass, beat segmentation, pulse morphology, and a red/IR relative oxygen index. Our own beat detection lands within 1.2 bpm of Sensor Bio's sleeping heart rate on average (rank correlation 0.86), and our uncalibrated oxygen index ranks nights the way Sensor Bio's SpO2 does (rank correlation 0.72, 11 nights).
 - **Pulse-shape drift.** A classifier trained on PPG-BP (219 subjects with cuff readings) gives the direction; the app scores change against her own pulse-shape baseline on our band's overnight PPG. On our wearer's 11 real nights, one drifted past the threshold: the night after a few drinks.
-- **Agreement with Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 29 on check-in nights.
+- **Three wavelengths as a trust check.** Each burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 381 of 440 still bursts (87%) and 3 of 59 moving ones (5%). The accelerometer was never consulted; the light itself says when a beat is real.
+- **Real noise, injected change.** The infection pattern injected onto every run of three clean real nights: at full size the engine reaches a check-in by the third night in 11 of 11 runs; at half size 5 of 11. Small n, stated in the app.
+- **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 29 on check-in nights.
 
 ## Challenges
 

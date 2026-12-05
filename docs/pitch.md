@@ -4,30 +4,21 @@
 
 ## The 3 minutes
 
-**0:00 Hook (20 s).** No slide. Ward on screen, demo clock at Nov 28.
-"Most postpartum emergencies happen at home, after discharge, to a woman who is too tired to notice she is getting sick. She has a newborn. She is not going to call. This band already knows what her body does every night. We made it notice when that changes, and ask her."
+Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the timing follows your voice. The Guided demo button is the fallback: it walks the same story in 15 captioned steps.
 
-**0:20 What it is (20 s).** Stay on the ward.
-"Her Baseline learns each mother's own normal from the Sensor Bio band. When several signals drift from it together, it watches. If it continues, it asks her a few questions or for a cuff reading. Her answers decide whether her care team is told, and how urgently. It flags and routes. It never diagnoses."
+| Time | Click | Say |
+|---|---|---|
+| 0:00 to 0:20 | Ward at the default clock (Sat Nov 28, 9:00 AM). All quiet. | "Many serious complications after birth begin at home, after discharge, and the next routine visit can be weeks away. This is a ward on Sensor Bio bands: four simulated mothers, eight real bands from this hackathon. Nothing is flagged." |
+| 0:20 to 0:45 | Patient R-01, key moment "Mild watch". Scroll to Raw PPG. Toggle a wavelength off and on. | "Real data. Your raw 50 Hz signal, three wavelengths, with the beats our own pipeline found. The three wavelengths agree on heart rate in 87% of still bursts and 5% of moving ones, so the light itself tells us when to trust a beat. Our heart rate is within about a beat a minute of yours on 10 of 11 nights. One night it is not, and we show it." |
+| 0:45 to 1:00 | Beat microscope on Nov 26, then the drift row. | "The night after a few drinks, the pulse shape moved past our threshold, in hindsight and prospectively. One night, one person: an anecdote. It is the computation behind the next patient." |
+| 1:00 to 1:25 | Mother's app, Patient S-02, key moment "Cuff reading requested". Answer the four questions, enter 152/96, skip the wait, 164/108. | "A simulated mother, day 5, normal pressure all pregnancy, heart rate normal. Her pulse shape drifted two nights, so we ask for the real measurement." Let the red screen sit for two seconds. |
+| 1:25 to 1:50 | "Open Patient S-02 in the clinician view". Point at the criterion and the schedule comparison. Click Acknowledge. Go back to her phone. | "A published threshold, not ours. Her next scheduled visit was 16 days away. The nurse acknowledges, and her phone changes." |
+| 1:50 to 2:10 | Mother's app, Patient S-01, key moment "Watch: first night off baseline". Then drag the clock to 3:00 AM. | "The other half of the design. On a watch night her phone says exactly what it says on a quiet day. At 3 AM it says one sentence. Signals alone never route anyone; her answers do." |
+| 2:10 to 2:35 | Quiet by design. Move the dial from 1.5 to 1 and back. Scroll to the injected-change table. | "On 106 real nights during a hackathon: 4 check-ins. One signal moving alone never asks her anything, and every ignored night is listed. We also injected the infection pattern onto the real nights: at full size the engine asks her by the third night in 11 of 11 runs; at half size, 5 of 11. Small numbers, and we say so." |
+| 2:35 to 2:50 | Model card, top three numbers. | "The honest result: pulse shape alone scores 0.70, the same as age and BMI. On the wrist the classifier abstains on every night. So we use change against herself, and it can only ever ask for a cuff." |
+| 2:50 to 3:00 | Back to the ward at Dec 1, 8:10 AM. | "It flags and routes. It does not diagnose. Built on your API and your raw signal." |
 
-**0:40 Story 1, infection pattern (50 s).** Patient S-01, press play on the demo clock.
-- Nov 29: heart rate and breathing move first. Level 1 watch. Switch to her phone: "All steady". She is not alerted for one rough night.
-- Nov 30: temperature joins. Level 2. Her phone asks six questions. Answer them live: breast pain yes, red warm spot yes, fever yes.
-- Back to the ward: she is at the top. "Possible breast infection, same-day call recommended", with the reason in real units and the criterion it came from.
-- Say: "The simulated trajectory is not made up. Its shape is the average drift of 288 real sepsis patients before onset: heart rate first, temperature last."
-
-**1:30 Story 2, blood pressure (35 s).** Patient S-02, jump to "Cuff reading requested".
-- "Postpartum preeclampsia can appear a week after a normal discharge, with a normal heart rate. So we look at the shape of the pulse in the raw PPG, against her own baseline. On our teammate's real raw PPG, the pulse shape drifted past the threshold on exactly one night of eleven: the night after drinks."
-- "Same computation on a simulated woman:" two drifted nights, then the phone asks for a cuff reading. Fill 152/96, then 164/108.
-- Phone: "Call your care team now". Ward: severe-range, ACOG criterion shown.
-
-**2:05 Real data and the quiet patient (35 s).** Patient R-01, then Quiet by design.
-- "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared and the phone stayed silent. Then hackathon week: by Dec 3 the engine asked our own teammate how they were feeling. That check-in is real too."
-- Quiet by design page: "One signal moving alone never raises anything. On the real bands in this room: 4 check-ins in 106 nights, on people living through a hackathon."
-
-**2:40 Sensor Bio and close (20 s).** Sensor Bio page.
-- "REST API over HTTP/2 for every band in the org, raw 50 Hz PPG for the pulse-shape pipeline, and we checked our own beat detection against your nightly numbers: within 1.2 bpm on average."
-- "A band she already wears, a baseline that is hers, and a question at the right moment. That is how she gets seen before she feels sick enough to call."
+Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after three rough nights in hackathon week the engine raised a real check-in on our own teammate.
 
 ## Slide outline (only if slides are required; the app is the deck)
 
@@ -72,6 +63,12 @@ Other wearers are pseudonymized at ingestion; real ids live in one gitignored fi
 
 **What did the API not give you?**
 Skin temperature is only in the raw export, so only our wearer has it. The overnight raw PPG is duty-cycled (about a minute on, a minute off), which is fine for morphology but worth knowing.
+
+**How do you know a beat is real?**
+Three wavelengths give three independent heart rates per burst. They agree within 2 bpm on 381 of 440 still bursts and 3 of 59 moving ones. Agreement is our signal-quality check, and a single-wavelength wearable cannot run it.
+
+**Did you test on real noise?**
+Yes, semi-synthetically: the infection pattern injected onto every run of three clean real nights. Full size: a check-in by night 3 in 11 of 11 runs, by night 2 in 8 of 11. Half size: 5 of 11. Eleven runs is small. Simulated patients alone would have said 100%.
 
 **What would you build next?**
 Validate pulse-shape drift against cuff readings, daytime pulse amplitude from the green PPG bursts, the mental health check-in on the roadmap page, and a validation study with a medical center.
