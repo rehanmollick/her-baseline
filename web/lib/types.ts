@@ -1,0 +1,417 @@
+// Types for the JSON artifacts in /public/artifacts (see docs/ARTIFACTS.md).
+// All times are epoch milliseconds UTC.
+
+export type Level = 0 | 1 | 2 | 3;
+export type Urgency = null | "same_day" | "now";
+export type Status = "quiet" | "watch" | "checkin" | "reassured" | "routed" | "under_care";
+export type CheckinKind = "infection" | "hypertensive" | "hemorrhage" | "heart_failure" | "general";
+export type Condition = "infection" | "hypertensive" | "hemorrhage" | "heart_failure";
+export type Grade = "none" | "single" | "mild" | "strong" | "unscored";
+export type SignalKey = "hr" | "hrv" | "resp" | "spo2" | "temp";
+export type Answers = Record<string, boolean>;
+
+export interface IntradayInfo {
+  t: number;
+  hr_rise_bpm?: number;
+  amp_drop_pct?: number;
+  temp_rise?: number;
+  hours?: number;
+  hr_now?: number;
+  hr_usual?: number;
+}
+
+export interface TimelineEntry {
+  t: number;
+  kind: "night" | "intraday";
+  date: string;
+  level: 0 | 1 | 2;
+  score: number;
+  grade: Grade;
+  checkin_kind: CheckinKind | null;
+  reason: string;
+  headline: string;
+  detail: string;
+  pattern: string | null;
+  resolved: boolean;
+  intraday?: IntradayInfo;
+}
+
+export interface CheckinResponse {
+  t: number;
+  type: "checkin";
+  kind: CheckinKind;
+  answers: Answers;
+}
+
+export interface CuffResponse {
+  t: number;
+  type: "cuff";
+  systolic: number;
+  diastolic: number;
+  heart_rate?: number | null;
+}
+
+export type Response = CheckinResponse | CuffResponse;
+
+export interface CareEvent {
+  t: number;
+  type: "care_ack" | "care_note" | "care_resolved";
+  text: string;
+}
+
+export interface KeyMoment {
+  label: string;
+  t: number;
+}
+
+export interface Vignette {
+  age: number;
+  delivery: string;
+  feeding: string;
+  risk_factors: string[];
+  summary: string;
+}
+
+export interface PatientIndex {
+  id: string;
+  display: string;
+  source: "simulated" | "real";
+  tag: "Simulated" | "Real band data";
+  tag_detail: string;
+  story: string;
+  condition: Condition | null;
+  delivered: string | null;
+  vignette: Vignette | null;
+  signals_available: SignalKey[];
+  timeline: TimelineEntry[];
+  scripted: Response[];
+  care: CareEvent[];
+  key_moments: KeyMoment[];
+  last_data_t: number;
+}
+
+export interface SignalResult {
+  key: SignalKey | string;
+  label: string;
+  unit: string;
+  value: number;
+  usual_low: number;
+  usual_high: number;
+  baseline_median: number;
+  z: number;
+  direction: "worse" | "better" | "usual";
+  delta: number;
+  text: string;
+  word: string;
+}
+
+export interface BaselineBand {
+  median: number;
+  low: number;
+  high: number;
+  n: number;
+}
+
+export interface NightResult {
+  grade: Grade;
+  score: number;
+  level: 0 | 1 | 2;
+  level_name: string;
+  level_reason: string;
+  headline: string;
+  detail: string;
+  rule: string | null;
+  signals: SignalResult[];
+  moved: string[];
+  confidence: { value: number; label: "high" | "medium" | "low"; reasons: string[] };
+  pattern: string | null;
+  pattern_text: string | null;
+  pattern_evidence: string[];
+  checkin_kind: CheckinKind | null;
+  baseline: Record<string, BaselineBand>;
+  baseline_mode: "causal" | "loo";
+  streak: number;
+  resolved: boolean;
+  downgraded_from: string | null;
+}
+
+export interface Night {
+  date: string;
+  t: number;
+  start_ms: number;
+  end_ms: number;
+  start_local: string;
+  end_local: string;
+  hours: number;
+  asleep_hours: number;
+  fragmentation: number;
+  hr: number | null;
+  resting_hr?: number | null;
+  hrv: number | null;
+  resp: number | null;
+  temp?: number | null;
+  spo2?: number | null;
+  pulse_amp?: number | null;
+  pulse_prob?: number | null;
+  pulse_screen_positive?: boolean | null;
+  steps?: number | null;
+  late_workout?: boolean;
+  sources: Record<string, string>;
+  result: NightResult;
+}
+
+export interface TracePoint {
+  t: number;
+  hr?: number | null;
+  temp?: number | null;
+  resp?: number | null;
+  hrv?: number | null;
+  amp?: number | null;
+  steps?: number | null;
+}
+
+export interface Simulation {
+  seed: number;
+  seeds_tried?: number;
+  seed_note?: string;
+  baseline?: Record<string, number>;
+  condition?: string;
+  onset?: string;
+  effects_at_full_severity?: Record<string, number>;
+  shape_source?: string;
+  variability_source?: string;
+}
+
+export interface Patient extends PatientIndex {
+  nights: Night[];
+  trace: TracePoint[];
+  trace_step_min: number;
+  simulation?: Simulation;
+}
+
+export interface WardIndex {
+  version: number;
+  product: string;
+  generated_at: string;
+  tz_offset_min: number;
+  demo: { start: number; end: number; default: number };
+  pulse_threshold: number;
+  simulation_variability?: Record<string, number>;
+  raw_validation?: RawValidation;
+  patients: PatientIndex[];
+}
+
+// ---- clinical_rules.json ----
+
+export interface BpThreshold {
+  systolic: number;
+  diastolic?: number;
+  level: number;
+  urgency: Urgency;
+  criterion: string;
+}
+
+export interface CheckinQuestion {
+  id: string;
+  text: string;
+  group: string;
+}
+
+export interface CheckinRoutingRule {
+  when_any_group: string[];
+  level: number;
+  urgency: Urgency;
+  route: string;
+  criterion: string;
+}
+
+export interface CheckinSpec {
+  title: string;
+  why: string;
+  questions: CheckinQuestion[];
+  needs_cuff?: boolean;
+  routing: CheckinRoutingRule[];
+  none: { level: number; route: string };
+}
+
+export interface ClinicalRules {
+  version: number;
+  note: string;
+  blood_pressure: {
+    same_day: BpThreshold & { diastolic: number };
+    urgent: BpThreshold & { diastolic: number };
+    low: BpThreshold;
+    readings_required: number;
+    minutes_between: number;
+  };
+  shock_index: {
+    flag: { value: number; level: number; urgency: Urgency; criterion: string };
+    urgent: { value: number; level: number; urgency: Urgency; criterion: string };
+  };
+  maternal_early_warning: Record<string, string | number>;
+  checkins: Record<CheckinKind, CheckinSpec>;
+}
+
+// ---- rule outcomes ----
+
+export interface RuleOutcome {
+  level: number | null;
+  urgency: Urgency;
+  route?: string | null;
+  criterion: string | null;
+  value?: number;
+  positive?: string[];
+}
+
+export interface ResponseOutcome {
+  level: number;
+  urgency: Urgency;
+  route: string | null;
+  criterion: string | null;
+  status: "none" | "waiting" | "routed" | "reassured";
+  value?: number;
+  positive?: string[];
+}
+
+export interface CuffReading {
+  systolic: number;
+  diastolic: number;
+}
+
+// ---- state at a clock time ----
+
+export interface PatientState {
+  level: Level;
+  status: Status;
+  urgency: Urgency;
+  route: string | null;
+  criterion: string | null;
+  entry_t: number | null;
+  score: number;
+  episode: { kind: CheckinKind; start_t: number } | null;
+  prompt: { kind: CheckinKind; since_t: number } | null;
+  answers: Answers | null;
+  cuff: CuffResponse[];
+  acknowledged_t: number | null;
+}
+
+export interface StateVector {
+  id: string;
+  t: number;
+  level: number;
+  status: Status;
+  urgency: Urgency;
+}
+
+// ---- ppg_snippets.json ----
+
+export interface PpgSnippet {
+  date: string;
+  note?: string;
+  start_local?: string;
+  fs: number;
+  channel?: string;
+  raw?: number[];
+  filtered?: number[];
+  filtered_note?: string;
+  beat_peaks?: number[];
+  beat_feet?: number[];
+  hr_bpm?: number;
+  red?: number[];
+  ir?: number[];
+  green?: number[];
+}
+
+export interface BeatTemplate {
+  label?: string;
+  channel?: string;
+  n_beats?: number;
+  n_subjects?: number;
+  points: number[];
+}
+
+export interface PpgSnippets {
+  generated_at?: string;
+  note?: string;
+  templates?: {
+    note?: string;
+    band_nights?: Record<string, BeatTemplate>;
+    ppg_bp_normal?: BeatTemplate;
+    ppg_bp_hypertension?: BeatTemplate;
+  };
+  // patient id -> snippets (e.g. "R-01")
+  [patientId: string]: unknown;
+}
+
+// ---- sensorbio_usage.json ----
+
+export interface UsageCoverageRow {
+  patient: string;
+  sleep_sessions?: number;
+  main_nights?: number;
+  nights_with_hr_hrv_resp?: number;
+  first_night?: string;
+  last_night?: string;
+  median_hours?: number;
+  [k: string]: unknown;
+}
+
+export interface SensorBioUsage {
+  endpoints?: Record<string, { calls: number; bytes?: number }>;
+  last_sync?: string;
+  http_version?: string;
+  coverage?: {
+    members?: number;
+    date_range?: string[];
+    members_with_5_plus_nights?: number;
+    rows?: UsageCoverageRow[];
+  };
+}
+
+// ---- pulse_model.json (read defensively; everything optional) ----
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type PulseModel = Record<string, any>;
+
+// ---- engine_stats.json (read defensively) ----
+
+export interface EngineStats {
+  generated_at?: string;
+  healthy_simulated?: {
+    simulated_healthy_patients?: number;
+    nights_scored?: number;
+    single_signal_nights_ignored?: number;
+    watch_nights?: number;
+    checkin_nights?: number;
+    watch_rate_per_night?: number;
+    checkin_rate_per_night?: number;
+    patients_with_any_false_checkin?: number;
+    note?: string;
+  };
+  simulated_conditions?: {
+    patient: string;
+    condition: string;
+    runs: number;
+    reached_checkin: number;
+    first_checkin_named_the_pattern: number;
+    median_hours_from_onset_to_checkin: number;
+    note?: string;
+  }[];
+  real_bands?: {
+    people?: number;
+    nights_scored?: number;
+    quiet?: number;
+    single_signal_ignored?: number;
+    held_back_low_confidence?: number;
+    watch?: number;
+    checkin?: number;
+    note?: string;
+  };
+}
+
+export interface RawValidation {
+  n_nights?: number;
+  heart_rate?: { n?: number; mean_abs_diff_bpm?: number; mean_diff_bpm?: number; spearman?: number; note?: string };
+  oxygen?: { n?: number; spearman?: number; note?: string };
+  pairs?: { date: string; raw_hr?: number | null; api_hr?: number | null; raw_oxygen_index?: number | null; api_spo2?: number | null }[];
+}

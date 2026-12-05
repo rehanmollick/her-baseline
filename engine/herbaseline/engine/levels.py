@@ -18,6 +18,7 @@ from .patterns import match_pattern
 from . import rules as R
 
 DEVIATING = (GRADE_MILD, GRADE_STRONG)
+TWO_NIGHT_SCORE = 110   # combined score of two consecutive deviating nights needed for a check-in
 LEVEL_NAMES = {0: "Quiet", 1: "Watch", 2: "Check-in", 3: "Contact care team"}
 
 
@@ -43,12 +44,16 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
                 rising = r["score"] >= prev["score"] + 10
                 # an illness keeps pushing the same signals; noise picks different ones each night
                 shared = sorted(set(r.get("moved") or []) & set(prev.get("moved") or []))
-                if shared and (r["grade"] == GRADE_STRONG or rising):
+                # sustained is not enough on its own: the two nights together must be substantial
+                substantial = r["score"] + prev["score"] >= TWO_NIGHT_SCORE
+                if shared and substantial and (r["grade"] == GRADE_STRONG or rising):
                     level = 2
                     reason = (f"Away from baseline {streak} nights in a row"
                               + (" and rising." if rising else ".") + " Time to ask her how she feels.")
                 elif not shared:
                     reason = f"Off baseline {streak} nights, but different signals each night. Still watching quietly."
+                elif not substantial:
+                    reason = f"Off baseline {streak} nights, but the change is small. Still watching quietly."
                 else:
                     reason = f"Mild change for {streak} nights, not rising. Still watching quietly."
         # patterns that escalate on their own evidence

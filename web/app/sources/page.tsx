@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import { DocPage, Section } from "@/components/ui/DocPage";
+
+export const metadata: Metadata = { title: "Sources" };
+
+export default function Page() {
+  return (
+    <DocPage eyebrow="Sources" title="Where the data and the thresholds come from" lead="Every dataset and clinical rule used in this demonstration, and what each one is used for.">
+      <Section title="Band data">
+        <ul>
+          <li>
+            <strong>Sensor Bio REST API</strong> (developers.sensorbio.com). Nightly sleep metrics, biometrics, scores and
+            steps for the bands in the hackathon organization. Members are mapped to stable pseudonyms at ingestion.
+          </li>
+          <li>
+            <strong>Sensor Bio raw export</strong> for the team wearer: 50 Hz green, red and infrared PPG, accelerometer
+            and skin temperature. Used for beat detection, the relative oxygen index and the pulse-shape pipeline.
+          </li>
+        </ul>
+      </Section>
+      <Section title="Public datasets">
+        <ul>
+          <li>
+            <strong>PPG-BP Database.</strong> Liang Y, Chen Z, Liu G, Elgendi M. A new, short-recorded photoplethysmogram
+            dataset for blood pressure monitoring in China. Scientific Data 5, 180020 (2018). Figshare, DOI
+            10.6084/m9.figshare.5459299. Used to train the pulse-shape screen.
+          </li>
+          <li>
+            <strong>PhysioNet/Computing in Cardiology Challenge 2019</strong> (early prediction of sepsis from clinical
+            data), physionet.org/content/challenge-2019/1.0.0. Used for the shape of a deterioration trajectory in the
+            infection simulation.
+          </li>
+          <li>
+            <strong>VitalDB</strong>, physionet.org/content/vitaldb/1.0.0. Reference for how heart rate and pulse
+            amplitude change during bleeding. Each simulated patient states the shape source it actually used.
+          </li>
+        </ul>
+      </Section>
+      <Section title="Clinical rules">
+        <ul>
+          <li>
+            <strong>Maternal Early Warning Criteria.</strong> Mhyre JM et al., 2014. Heart rate under 50 or over 120,
+            respiratory rate under 10 or over 30, oxygen saturation under 95, systolic pressure under 90 or over 160,
+            diastolic over 100.
+          </li>
+          <li>
+            <strong>ACOG blood pressure thresholds.</strong> Systolic 140 or diastolic 90 for hypertension; systolic 160
+            or diastolic 110 for severe range.
+          </li>
+          <li>
+            <strong>Postpartum shock index, the rule of 1s.</strong> Heart rate divided by systolic pressure; 0.9 or more
+            is flagged, 1.0 or more is urgent.
+          </li>
+          <li>
+            <strong>UK national postnatal maternity early warning score</strong> (PMC11097818), as a cross-check on the
+            vital sign ranges.
+          </li>
+        </ul>
+        <p>The thresholds the app routes on are in one shared file, clinical_rules.json, read by both the Python engine and this app.</p>
+      </Section>
+    </DocPage>
+  );
+}
