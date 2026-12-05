@@ -261,11 +261,16 @@ test.describe("on a phone", () => {
   test("the guided demo can be walked to the end with its own buttons", async ({ page }) => {
     test.setTimeout(120_000);
     await fresh(page);
-    await page.getByTestId("tour-start-hero").click();
+    // the button can be tapped before the page has hydrated; tap until the strip appears
+    await expect(async () => {
+      await page.getByTestId("tour-start-hero").click();
+      await expect(page.getByTestId("tour")).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
     const N = 15;
     for (let i = 0; i < N; i++) {
       await expect(page.getByTestId("tour")).toContainText(`${i + 1} of ${N}`);
-      await beat(page, PACE * 2);
+      // let the step's page load: the play button only appears once the tour is on that page
+      await page.waitForTimeout(900);
       if (await page.getByTestId("tour-play").isVisible()) {
         await page.getByTestId("tour-play").click();
         await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 40_000 });
