@@ -2,46 +2,47 @@
 
 Newest first.
 
-## Morning report (Sat Dec 5; drafted 4:25 AM CT, refreshed at 7:30 AM CT)
+## Morning report (Sat Dec 5, written 6:15 AM CT for 7:30)
 
-**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met. The app builds from a fresh clone with `npm run demo` (checked again at 4:20 AM, all routes 200). 73 engine tests, 17 web unit tests, 5 end-to-end walks, the full mother's-app walk, CI green. No key, email or name in tracked files.
+**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now: 73 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
-**Scores from independent critiques overnight:** 77 → 83 → 89 → 91 (informed, four seats), and **81** from a first-time judge who was told nothing. The 81 is the one to believe for an unattended judge: the home page did not say what the product was. That is now fixed; a re-score is running.
+**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
-**Look at these first** (all in `qa/screens/morning/`):
-- [01-ward-home.png](qa/screens/morning/01-ward-home.png): the new home pitch and "Start the guided demo"
+**Look at these first** (in `qa/screens/morning/`):
+- [01-ward-home.png](qa/screens/morning/01-ward-home.png): home, with the pitch, the rule and "Start the guided demo"
 - [02-ward-routed.png](qa/screens/morning/02-ward-routed.png): ward with one mother not yet acknowledged
-- [03-patient-call-now.png](qa/screens/morning/03-patient-call-now.png): clinician detail at call-now
-- [04-her-phone-call-now.png](qa/screens/morning/04-her-phone-call-now.png): her phone at the same moment
-- [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page her partner opens
-- [11-three-seats.png](qa/screens/morning/11-three-seats.png): new, her phone, the hand-off page and the nurse's row side by side on one clock
-- [06-real-band.png](qa/screens/morning/06-real-band.png): our wearer, raw PPG
-- [09-replay.png](qa/screens/morning/09-replay.png): new, a real night replayed burst by burst
-- [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): three wavelengths and the trust rule
+- [11-three-seats.png](qa/screens/morning/11-three-seats.png): new, "All three views": her phone, the hand-off page, the nurse's row, one clock
+- [03-patient-call-now.png](qa/screens/morning/03-patient-call-now.png) and [04-her-phone-call-now.png](qa/screens/morning/04-her-phone-call-now.png): both sides at call-now
+- [05-hand-off-page.png](qa/screens/morning/05-hand-off-page.png): new, the page someone she trusts opens
+- [06-real-band.png](qa/screens/morning/06-real-band.png), [09-replay.png](qa/screens/morning/09-replay.png), [10-wavelengths.png](qa/screens/morning/10-wavelengths.png): real band, a night replayed, three wavelengths
 - [07-quiet.png](qa/screens/morning/07-quiet.png), [08-phone-390.png](qa/screens/morning/08-phone-390.png)
-- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (96 s, captions, no sound). Script to read over it: `docs/video-narration.md`.
+- Video: [qa/video/demo-latest.mp4](qa/video/demo-latest.mp4) (96 s, captions, no sound). Words to read over it: `docs/video-narration.md`.
+- Fastest way to see everything: `npm run demo`, open the ward, press **Start the guided demo** (15 steps, about 4 minutes; it plays her answers and cuff readings itself and you press Acknowledge).
 
-**What changed overnight (since about midnight).**
-- Evidence: three-wavelength agreement (381 of 440 still bursts, 3 of 59 moving), a trust rule that names the one night our own pipeline got wrong and withholds its result, daytime pulse size, an injected-change test on real nights, a sensitivity dial that re-scores everything.
-- Safety: red-flag answers end the questions and route at once; bleeding check needs a pulse; absolute limits; one signal three nights running becomes a watch; unanswered check-ins become the care team's task.
-- Product: home pitch, 15-step guided demo that plays her answers and ends on numbers, clock pauses when someone is routed, Replay a night, hand-off page for a partner, "what our own reviews caught" on Limitations, phone and small-laptop fixes.
-- Docs: README with screenshots, pitch click path with Q&A, Devpost draft, video narration.
+**What changed overnight.**
+- **Safety (found by our own reviews, all fixed and tested):** a nurse's acknowledgement no longer removes "Call 911 now" in an emergency or the 911 button on call-now; red-flag answers end the questions and route at once; a bleeding check needs a pulse; her phone no longer says the care team is "in touch" when nobody has called.
+- **Evidence:** three-wavelength agreement (381 of 440 still bursts, 3 of 59 moving), a trust rule that names the one night our pipeline got wrong and withholds its result (set after the fact, and every page says so), daytime pulse size, an injected-change test on real nights with one miss shown on purpose, a sensitivity dial that re-scores the engine.
+- **Product:** home pitch with the rule in one sentence; guided demo that plays her side and ends on numbers; "play the week" pauses each time someone needs a nurse, in story order; Replay a night; hand-off page; All three views; "No one picked up" reaches the ward; Limitations lists what each review caught.
+- **First-run clarity:** real bands are "Band R-xx"; Sensor Bio page folds its lower sections; Quiet page leads with the real-band result; captions trimmed to two lines.
+- **Guard rails:** `scripts/check_numbers.py` checks 24 hard-coded numbers in docs, tour and video script against the data, in `npm test` and CI.
+- **Data:** synced at 5:55 AM. No new nights yet (bands upload after people wake); nothing in the demo changed except sync times.
 
-**Decisions for you to review** (full list under "Decisions made" below).
-1. **Our wearer's real nights raise a real check-in in hackathon week** (Dec 3 and 4). I left it in and say so in the pitch. Remove it if the wearer would rather not show it.
-2. **The trust rule's two cuts were set after seeing the one bad night.** Every page and doc now says so. Keep, or drop the claim to "pulse size explains the night".
-3. **Real bands are now called "Band R-xx"**, not "Patient R-xx" (two first-time judges tripped on it). One line in the data build; say so if you prefer the old name.
-4. **Hand-off page and "All three views"** are new since 4 AM. The hand-off is display only: it never changes a level or counts as the care team's acknowledgement. Cut it if it feels like one view too many.
-5. Guided demo is 15 steps; S-03 and S-04 are mentioned on the last step but no longer visited. It now plays her check-in and cuff entry itself, and the viewer presses Acknowledge.
+**Decisions for you to review** (full list under "Decisions made").
+1. **Our wearer's real nights raise a real check-in in hackathon week** (Dec 3 and 4). It is now a guided-demo step ("it asked our own teammate") because judges wanted a real band going through the levels. Remove it if the wearer would rather not show it.
+2. **The trust rule's two cuts were set after seeing the one bad night.** Every page and doc says so. Keep, or drop to "pulse size explains the night".
+3. **Real bands are "Band R-xx"**, no longer "Patient R-xx". One line in the data build if you prefer the old name.
+4. **Three new surfaces since 4 AM:** hand-off page, All three views, and the "No one picked up" flag. All display only: none changes a level or counts as the care team's acknowledgement. Cut any that feels like one too many.
+5. **S-04 answers her targeted check-in 2.5 hours after it is sent** (was 45 minutes) so that playing the week pauses on the infection story first.
+6. Not done on purpose: opening the ward on a busy moment (the quiet ward is the claim); reading the paused row aloud; text-to-speech narration.
 
 **What I want from you.**
-1. **A voice and a wrist for the video.** Read `docs/video-narration.md` over `qa/video/demo-latest.mp4` in one take, and film two seconds of the band on a wrist. Every critic said a silent video will not be reposted. I rejected text-to-speech.
-2. **Ten minutes with the band loosened one notch**, then sync. That turns the trust rule from a description of one night into a prediction, the only new evidence still obtainable. Tell me when it is done and I will pull it.
-3. **The team number** for the Devpost draft and title slide (still a placeholder).
-4. **Click "Start the guided demo" once yourself** and tell me any step that reads wrong aloud. Put notes in `STEER.md`.
-5. If you want fresh nights in the demo, say so; otherwise I will run `npm run sync` and rebuild once this morning and keep the result only if every test still passes.
+1. **A voice and a wrist for the video.** One take reading `docs/video-narration.md` over `qa/video/demo-latest.mp4`, and two seconds of the band on a wrist. Every reviewer, informed or not, said a silent video with no person will not be reposted.
+2. **Ten minutes with the band loosened one notch**, then sync the band. That turns the trust rule from a description of one night into a prediction: the only new evidence still obtainable. Tell me (STEER.md) and I will pull it and add the result, whichever way it comes out.
+3. **Sync your band when you are up** so last night is in the demo; I will pull again mid-morning.
+4. **The team number** for the Devpost draft and title slide.
+5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
-**Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
+**Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
 ## Sat Dec 5, 5:33 AM CT
 **Cycle 11: seventh review (adversarial bug hunt), 91/100** (creativity 32, SDK 24, demo 18, polish 17). File: `qa/critique-20261205-0530.md`. The guided demo survived two full runs at both sizes plus Back, Skip, reload and restart with no errors. Bugs it found, all fixed:
