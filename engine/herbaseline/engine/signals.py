@@ -12,17 +12,18 @@ class Signal:
     adverse: int          # +1 if higher is worse, -1 if lower is worse
     floor: float          # minimum robust sigma, so tiny natural variation never looks like a big z
     log: bool = False     # score in log space (HRV is right-skewed)
+    edge: float = 0.0     # dead zone: a value this close to the edge of her usual range does not count as moved
     decimals: int = 0
     up_word: str = "higher"
     down_word: str = "lower"
 
 
 SIGNALS: dict[str, Signal] = {
-    "hr": Signal("hr", "sleeping heart rate", "bpm", +1, floor=1.5, decimals=0),
-    "hrv": Signal("hrv", "heart rate variability", "ms", -1, floor=0.2, log=True, decimals=0),
-    "resp": Signal("resp", "breathing rate", "breaths/min", +1, floor=0.4, decimals=1, up_word="faster", down_word="slower"),
-    "temp": Signal("temp", "skin temperature", "°C", +1, floor=0.2, decimals=1, up_word="warmer", down_word="cooler"),
-    "spo2": Signal("spo2", "blood oxygen estimate", "%", -1, floor=1.5, decimals=0),
+    "hr": Signal("hr", "sleeping heart rate", "bpm", +1, floor=1.5, decimals=0, edge=0.5),
+    "hrv": Signal("hrv", "heart rate variability", "ms", -1, floor=0.2, log=True, decimals=0, edge=1.0),
+    "resp": Signal("resp", "breathing rate", "breaths/min", +1, floor=0.4, decimals=1, up_word="faster", down_word="slower", edge=0.1),
+    "temp": Signal("temp", "skin temperature", "°C", +1, floor=0.2, decimals=1, up_word="warmer", down_word="cooler", edge=0.05),
+    "spo2": Signal("spo2", "blood oxygen estimate", "%", -1, floor=1.5, decimals=0, edge=0.5),
 }
 
 # thresholds for the multi-signal rule

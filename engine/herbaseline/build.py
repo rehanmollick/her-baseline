@@ -195,12 +195,16 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
     if is_wearer and pulse_by_date:
         # personal pulse-shape drift from our own raw-PPG beat features (leave-one-out baseline)
         feats = [pulse_by_date.get(n["date"], {}).get("features") for n in nights]
-        for n, d in zip(nights, drift_series(feats, "loo")):
+        hindsight = drift_series(feats, "loo")
+        prospective = drift_series(feats, "causal")     # earlier nights only: what a live system has
+        for n, d, c in zip(nights, hindsight, prospective):
             if d:
                 n["pulse_drift"] = d["drift"]
                 n["pulse_screen_positive"] = d["positive"]
                 n["pulse_drift_detail"] = {"n_baseline_nights": d["n_baseline_nights"], "features": d["features"][:4],
-                                           "baseline": "leave-one-out over this person's other nights with raw PPG"}
+                                           "baseline": "leave-one-out over this person's other nights with raw PPG (hindsight)",
+                                           "prospective": ({"drift": c["drift"], "positive": c["positive"],
+                                                            "n_baseline_nights": c["n_baseline_nights"]} if c else None)}
     results = run(nights, "auto")
     trace = api_trace(pseud, 15 * 60 * 1000 if is_wearer else 60 * 60 * 1000, with_detail=is_wearer)
     if is_wearer:
@@ -387,16 +391,25 @@ def raw_validation(wearer: dict[str, Any] | None) -> dict[str, Any] | None:
     ox_pairs = [(n["raw_ppg"]["relative_oxygen_index"], n["spo2"]) for n in rows
                 if n["raw_ppg"].get("relative_oxygen_index") is not None and n.get("spo2")]
     diffs = [a - b for a, b in hr_pairs]
+    worst_i = max(range(len(diffs)), key=lambda i: abs(diffs[i]))
+    rest = [d for i, d in enumerate(diffs) if i != worst_i]
+    worst = rows[worst_i]
     return {
         "n_nights": len(rows),
         "heart_rate": {"n": len(hr_pairs), "mean_abs_diff_bpm": round(sum(abs(d) for d in diffs) / len(diffs), 2),
                        "mean_diff_bpm": round(sum(diffs) / len(diffs), 2),
                        "spearman": _spearman([a for a, _ in hr_pairs], [b for _, b in hr_pairs]),
-                       "note": "Heart rate from our own beat detection on raw IR PPG (still bursts) vs Sensor Bio's average sleeping heart rate from /v1/sleep."},
+                       "worst_night": {"date": worst["date"], "diff_bpm": round(diffs[worst_i], 2),
+                                       "pulse_amplitude_pct": worst.get("pulse_amp"),
+                                       "median_pulse_amplitude_pct": sorted(n.get("pulse_amp") or 0 for n in rows)[len(rows) // 2]},
+                       "mean_abs_diff_without_worst_bpm": round(sum(abs(d) for d in rest) / len(rest), 2),
+                       "range_without_worst_bpm": [round(min(rest), 2), round(max(rest), 2)],
+                       "note": "Heart rate from our own beat detection on raw IR PPG (still bursts) vs Sensor Bio's average sleeping heart rate from /v1/sleep. Ours reads higher on every night; we have not established why (different minutes are averaged). One person, 11 nights: direction only."},
         "oxygen": {"n": len(ox_pairs), "spearman": _spearman([a for a, _ in ox_pairs], [b for _, b in ox_pairs]),
-                   "note": "Our uncalibrated red/IR relative oxygen index vs Sensor Bio's nightly SpO2 from /v1/sleep. Rank correlation only; our index is not a percentage."},
+                   "note": "Our uncalibrated red/IR ratio R (lower R goes with higher oxygen) vs Sensor Bio's nightly SpO2 from /v1/sleep. Rank correlation only, 11 nights from one person."},
         "pairs": [{"date": n["date"], "raw_hr": n["raw_ppg"]["hr_bpm"], "api_hr": n.get("hr"),
-                   "raw_oxygen_index": n["raw_ppg"].get("relative_oxygen_index"), "api_spo2": n.get("spo2")} for n in rows],
+                   "raw_oxygen_index": n["raw_ppg"].get("relative_oxygen_index"), "raw_r_ratio": n["raw_ppg"].get("r_ratio"),
+                   "pulse_amplitude_pct": n.get("pulse_amp"), "api_spo2": n.get("spo2")} for n in rows],
     }
 
 
@@ -419,7 +432,7 @@ def recovery_agreement(patients: list[dict[str, Any]]) -> dict[str, Any] | None:
             by_level[str(lv)] = {"nights": len(r), "median_recovery": r[len(r) // 2]}
     return {"n_nights": len(pairs), "spearman": _spearman([a for a, _, _ in pairs], [b for _, b, _ in pairs]),
             "median_recovery_by_level": by_level,
-            "note": "Our 0 to 100 deviation score vs Sensor Bio's recovery score from /v1/scores on the same real nights. A negative rank correlation means nights we flag are nights Sensor Bio also scores as poor recovery. The two answer different questions: recovery says how ready, ours says which signals moved against her own baseline and what to ask."}
+            "note": "A sanity check, not a validation: both scores are computed from the same sleeping heart rate and HRV, and nights from the same person are not independent. It shows the engine is not contradicting Sensor Bio's recovery score. The two answer different questions: recovery says how ready, ours says which signals moved against her own baseline and what to ask."}
 
 
 def api_usage() -> dict[str, Any]:

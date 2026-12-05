@@ -19,7 +19,7 @@ from .sim.generator import SimPatient
 from .sim.patients import build_sim_patients
 
 GRID = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5]     # "clearly off" threshold in robust sigmas; the app ships 1.5
-HEALTHY_SEEDS = 80
+HEALTHY_SEEDS = 200      # the same 200 healthy simulated patients as stats.py, so the two pages agree
 CONDITION_SEEDS = 40
 
 

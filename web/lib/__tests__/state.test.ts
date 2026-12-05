@@ -190,7 +190,7 @@ describe("clinical rules (mirrors engine/tests/test_engine.py)", () => {
     expect(applyResponses(2, "infection", { breast_red: true }).level).toBe(3);
     expect(applyResponses(2, "infection", {}).level).toBe(1);
     expect(applyResponses(1, null, { breast_red: true }).level).toBe(1);
-    let out = applyResponses(2, "hypertensive", { swelling: true });
+    let out = applyResponses(2, "hypertensive", {});
     expect([out.level, out.status]).toEqual([2, "waiting"]);
     out = applyResponses(2, "hypertensive", {}, [
       { systolic: 152, diastolic: 96 },

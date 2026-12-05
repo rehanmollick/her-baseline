@@ -71,13 +71,21 @@ def evaluate_checkin(kind: str, answers: dict[str, bool]) -> dict[str, Any]:
 
 
 def evaluate_temperature(temperature_c: float | None) -> dict[str, Any] | None:
-    """A thermometer reading she typed in. 38.0 C or more routes the same day on its own."""
+    """A thermometer reading she typed in. 38.0 C or more routes the same day on its own, 39.0 C or
+    more routes now, and a low reading (under 36.0 C) also routes the same day."""
     if temperature_c is None:
         return None
     tr = rules()["temperature"]
-    if temperature_c >= tr["same_day_c"]:
-        return {"level": tr["level"], "urgency": tr["urgency"], "route": tr["route"], "criterion": tr["criterion"]}
-    return None
+    tier = None
+    if temperature_c >= tr["now_c"]:
+        tier = tr["now"]
+    elif temperature_c >= tr["same_day_c"]:
+        tier = tr["same_day"]
+    elif temperature_c < tr["low_c"]:
+        tier = tr["low"]
+    if tier is None:
+        return None
+    return {"level": tr["level"], "urgency": tier["urgency"], "route": tier["route"], "criterion": tier["criterion"]}
 
 
 URGENCY_RANK = {None: 0, "same_day": 1, "now": 2}

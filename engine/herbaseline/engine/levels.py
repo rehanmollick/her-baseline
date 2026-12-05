@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from .core import GRADE_MILD, GRADE_STRONG
+from .signals import Z_STRONG
 from .patterns import match_pattern
 from . import rules as R
 
@@ -30,6 +31,7 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
     out: list[dict[str, Any]] = []
     streak = 0
     prev_level = 0
+    single_streak: dict[str, int] = {}
     for i, r in enumerate(results):
         r = dict(r)
         dev = r["grade"] in DEVIATING
@@ -71,6 +73,29 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
         if pat["pattern"] == "heart_failure":
             level = max(level, 2)
             reason = "Slow upward trend over more than a week. Time to ask about breathing and swelling."
+        # absolute limits on one night, whatever her baseline
+        lim = R.rules()["band_limits"]
+        n_i = nights[i]
+        over = []
+        if (n_i.get("hr") or 0) >= lim["sleeping_hr_bpm"]:
+            over.append(f"sleeping heart rate {n_i['hr']:.0f} bpm (limit {lim['sleeping_hr_bpm']})")
+        if (n_i.get("resp") or 0) >= lim["sleeping_resp_brpm"]:
+            over.append(f"sleeping breathing rate {n_i['resp']:.0f} breaths/min (limit {lim['sleeping_resp_brpm']})")
+        if over and level < 2:
+            level = 2
+            reason = "Above an absolute limit on one night: " + "; ".join(over) + ". Time to ask her how she feels."
+            r["headline"] = "Above an absolute limit"
+            r["hard_limit"] = over
+        # the same single signal clearly off, alone, three nights running: worth a quiet watch
+        strong_now = {s["key"] for s in r.get("signals", []) if s["z"] >= Z_STRONG}
+        single_streak = {k: single_streak.get(k, 0) + 1 for k in strong_now}
+        persistent = sorted(k for k, v in single_streak.items() if v >= 3)
+        if level == 0 and persistent:
+            level = 1
+            label = next(s["label"] for s in r["signals"] if s["key"] == persistent[0])
+            reason = f"One signal ({label}) has been clearly off her baseline for {single_streak[persistent[0]]} nights running. Watching quietly; she is not alerted."
+            r["headline"] = "One signal, off for several nights"
+            r["persistent_single"] = persistent
         if level == 0 and prev_level >= 1:
             reason = ("Back within her usual range." if r["grade"] == "none"
                       else "No longer enough to watch: " + r["rule"].split(";")[0] + ".")
@@ -91,6 +116,7 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
                   "pattern_evidence": pat["evidence"] if level >= 1 else [],
                   "pattern_text": pat["text"] if level >= 1 else None,
                   "checkin_kind": pat["pattern"] if level >= 2 else None,
+                  "hard_limit": r.get("hard_limit"), "persistent_single": r.get("persistent_single"),
                   "resolved": level == 0 and prev_level >= 1})
         prev_level = level
         out.append(r)

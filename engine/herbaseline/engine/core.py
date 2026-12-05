@@ -112,7 +112,7 @@ def _usual(stats: dict[str, float], sig: Signal) -> str:
 def _sentence(v: float, st: dict[str, float], sig: Signal) -> str:
     """'<signal> <value> <unit>, usually <low> to <high>', with enough decimals that a value outside
     the range never prints as equal to its edge."""
-    for extra in (0, 1, 2):
+    for extra in (0, 1):
         d = sig.decimals + extra
         val, lo, hi = f"{v:.{d}f}", f"{st['low']:.{d}f}", f"{st['high']:.{d}f}"
         outside = v < st["low"] or v > st["high"]
@@ -131,6 +131,10 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         if v is None or st is None:
             continue
         z = z_score(v, st, sig)
+        # dead zone: the band has no more precision than the sensor, so a value within one display
+        # unit of the edge of her usual range does not count as moved
+        if abs(z) >= Z_MILD and (st["low"] - sig.edge) <= v <= (st["high"] + sig.edge):
+            z = math.copysign(Z_MILD - 0.01, z)
         direction = "worse" if z >= Z_MILD else "better" if z <= -Z_MILD else "usual"
         moved_up = (v > st["median"])
         signals.append({

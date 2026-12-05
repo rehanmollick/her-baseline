@@ -119,12 +119,17 @@ export function worst(...outcomes: (RuleOutcome | null | undefined)[]): RuleOutc
   return best;
 }
 
-/** A thermometer reading she typed in. 38.0 C or more routes the same day on its own. */
+/** A thermometer reading she typed in: 38.0 C or more routes same-day, 39.0 C or more routes now, under 36.0 C routes same-day. */
 export function evaluateTemperature(temperatureC?: number | null): RuleOutcome | null {
   if (temperatureC === null || temperatureC === undefined) return null;
-  const tr = (RULES as unknown as { temperature?: { same_day_c: number; level: number; urgency: Urgency; route: string; criterion: string } }).temperature;
-  if (!tr || temperatureC < tr.same_day_c) return null;
-  return { level: tr.level, urgency: tr.urgency, route: tr.route, criterion: tr.criterion };
+  type Tier = { urgency: Urgency; route: string; criterion: string };
+  const tr = (RULES as unknown as {
+    temperature?: { same_day_c: number; now_c: number; low_c: number; level: number; same_day: Tier; now: Tier; low: Tier };
+  }).temperature;
+  if (!tr) return null;
+  const tier = temperatureC >= tr.now_c ? tr.now : temperatureC >= tr.same_day_c ? tr.same_day : temperatureC < tr.low_c ? tr.low : null;
+  if (!tier) return null;
+  return { level: tr.level, urgency: tier.urgency, route: tier.route, criterion: tier.criterion };
 }
 
 /** Combine the signal-based level with what the mother reported. This is the only path to Level 3. */

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "note": "Clinical thresholds used for routing. Shared by the Python engine and the web app. Sources are cited per rule. Flag and route only: none of these is a diagnosis.",
   "blood_pressure": {
     "same_day": {
@@ -180,6 +180,15 @@
           "urgency": "same_day",
           "route": "headache, vision changes or upper belly pain reported: same-day call recommended, whatever the cuff shows",
           "criterion": "Persistent headache, visual changes or right upper belly pain after birth (AWHONN POST-BIRTH warning signs)"
+        },
+        {
+          "when_any_group": [
+            "swelling"
+          ],
+          "level": 3,
+          "urgency": "same_day",
+          "route": "new swelling of the face or hands reported: same-day call recommended, whatever the cuff shows",
+          "criterion": "New swelling of the face or hands after birth (ACOG warning signs for high blood pressure after pregnancy)"
         }
       ],
       "none": {
@@ -329,10 +338,29 @@
   },
   "temperature": {
     "same_day_c": 38.0,
+    "now_c": 39.0,
+    "low_c": 36.0,
     "level": 3,
-    "urgency": "same_day",
-    "route": "temperature of 38.0 °C or more reported: same-day call recommended",
-    "criterion": "Temperature 38.0 °C (100.4 °F) or more after birth (AWHONN POST-BIRTH warning signs)",
+    "same_day": {
+      "urgency": "same_day",
+      "route": "temperature of 38.0 °C or more reported: same-day call recommended",
+      "criterion": "Temperature 38.0 °C (100.4 °F) or more after birth (AWHONN POST-BIRTH warning signs)"
+    },
+    "now": {
+      "urgency": "now",
+      "route": "temperature of 39.0 °C or more reported: call now",
+      "criterion": "Temperature 39.0 °C (102.2 °F) or more with a changed pattern (maternal sepsis warning signs)"
+    },
+    "low": {
+      "urgency": "same_day",
+      "route": "low temperature reported with a changed pattern: same-day call recommended",
+      "criterion": "Temperature under 36.0 °C with rising heart rate or breathing rate (maternal sepsis warning signs)"
+    },
     "note": "Thermometer reading typed by the mother during the infection check-in. Optional."
+  },
+  "band_limits": {
+    "sleeping_hr_bpm": 110,
+    "sleeping_resp_brpm": 26,
+    "note": "Absolute limits on a single night, whatever her baseline. A sleeping heart rate or breathing rate this high sends a check-in on its own. Our limits, set below the awake Maternal Early Warning Criteria (heart rate over 120, respiratory rate over 30) because these are sleeping averages."
   }
 }

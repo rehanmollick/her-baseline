@@ -126,8 +126,10 @@ def test_level_3_only_from_responses():
     assert apply_responses(2, "infection", answers={"breast_red": True})["level"] == 3
     assert apply_responses(2, "infection", answers={})["level"] == 1
     assert apply_responses(1, None, answers={"breast_red": True})["level"] == 1
+    out = apply_responses(2, "hypertensive", answers={})
+    assert out["level"] == 2 and out["status"] == "waiting"      # no symptoms: still needs the cuff
     out = apply_responses(2, "hypertensive", answers={"swelling": True})
-    assert out["level"] == 2 and out["status"] == "waiting"      # swelling alone: still needs the cuff
+    assert (out["level"], out["urgency"]) == (3, "same_day")     # new face or hand swelling routes on its own
     out = apply_responses(2, "hypertensive", answers={"headache": True},
                           cuff=[{"systolic": 118, "diastolic": 76}, {"systolic": 120, "diastolic": 78}])
     assert (out["level"], out["urgency"]) == (3, "same_day")     # symptoms route even when the cuff is in range
@@ -224,3 +226,38 @@ def test_shock_index_applies_to_any_cuff_reading_with_a_pulse():
     out = apply_responses(2, "hypertensive", answers={}, heart_rate=72,
                           cuff=[{"systolic": 118, "diastolic": 76}, {"systolic": 120, "diastolic": 78}])
     assert out["level"] == 1
+
+
+def test_thermometer_tiers():
+    assert R.evaluate_temperature(37.4) is None
+    assert R.evaluate_temperature(38.0)["urgency"] == "same_day"
+    assert R.evaluate_temperature(39.2)["urgency"] == "now"
+    assert R.evaluate_temperature(35.4)["urgency"] == "same_day"     # a low reading is also a warning sign
+    assert R.evaluate_temperature(None) is None
+
+
+def test_absolute_limit_sends_a_checkin_on_one_night():
+    nights = healthy(seed=13)
+    nights[-1].update(hr=66, hrv=45, resp=15.5, temp=34.6, spo2=96)
+    nights[-1]["resp"] = 27.0                      # one signal alone, but above the absolute limit
+    r = run(nights)[-1]
+    assert r["level"] == 2 and r["hard_limit"]
+    assert "absolute limit" in r["level_reason"].lower()
+
+
+def test_same_single_signal_three_nights_running_becomes_a_watch():
+    nights = healthy(seed=14)
+    for n in nights[-3:]:
+        n.update(hr=66 + 6, hrv=45, resp=15.5, temp=34.6, spo2=96)   # heart rate alone, clearly off
+    res = run(nights)
+    assert [r["level"] for r in res[-3:]] == [0, 0, 1]
+    assert res[-1]["persistent_single"] == ["hr"]
+
+
+def test_value_at_the_edge_of_the_band_does_not_count_as_moved():
+    for seed in range(30):
+        for r in run(healthy(seed=seed)):
+            for s in r["signals"]:
+                if s["direction"] != "usual":
+                    gap = min(abs(s["value"] - s["usual_low"]), abs(s["value"] - s["usual_high"]))
+                    assert gap >= {"hr": 0.5, "hrv": 1.0, "resp": 0.1, "temp": 0.05, "spo2": 0.5}[s["key"]] - 0.011, s
