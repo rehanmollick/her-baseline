@@ -111,29 +111,52 @@ await hideCard();
 await caption("Her Baseline. A postpartum ward where every row is measured against that mother's own baseline.");
 await wait(3600);
 
-// ---- real raw PPG first: the team wearer
+// ---- the thesis: one rough night is a watch for the clinician, and her phone stays calm
+await page.goto(`${BASE}/patient/S-01`);
+await page.getByTestId("patient-detail").waitFor();
+await moment(/Watch: first night/);
+await caption("A simulated mother, day 7. Heart rate and breathing moved together against her own baseline: a watch, for the clinician only.");
+await wait(4200);
+await page.getByTestId("open-phone").click();
+await app.getByTestId("home").waitFor();
+await caption("Her phone at the same moment: exactly as calm as any other day.");
+await wait(3400);
+await moment(/Check-in sent/);
+await caption("A second night, and temperature joins. Now it asks her, one plain question per screen.");
+await wait(2200);
+await app.getByTestId("checkin-start").click();
+PACE_TAP = 360;
+await answers([true, true, true, false, false, false, false]);
+await app.getByTestId("temperature-skip").click();
+await app.getByTestId("result").waitFor();
+await caption("Her answers, not the signals, decide the routing: call your care team today.");
+await wait(3600);
+
+// ---- real band data: raw PPG, three wavelengths
 await page.goto(`${BASE}/patient/R-01`);
 await page.getByTestId("patient-detail").waitFor();
 await moment(/Mild watch/);
-await caption("Real band data: our own wearer, the night after a few drinks. Heart rate up, HRV down: a mild watch, for the clinician only.");
-await wait(4600);
 await scrollTo("ppg-panel");
-await caption("Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
-await wait(5200);
-await caption("That night's average beat against the baseline beat: the pulse shape drifted. One night, one person. An anecdote, and the computation behind the next patient.");
-await wait(6000);
+await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio band, three wavelengths, with the beats our own pipeline found.");
+await wait(5600);
+await page.goto(`${BASE}/sensor-bio`);
+await page.getByTestId("wavelength-agreement").waitFor();
+await scrollTo("wavelength-agreement");
+await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. With pulse size, that named the one night our numbers were off.");
+await wait(6400);
 
-// ---- story: blood pressure pattern on a simulated mother
+// ---- the climax: pulse-shape drift, cuff, call now, and the loop closes
 await page.goto(`${BASE}/patient/S-02`);
 await page.getByTestId("patient-detail").waitFor();
 await moment(/Cuff reading requested/);
-await caption("A simulated mother, day 5. Normal blood pressure all pregnancy, heart rate normal. Her pulse shape has drifted for two nights.");
-await wait(4800);
+await caption("Another simulated mother, day 5. Heart rate normal. The shape of her pulse has drifted from her own baseline for two nights.");
+await wait(4400);
 await page.getByTestId("open-phone").click();
 await app.getByTestId("checkin-start").waitFor();
-await caption("So her phone asks a few questions, then for the real measurement: two cuff readings.");
-await wait(2200);
+await caption("So her phone asks for the real measurement: two cuff readings.");
+await wait(1800);
 await app.getByTestId("checkin-start").click();
+PACE_TAP = 420;
 await answers([false, false, false, false]);
 await app.getByTestId("cuff-start").click();
 await cuff(152, 96);
@@ -141,62 +164,38 @@ await page.getByTestId("cuff-skip-wait").click();
 await cuff(164, 108);
 await app.getByTestId("result").waitFor();
 await caption("164 over 108 is severe range. Unmistakable guidance for her.");
-await wait(4000);
+await wait(3800);
 await page.getByTestId("care-link").click();
 await page.getByTestId("action-headline").waitFor();
 await caption("The clinician sees the readings, the published criterion, and that her next routine visit was weeks away.");
-await wait(4600);
-await page.getByTestId("ack-button").click();
+await wait(4200);
+await page.getByTestId("ack-button").scrollIntoViewIfNeeded();
+await page.getByTestId("ack-button").hover();
 await caption("The nurse acknowledges.");
+await wait(1500);
+await page.getByTestId("ack-button").click();
 await wait(1800);
 await page.getByTestId("open-phone").click();
 await app.waitFor();
 await caption("And her phone changes: your care team is on this.");
-await wait(3600);
-
-// ---- story: infection pattern, staged
-await page.goto(`${BASE}/mother?patient=S-01`);
-await app.waitFor();
-await moment(/Watch: first night/);
-await caption("Another simulated mother. One rough night is a watch for the clinician. Her phone stays exactly as calm as any other day.");
-await wait(4400);
-await moment(/Check-in sent/);
-await caption("A second night, and temperature joins. Now it asks her, one plain question per screen.");
-await wait(2400);
-await app.getByTestId("checkin-start").click();
-PACE_TAP = 380;
-await answers([true, true, true, false, false, false, false]);
-await app.getByTestId("temperature-skip").click();
-await app.getByTestId("result").waitFor();
-await caption("Her answers, not the signals, decide the routing: call your care team today.");
 await wait(3800);
-await page.getByTestId("care-link").click();
-await page.getByTestId("action-headline").waitFor();
-await scrollTo("signals-panel");
-await caption("Every signal against her own usual range. The infection shape comes from 288 real sepsis patients: heart rate first, temperature last.");
-await wait(5200);
 
-// ---- quiet by design, and the evidence
+// ---- quiet by design
 await page.goto(`${BASE}/quiet`);
 await page.getByTestId("quiet-headline").waitFor();
-await caption("Quiet by design. One signal moving alone never asks her anything. Every ignored real night is listed.");
-await wait(3800);
 await scrollTo("sensitivity-dial");
+await caption("Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights.");
 await page.getByTestId("sens-range").focus();
+await wait(2000);
 await page.keyboard.press("ArrowLeft");
-await wait(1300);
-await page.keyboard.press("ArrowLeft");
-await caption("Move the threshold and the whole engine is re-scored on the real nights.");
-await wait(2600);
-await page.keyboard.press("ArrowRight");
-await page.keyboard.press("ArrowRight");
 await wait(1200);
-await page.goto(`${BASE}/sensor-bio`);
-await page.getByTestId("recovery-agreement").waitFor();
-await caption("Built on the Sensor Bio REST API and raw PPG, and checked against Sensor Bio's own numbers.");
-await wait(4200);
+await page.keyboard.press("ArrowLeft");
+await wait(1500);
+await page.keyboard.press("ArrowRight");
+await page.keyboard.press("ArrowRight");
+await wait(1300);
 await caption("");
-await card(["Her Baseline", "Flags and routes. Never diagnoses. Not a medical device. Built on the Sensor Bio band."], 3600);
+await card(["Her Baseline", "Flags and routes. Never diagnoses. Not a medical device.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);
 
 const video = page.video();
 await ctx.close();
