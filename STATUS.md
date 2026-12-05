@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Sat Dec 5, 12:05 AM CT
+## Fri Dec 4, 11:20 PM CT
 **Friday-night milestone met.**
 - Engine reproduces the ground-truth nights on real band data: Nov 26 = mild watch (Level 1, score under 50), Nov 29 = strong multi-signal flag (Level 1, HRV, breathing and heart rate all off), Nov 30 short sleep = low confidence and quiet, typical nights = Level 0. 43 Python tests pass.
 - Nov 29 explanation reads: "Breathing rate 15.8 breaths/min, usually 13.8 to 14.5; heart rate variability 53 ms, usually 75 to 100; sleeping heart rate 50 bpm, usually 47 to 48."
@@ -11,7 +11,7 @@ Newest first.
 - Ward has 12 patients: 4 simulated, our wearer R-01, 7 real pseudonymized hackathon bands.
 - In progress (parallel agents): pulse-shape model on PPG-BP, Next.js foundation and clinician dashboard, mother's phone app.
 
-## Fri Dec 4, 11:45 PM CT
+## Fri Dec 4, 10:55 PM CT
 - Public repo live: https://github.com/rehanmollick/her-baseline
 - Sensor Bio API key verified over HTTP/2. 46 org members; 19 have sleep data, 17 have 5 or more complete nights (HR, HRV and breathing rate). Best-covered real bands for the ward: R-19, R-17, R-32, R-05, R-34, R-07, R-21 plus our wearer R-01 (14 nights, Nov 21 to Dec 4, so the API fills Dec 2 to 4).
 - API client is GET-only against an allowlist of read endpoints; it cannot reach the invite, device-lock or email-export endpoints the org key also allows.
@@ -37,7 +37,7 @@ Rejected:
 - Printing SpO2 from our own red/IR ratio as a percentage: uncalibrated. The app uses Sensor Bio's nightly SpO2 from the API for scoring and shows our ratio only as a relative index.
 - Publishing minute-level traces for other hackathon members: unnecessary for the ward and more identifying.
 
-## Fri Dec 4, 11:15 PM CT
+## Fri Dec 4, 10:40 PM CT
 - Setup started. Spec copied to `docs/SPEC.md`, git initialised, `.env` in place and gitignored.
 - Pre-commit check active (`.githooks/pre-commit`): blocks `sbak_` keys, literal `.env` values, email addresses, `.env` and `data/` paths. Tested against all four.
 - Next: verify API key, member coverage, parse export, engine on the three ground-truth nights.
