@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { useAllLive, useClock, useLive } from "@/lib/clock";
+import { pause, setT, useAllLive, useClock, useLive } from "@/lib/clock";
 import { DAY_MS } from "@/lib/config";
-import { buildWardRows, quickAnswerText, splitWard, type WardRow } from "@/lib/derive";
+import { buildWardRows, quickAnswerText, routedSince, splitWard, type WardRow } from "@/lib/derive";
 import { daysPostpartum, fmtDateTime, fmtRelative, levelName } from "@/lib/format";
 import { useAllPatients, useIndex } from "@/lib/hooks";
 import { useFlip } from "@/lib/useFlip";
@@ -34,6 +34,29 @@ export function Ward() {
     [index, clock.ready, clock.t, live, full],
   );
   const shown = useMemo(() => rows.filter((r) => filter === "all" || r.patient.source === filter), [rows, filter]);
+
+  // While the clock plays, stop at the moment someone is routed, so the "not yet acknowledged" row is
+  // seen instead of flying past (the scripted care team acknowledges within the hour).
+  const routedBefore = useRef<Set<string> | null>(null);
+  const [pausedFor, setPausedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!rows.length) return;
+    const now = new Set(rows.filter((r) => r.state.status === "routed").map((r) => r.patient.id));
+    const before = routedBefore.current;
+    routedBefore.current = now;
+    if (!before || !clock.playing) return;
+    const fresh = rows.find((r) => now.has(r.patient.id) && !before.has(r.patient.id));
+    if (!fresh) return;
+    const since = routedSince(fresh.patient, fresh.state, clock.t, live[fresh.patient.id]);
+    pause();
+    if (since !== null) setT(since + 60_000);
+     
+    setPausedFor(fresh.patient.id);
+  }, [rows, clock.playing, clock.t, live]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (clock.playing) setPausedFor(null);
+  }, [clock.playing]);
   const groups = useMemo(() => splitWard(shown), [shown]);
   const counts = useMemo(() => {
     const c = [0, 0, 0, 0];
@@ -70,6 +93,37 @@ export function Ward() {
           <path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>
+      <section
+        className="mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        data-testid="pitch"
+      >
+        <div className="min-w-0">
+          <p className="font-title text-[1.32rem] leading-snug sm:text-[1.5rem]">
+            It learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
+            together, asks her the right question, and puts her in front of her care team before she feels sick enough to call.
+          </p>
+          <p className="mt-1 text-[0.92rem] text-muted">
+            Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-stretch gap-1.5">
+          <button
+            type="button"
+            className="btn btn-primary whitespace-nowrap !px-5 !py-3 !text-[1.05rem]"
+            onClick={() => window.dispatchEvent(new Event("herbaseline:tour-start"))}
+            data-testid="tour-start-hero"
+          >
+            Start the guided demo
+          </button>
+          <span className="text-center text-[0.82rem] text-muted">3 minutes, 14 steps, or press play on the clock below</span>
+        </div>
+      </section>
+      {pausedFor ? (
+        <div className="sticky top-[64px] z-20 mb-4 rounded-xl border-[1.5px] border-ink bg-surface px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
+          <strong>Clock paused:</strong> Patient {pausedFor} was just routed to the care team and nobody has acknowledged yet. Open her row to
+          acknowledge, or press play to carry on.
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 items-end gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)]">
         <div>
           <div className="eyebrow">Clinician triage</div>
@@ -90,14 +144,7 @@ export function Ward() {
                 {label}
               </button>
             ))}
-            <button
-              type="button"
-              className="btn btn-sm min-[1340px]:hidden"
-              onClick={() => window.dispatchEvent(new Event("herbaseline:tour-start"))}
-              data-testid="tour-start-ward"
-            >
-              Guided demo
-            </button>
+            
           </div>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:gap-2.5" data-testid="level-counts">

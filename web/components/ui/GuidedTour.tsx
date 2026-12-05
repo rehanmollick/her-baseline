@@ -123,6 +123,13 @@ const STEPS: Step[] = [
     focus: "ppg-panel",
   },
   {
+    path: "/sensor-bio",
+    title: "Built on Sensor Bio",
+    text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together they name the one night our own numbers were off.",
+    tryIt: "Open Replay a night to watch that night arrive burst by burst.",
+    focus: "wavelength-agreement",
+  },
+  {
     path: "/patient/S-02",
     moment: { id: "S-02", label: /Cuff reading requested/ },
     title: "The same drift, on a simulated mother",
@@ -144,24 +151,6 @@ const STEPS: Step[] = [
     focus: "action-panel",
   },
   {
-    path: "/patient/S-03",
-    moment: { id: "S-03", label: /Shock index/ },
-    title: "Two more patterns",
-    text: "A fast one, within hours: heart rate climbing while pulse amplitude falls, and a cuff reading that gives a shock index over 1, so emergency services first. And a slow one: a creep in heart rate and night breathing that did not stop after a reassuring first check-in.",
-    link: { label: "Open S-04, the slow trend", path: "/patient/S-04", moment: { id: "S-04", label: /Trend continues/ }, returnLabel: "Back to S-03, the fast pattern" },
-  },
-  {
-    path: "/patient/R-01",
-    moment: { id: "R-01", label: /Hackathon week/ },
-    title: "It asked our own teammate",
-    text: ({ index, t }) => {
-      const n = nightsOffBaseline(index?.patients.find((p) => p.id === "R-01"), t);
-      return n
-        ? `Real data again. After ${n} nights off baseline in a row during hackathon week, the engine raised a real check-in on our own teammate.`
-        : "Real data again. During hackathon week the engine raised a real check-in on our own teammate.";
-    },
-  },
-  {
     path: "/quiet",
     title: "Quiet by design",
     text: "One signal moving alone never asks her anything. Every ignored night is listed with its reason. The dial re-scores the whole engine at other thresholds, and the table below it injects a known change onto real nights.",
@@ -169,16 +158,10 @@ const STEPS: Step[] = [
     focus: "sensitivity-dial",
   },
   {
-    path: "/sensor-bio",
-    title: "Built on Sensor Bio",
-    text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together they name the one night our own numbers were off.",
-    focus: "wavelength-agreement",
-  },
-  {
-    path: "/tonight?night=2026-12-01",
-    title: "That night, replayed",
-    text: "The loose-band night as it arrived: every burst of raw PPG checked by three colours and by pulse size, then the verdict the engine reached in the morning. Nothing on this page is simulated.",
-    focus: "replay-stage",
+    path: "/ward",
+    moment: { id: "S-02", label: /Severe range/ },
+    title: "That is the loop",
+    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
   },
 ];
 
