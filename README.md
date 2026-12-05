@@ -30,7 +30,7 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 
 - **REST API** over HTTP/2 with an organization key, server side only: `/v1/organizations/users/ids`, `/v1/sleep`, `/v1/sleep/details/day`, `/v1/scores`, `/v1/biometrics`, `/v1/steps`, `/v1/device-info`. The client is generated against the published OpenAPI document and is read-only by construction.
 - **Raw export**: 50 Hz green, red and IR PPG, 50 Hz accelerometer, beat-to-beat intervals and skin temperature, read in place and streamed.
-- **Three wavelengths as a trust check**: each overnight burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 87% of still bursts and 5% of moving ones.
+- **Three wavelengths as a trust check**: each overnight burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 381 of 440 still bursts and 3 of 59 moving ones. Trust needs agreement and pulse size together; that rule named the one loose-band night, and the engine drops that night's pulse-shape result.
 - **Raw PPG pipeline**: accelerometer-gated still periods, 0.5 to 8 Hz bandpass, beat segmentation, per-beat morphology, a red/IR relative oxygen index, and personal pulse-shape drift whose direction is learned from a public cuff-labeled dataset. Our own beat detection is checked against Sensor Bio's nightly numbers on the same nights, and the engine's flags are compared with Sensor Bio's recovery score; both results are on the "Sensor Bio" page.
 
 ## Data, labeled

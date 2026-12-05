@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sat Dec 5, 3:00 AM CT
+**Cycle 3.** Third independent critique: **89/100** (83 before): creativity 30, SDK and data use 23, working demo 18, polish 18. File: `qa/critique-20261205-0300.md`. Its sharpest finding: the wavelength check passed the one night our own pipeline got wrong.
+- Fixed in the engine: **trust is now agreement AND pulse size** (infrared pulse at least 40% of the wearer's own median). It names Dec 1, the loose-band night, and no other night. Agreement alone names none. An untrusted night gets no pulse-shape drift value and stays out of drift baselines, so the rule changes what the engine uses. Agreeing bursts are a median 0.76 bpm from the API's heart rate at the same minute; other bursts 3.58 bpm. Stated honestly: trusted bursts alone do not fix that night's heart rate.
+- The dial, the stats and the injected-change test now score exactly the nights the app ships (one shared preparation), so the real-band counts can no longer disagree between panels.
+- Injected-change test has a 0% row (0 of 11), 95% intervals, and an "any three nights" column.
+- One-tap "Rough night, I'm fine" answer and a recorded care-team outreach are in the state logic (Python and web).
+- Running now (3 agents): tour docked with an Acknowledge step, ward counts and tasks for unanswered check-ins, wavelength panel rewrite; patient page trust badge and Dec 1 snippet; mother's app one-tap answer, gentler second card, loose-band tip.
+
 ## Sat Dec 5, 2:40 AM CT
 **Cycle 2 built.** All suites green (70 Python, 15 web unit, 4 end-to-end including the guided demo). CI green.
 - Mother's app: "EMERGENCY" on 911-first screens, thermometer tiers and a wrong-unit correction, cuff flow resumes where she left it, "Nobody answered" next step, "Send this to someone" hand-off, calmer copy.
@@ -98,6 +106,8 @@ Built:
 - Daytime pulse amplitude from green PPG bursts on real data, with the honest finding that amplitude alone is far too noisy.
 - Agreement with Sensor Bio's recovery score across 106 real nights.
 - Red-flag tier and 911-first routing; symptoms route without waiting for the cuff.
+- Trust rule from the raw signal: three wavelengths must agree AND the pulse must not be weak. It caught the one night our numbers were off (a loose band) and nothing else; the engine then drops that night's pulse-shape drift.
+- One-tap "rough night, I'm fine" answer; recorded outreach for unanswered check-ins; a loose-band tip for the wearer.
 - Semi-synthetic detection test: the infection pattern injected onto real nights from the real bands at six sizes. At S-01's full size the engine reaches a check-in by the third night in 11 of 11 runs and by the second in 8 of 11; at half size 5 of 11. Small n, stated. On the Quiet page.
 - Guided demo: 15 captioned steps that drive the clock and pages.
 - Unanswered check-in after 12 hours tells the care team to reach out.
