@@ -154,6 +154,7 @@ def run() -> int:
     floor = AMP_FLOOR_SHARE * amp_median
     api = _api_hr_series()
     rows, err_agree, err_other = [], [], []
+    still_all = [b for r in per_night for b in r["bursts"] if b["group"] == "still"]
     for r in per_night:
         still = [b for b in r["bursts"] if b["group"] == "still"]
         moving = [b for b in r["bursts"] if b["group"] == "moving"]
@@ -199,7 +200,8 @@ def run() -> int:
         "against_api_same_minute": {
             "agreeing_bursts": {"n": len(err_agree), "median_abs_diff_bpm": round(float(np.median(err_agree)), 2) if err_agree else None},
             "other_bursts_with_an_ir_rate": {"n": len(err_other), "median_abs_diff_bpm": round(float(np.median(err_other)), 2) if err_other else None},
-            "note": "Burst heart rate (infrared) against the nearest /v1/biometrics heart rate within 2.5 minutes. Agreement is necessary, not sufficient: wavelengths can agree on a wrong rate."},
+            "bursts_with_no_infrared_rate_or_no_api_sample": len(still_all) - len(err_agree) - len(err_other),
+            "note": "Burst heart rate (infrared) against the nearest /v1/biometrics heart rate within 2.5 minutes. Still bursts only. Bursts where infrared found no beats, or with no API sample nearby, are in neither group, so the second figure flatters the failures. Agreement is necessary, not sufficient: wavelengths can agree on a wrong rate."},
         "nights": rows,
         "note": "Real band data from the team wearer, one person. Agreement and pulse size are checks on signal quality, not on the wearer's health.",
     }

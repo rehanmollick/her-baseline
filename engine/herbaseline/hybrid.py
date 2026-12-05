@@ -133,7 +133,7 @@ def main() -> int:
         "share_of_peak_on_each_night": {k: [round(x, 2) for x in v] for k, v in sev.items()},
         "rows": rows,
         "missed_example": miss_example,
-        "note": ("Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); "
+        "note": ("Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background and is why the 0% row is empty by construction; runs from the same band overlap, so they are not independent and the intervals are optimistic; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); "
                  "the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon "
                  "volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this "
                  "measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."),

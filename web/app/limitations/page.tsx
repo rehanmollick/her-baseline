@@ -102,6 +102,66 @@ export default function Page() {
           <li>The blood loss pattern is rules only. It flags the pattern; it does not predict bleeding.</li>
         </ul>
       </Section>
+      <Section title="What our own reviews caught" sub="Four independent critiques were run against the app during the build, each scoring the rubric and looking for what was unsafe or overclaimed. These are the findings that mattered, and what changed. The critique files are in the repository under qa/.">
+        <div className="overflow-x-auto" data-testid="error-log">
+          <table className="table-hb min-w-[760px]">
+            <thead>
+              <tr>
+                <th>Review</th>
+                <th>What it found</th>
+                <th>What changed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="whitespace-nowrap">1</td>
+                <td>A headache and vision changes with a normal cuff reading ended in &ldquo;nothing more to do&rdquo;.</td>
+                <td>Symptoms route on their own. Red-flag answers end the questions and route call-now; emergency services come first for heavy bleeding and chest pain.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">1</td>
+                <td>Simulated mothers slept eight unbroken hours, and nights under 4.5 hours were silenced.</td>
+                <td>Simulated sleep is about five and a half hours in four stretches. Sleep sessions are pooled, and a short night is stepped down one grade instead of silenced.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">1</td>
+                <td>&ldquo;Usually 90 to 92&rdquo; on a signal that really ranges from 39 to 147; a value printed inside its range but flagged as moved.</td>
+                <td>The printed range is the band the scoring uses, with a dead zone at its edge, and a test fails if any sentence contradicts its flag.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">2</td>
+                <td>&ldquo;A consistent offset, not scatter&rdquo; was claimed while one night was 3.6 bpm off. Pulse-shape drift used later nights in its baseline. An uncalibrated index was printed like a percentage.</td>
+                <td>The night is named and explained. Drift is shown both in hindsight and from earlier nights only. The ratio R is shown as itself.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">2</td>
+                <td>One signal alone was ignored forever, and nothing absolute could raise a level.</td>
+                <td>The same single signal off three nights running becomes a watch. An absolute limit on one night sends a check-in.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">3</td>
+                <td>The three-wavelength check passed the one night our own pipeline got wrong.</td>
+                <td>Trust now needs agreement and pulse size. That names the night, and the engine drops its pulse-shape result. Both cuts were set after seeing that night, and the page says so.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">3</td>
+                <td>Two panels on one page gave different counts for the same real nights.</td>
+                <td>Every statistic scores exactly the nights the app ships, and a test asserts the dial matches.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">3</td>
+                <td>An unanswered check-in had no state on either side.</td>
+                <td>It is counted, becomes a task for the care team after 12 hours (4 for a cuff check), and her phone shows a gentler second card.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">4</td>
+                <td>A red-flag answer still waited behind an optional thermometer screen; a bleeding check could end in reassurance without a pulse; the one-tap answer read as &ldquo;no symptoms reported&rdquo;.</td>
+                <td>A red-flag yes ends the questions at once. The bleeding check needs the pulse. The one-tap answer is labeled as what it is.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Section>
     </DocPage>
   );
 }

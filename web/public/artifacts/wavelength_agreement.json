@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T09:08:12+00:00",
+ "generated_at": "2026-12-05T09:31:32+00:00",
  "person": "R-01",
  "agree_within_bpm": 2.0,
  "min_clean_beats": 5,
@@ -68,7 +68,8 @@
    "n": 49,
    "median_abs_diff_bpm": 3.58
   },
-  "note": "Burst heart rate (infrared) against the nearest /v1/biometrics heart rate within 2.5 minutes. Agreement is necessary, not sufficient: wavelengths can agree on a wrong rate."
+  "bursts_with_no_infrared_rate_or_no_api_sample": 11,
+  "note": "Burst heart rate (infrared) against the nearest /v1/biometrics heart rate within 2.5 minutes. Still bursts only. Bursts where infrared found no beats, or with no API sample nearby, are in neither group, so the second figure flatters the failures. Agreement is necessary, not sufficient: wavelengths can agree on a wrong rate."
  },
  "nights": [
   {

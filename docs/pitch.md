@@ -10,7 +10,7 @@ Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the ti
 |---|---|---|
 | 0:00 to 0:20 | Ward at the default clock (Sat Nov 28, 9:00 AM). All quiet. | "Many serious complications after birth begin at home, after discharge, and the next routine visit can be weeks away. This is a ward on Sensor Bio bands: four simulated mothers, eight real bands from this hackathon. Nobody is waiting on anyone." |
 | 0:20 to 0:45 | Patient R-01, key moment "Mild watch". Scroll to Raw PPG. Toggle a wavelength off and on. | "Real data. Your raw 50 Hz signal, three wavelengths, with the beats our own pipeline found. The three wavelengths agree on heart rate in 381 of 440 still bursts and 3 of 59 moving ones: the colours tell us about motion. Pulse size tells us about fit. Together they name the one night our numbers were off, a loose band on Dec 1, and the engine drops that night's pulse-shape result. We set the pulse-size floor after seeing that night, so it is a description, not a prediction." |
-| 0:45 to 1:00 | Beat microscope on Nov 26, then the drift row. | "The night after a few drinks, the pulse shape moved past our threshold, in hindsight and prospectively: one of ten trusted nights. One night, one person: an anecdote. It is the computation behind the next patient." |
+| 0:45 to 1:00 | Beat microscope on Nov 26, then the drift row. | "The night after a few drinks, the pulse shape moved past our threshold, whether we score it against all the other nights or only the earlier ones: one of ten trusted nights. One night, one person: an anecdote. It is the computation behind the next patient." |
 | 1:00 to 1:25 | Mother's app, Patient S-02, key moment "Cuff reading requested". Answer the four questions, enter 152/96, skip the wait, 164/108. | "A simulated mother, day 5, normal pressure all pregnancy, heart rate normal. Her pulse shape drifted two nights, so we ask for the real measurement." Let the red screen sit for two seconds. |
 | 1:25 to 1:50 | "Open Patient S-02 in the clinician view". Point at the criterion and the schedule comparison. Click Acknowledge. Go back to her phone. | "A published threshold, not ours. Her next scheduled visit was 16 days away. The nurse acknowledges, and her phone changes." |
 | 1:50 to 2:10 | Mother's app, Patient S-01, key moment "Watch: first night off baseline". Then drag the clock to 3:00 AM. | "The other half of the design. On a watch night her phone says exactly what it says on a quiet day. At 3 AM it says one sentence. Signals alone never route anyone; her answers do." |
@@ -18,7 +18,7 @@ Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the ti
 | 2:35 to 2:50 | Model card, top three numbers. | "The honest result: pulse shape alone scores 0.70, the same as age and BMI. On the wrist the classifier abstains on every night. So we use change against herself, and it can only ever ask for a cuff." |
 | 2:50 to 3:00 | Back to the ward at Dec 1, 8:10 AM. | "It flags and routes. It does not diagnose. Built on your API and your raw signal." |
 
-Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after three rough nights in hackathon week the engine raised a real check-in on our own teammate.
+Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after two rough nights in a row during hackathon week the engine raised a real check-in on our own teammate.
 
 ## Slide outline (only if slides are required; the app is the deck)
 
@@ -32,7 +32,7 @@ Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell th
 ## Appendix: answers for Q&A
 
 **How do you avoid false alarms?**
-Three layers. A single signal never raises a level. One bad night is a watch that only the clinician sees. A check-in needs two consecutive nights that share a signal and are substantial together. Measured on healthy simulated patients with our wearer's real variability: a watch on about 7% of nights, a check-in on about 0.2%. On the real bands: 3 check-ins and 24 watches in 106 nights during a hackathon. The Quiet by design page lists every ignored night.
+Three layers. A single signal never raises a level. One bad night is a watch that only the clinician sees. A check-in needs two consecutive nights that share a signal and are substantial together. Measured on healthy simulated patients with our wearer's real variability: a watch on about 7% of nights, a check-in on about 0.2% of nights, which is 7 of 200 simulated patients getting one in three weeks. On the real bands: 3 check-ins and 24 watches in 106 nights during a hackathon. The Quiet by design page lists every ignored night.
 
 **Is the simulated data real?**
 No, and every screen says so. The baseline variability comes from our wearer's real nights. The infection shape comes from the PhysioNet 2019 sepsis cohort. The sizes of the changes are our parameters. The engine was tuned on real nights first: three of them are regression tests.
@@ -44,9 +44,9 @@ Honestly: modestly. Cross-validated AUC about 0.70 on PPG-BP, no better than age
 The recovery score answers "how ready are you today". We need "which signals moved, by how much, against her own baseline, and what should we ask her". The explanation object is the product. And they agree: over 106 real nights, median recovery is 60 on nights we stay quiet, 38 on watch nights and 25 on check-in nights, shown on the Sensor Bio page.
 
 **What about the first days when there is no baseline?**
-The band goes on in the third trimester, so the baseline exists before birth. Until 5 nights exist, nights are shown as unscored. Postpartum physiology shifts in the first week; a rolling 14-night window follows it.
+The band goes on in the third trimester, so the baseline exists before birth. A live system needs 5 nights before it can score. In this demo the first nights of each real band are scored in hindsight against the nights around them, and the limitations page says so. Postpartum physiology shifts in the first week; a rolling 14-night window follows it.
 
-**New mothers do not sleep 7 hours.**
+**New mothers do not sleep 8 hours.**
 Right, and the simulated mothers do not either: about 5 and a half hours in four stretches. The engine pools every sleep session of the day into one night, and a night under 4.5 hours of total sleep is stepped down one grade, not silenced, because her worst night is often her shortest.
 
 **Why is "usual" so narrow or wide?**

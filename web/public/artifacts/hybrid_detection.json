@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T09:11:47+00:00",
+ "generated_at": "2026-12-05T09:31:33+00:00",
  "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
  "bands": 8,
  "full_size": {
@@ -506,5 +506,5 @@
    }
   ]
  },
- "note": "Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."
+ "note": "Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background and is why the 0% row is empty by construction; runs from the same band overlap, so they are not independent and the intervals are optimistic; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."
 }

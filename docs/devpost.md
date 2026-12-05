@@ -24,7 +24,7 @@ It flags and routes. It never diagnoses.
 
 ## How we built it
 
-**Engine (Python).** For each night: sleeping heart rate, HRV, breathing rate, skin temperature, blood oxygen. Each is scored against a robust personal baseline (median and MAD over 14 nights, with a noise floor per signal) and signed so positive means worse. A night counts only if two signals are clearly off or three slightly. A single signal alone is ignored on purpose. Short sleeps are down-weighted. Flagged nights are kept out of later baselines. A rule set names the pattern (infection, blood pressure, bleeding, slow heart-strain trend) to choose the questions. The engine returns an explanation object and the UI says nothing else.
+**Engine (Python).** For each night: sleeping heart rate, HRV, breathing rate, skin temperature, blood oxygen. Each is scored against a robust personal baseline (median and MAD over 14 nights, with a noise floor per signal) and signed so positive means worse. A night counts only if two signals are clearly off or three slightly. A single signal alone is ignored on purpose. Short nights are stepped down one grade rather than silenced. Flagged nights are kept out of later baselines. A rule set names the pattern (infection, blood pressure, bleeding, slow heart-strain trend) to choose the questions. The engine returns an explanation object and the UI says nothing else.
 
 **Tuned on real nights.** Our wearer's two weeks include a night after a few drinks, a night after a long drive and a hard late workout, and a short late sleep. Those are regression tests: mild watch, clear multi-signal flag, low confidence with no action.
 
@@ -47,7 +47,7 @@ It flags and routes. It never diagnoses.
 - **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. We kept its direction and applied it to change against her own baseline instead. It is a trigger for a cuff reading, not a measurement.
 - **An unsafe gap our own critique found.** Headache and vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route on their own, and a red-flag answer ends the questions and goes straight to call-now.
 - **New mothers do not sleep 8 hours.** The simulated mothers now sleep about 5 and a half hours in four stretches, the engine pools sleep sessions, and a short night is stepped down one grade instead of silenced.
-- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to about 4%, or 0.2% of healthy nights.
+- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to 7 of 200 (3.5%), or 0.2% of healthy nights.
 - **A rolling baseline follows a slow drift.** A heart-failure creep would be absorbed. We added a comparison of the last 3 nights against a window 8 to 21 nights back.
 - **Our own wearer.** The engine raised a real check-in on our teammate on Dec 3 and 4, during the hackathon. We left it in.
 
