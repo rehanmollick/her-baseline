@@ -154,7 +154,7 @@ function CareTeamPanel({
         </Link>
       </section>
 
-      <section className="card border-dashed p-4" data-testid="presenter-controls">
+      <section className="card border-dashed p-4 has-[[data-testid=demo-slot]:empty]:hidden" data-testid="presenter-controls">
         <div className="eyebrow">Presenter controls · not part of her app</div>
         <div ref={setSlot} className="peer mt-2.5 space-y-2 empty:hidden" data-testid="demo-slot" />
         <p className="mt-1.5 hidden text-[0.88rem] leading-snug text-muted peer-empty:block">No shortcut for this screen.</p>

@@ -444,6 +444,11 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
           </span>
           <span className={`whitespace-nowrap font-bold leading-tight ${compact ? "text-[1.02rem]" : "text-[1.1rem]"}`}>{p.display}</span>
           <DataTag tag={p.tag} size="sm" />
+          {p.id === "R-01" ? (
+            <span className="whitespace-nowrap rounded-full border border-accent bg-accent-soft px-2 py-[1px] text-[0.74rem] font-bold text-accent-strong" data-testid="wearer-badge">
+              Team wearer · raw PPG inside
+            </span>
+          ) : null}
           <DayBadge row={row} t={t} />
         </div>
 

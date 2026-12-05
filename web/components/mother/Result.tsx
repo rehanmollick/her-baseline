@@ -137,7 +137,7 @@ export function Result({
               data-testid="nobody-answered"
               className="flex min-h-[56px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-2xl border-2 border-hairline-strong bg-surface px-1 text-center text-[1rem] font-bold leading-tight text-ink"
             >
-              Nobody answered
+              No one picked up
             </button>
           )}
           <a
@@ -172,7 +172,7 @@ export function Result({
             data-testid="nobody-answered"
             className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border-2 border-hairline-strong bg-surface px-3 text-[1.05rem] font-bold text-ink"
           >
-            Nobody answered
+            No one picked up
           </button>
         )}
         <p className="px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="emergency">

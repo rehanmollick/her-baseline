@@ -359,7 +359,7 @@ export function wardReason(
         };
       }
       if (entry.grade === "single") {
-        return { kind: "single", reason: { title: "Ignored by design (one signal):", detail: lowerFirst(entry.detail) }, ...none };
+        return { kind: "single", reason: { title: "One signal only, no action:", detail: lowerFirst(entry.detail) }, ...none };
       }
       if (entry.grade === "unscored") {
         return { kind: "quiet", reason: { title: `${entry.headline}.`, detail: entry.detail }, ...none };

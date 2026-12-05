@@ -50,6 +50,7 @@ interface Step {
 }
 
 /** Consecutive nights at Watch or above ending at the latest check-in entry at or before t. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function nightsOffBaseline(p: { timeline: TimelineEntry[] } | undefined, t: number | null): number | null {
   if (!p || t === null) return null;
   const nights = p.timeline.filter((e) => e.kind === "night" && e.t <= t);
@@ -161,7 +162,7 @@ const STEPS: Step[] = [
     path: "/ward",
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
-    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
+    text: "The band learns her baseline and stays quiet. Several signals moving together make a watch for the clinician. If it continues, her phone asks. Her answers and readings, never the signals alone, put her in front of her care team. The four simulated mothers reached a nurse 10 to 16 days before their next routine visit; on 106 real nights the phone asked 3 times. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
   },
 ];
 

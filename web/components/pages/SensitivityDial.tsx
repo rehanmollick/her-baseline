@@ -80,7 +80,7 @@ export function SensitivityDial() {
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <label htmlFor="sens-range" className="font-bold">
-          Threshold
+          Sensitivity: how far from her usual counts as clearly off
         </label>
         <input
           id="sens-range"
