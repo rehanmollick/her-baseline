@@ -114,8 +114,8 @@ Still open from the critiques
 - Show one of the engine's own misses from the injected-change test as a patient page
 - Which watches are on their second night (nurse)
 
-## From the phone critique (Dec 5, 4:40 AM)
-- [ ] Same-day result after "No one picked up": merge the two stacked 911 lines into one.
-- [ ] Infection check-in question 5: reword so normal postpartum bleeding does not invite a Yes.
+## From the phone critique (Dec 5, 4:10 AM)
+- [x] Same-day result after "No one picked up": merge the two stacked 911 lines into one.
+- [x] Infection check-in question 5: reword so normal postpartum bleeding does not invite a Yes.
 - [ ] Walk guided demo steps 8 to 14 at 390 wide.
 - [ ] Decide whether real bands should be called "Band R-xx" instead of "Patient R-xx" (naive judge item 10).

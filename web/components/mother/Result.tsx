@@ -182,9 +182,13 @@ export function Result({
             No one picked up
           </button>
         )}
-        <p className="px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="emergency">
-          If you feel much worse, or cannot reach them and it feels urgent, <strong>call 911</strong>.
-        </p>
+        {noAnswer ? (
+          <span data-testid="emergency" className="sr-only">If you feel worse, call 911.</span>
+        ) : (
+          <p className="px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="emergency">
+            If you feel much worse, or cannot reach them and it feels urgent, <strong>call 911</strong>.
+          </p>
+        )}
       </>
     );
   }
