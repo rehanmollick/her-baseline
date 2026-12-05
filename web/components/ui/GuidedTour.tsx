@@ -130,8 +130,8 @@ const STEPS: Step[] = [
     text: ({ wearer, t }) => {
       const night = wearer && t !== null ? latestNight(wearer, t) : null;
       const wa = night?.wavelength_agreement;
-      const agree = wa ? `From the raw PPG, three wavelengths agree on ${wa.agree} of ${wa.checked} bursts that night` : "From the raw PPG, each burst is read once per wavelength";
-      return `Pulse shape is how we look for a blood pressure change without a cuff; this is it on a real band. The night after a few drinks. Heart rate up, HRV down: a mild watch that cleared. ${agree}, and the pulse shape drifted past the threshold on this night only. One night, one person: an anecdote.`;
+      const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
+      return `The shape of each pulse changes when blood vessels tighten, so a lasting change is our prompt for a cuff reading. Here it is on a real band, the night after a few drinks: ${agree}, and the shape drifted past the threshold that night only. One night, one person: an anecdote.`;
     },
     tryIt: "Toggle a wavelength off and on. Below: that night's average beat over the baseline beat.",
     focus: "ppg-panel",
@@ -139,7 +139,7 @@ const STEPS: Step[] = [
   {
     path: "/sensor-bio",
     title: "Built on Sensor Bio",
-    text: "REST API for every band and raw three-wavelength PPG for the pulse pipeline. Three colours tell us about motion, pulse size tells us about fit, and together, in a rule we set afterwards, they name the one night our own numbers were off.",
+    text: "REST API for every band, raw three-wavelength PPG for the pulse pipeline. The colours tell us about motion and pulse size about fit; a rule we set afterwards uses both to name the one night our own numbers were off.",
     tryIt: "Open Replay a night to watch that night arrive burst by burst.",
     focus: "wavelength-agreement",
   },
@@ -183,7 +183,7 @@ const STEPS: Step[] = [
   {
     path: "/quiet",
     title: "Quiet by design",
-    text: "One signal moving alone never asks her anything. Every ignored night is listed with its reason. The dial re-scores the whole engine at other thresholds, and the table below it injects a known change onto real nights.",
+    text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
     tryIt: "Move the dial to 1 and back.",
     focus: "sensitivity-dial",
   },
@@ -192,7 +192,8 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
     ackPatient: "S-02",
-    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. The nurse has acknowledged the call-now patient too, so nobody is waiting. The band stays quiet, her phone asks, and her answers, never the signals alone, put her in front of her care team. Two more patterns, delayed bleeding and a slow heart-strain trend, are Patients S-03 and S-04.",
+    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the band stays quiet, her phone asks, and her answers put her in front of her care team.",
+    tryIt: "Patients S-03 and S-04 show two more patterns: delayed bleeding and a slow heart-strain trend.",
   },
 ];
 
