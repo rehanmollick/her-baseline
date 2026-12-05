@@ -236,7 +236,11 @@ export function wardReason(
       const sent = ago === "just now" ? "just now" : ago;
       const route = state.route ?? "";
       let title: string;
-      if (!route || route.startsWith("waiting for")) {
+      const overdue = t - since >= CHECKIN_OVERDUE_MS;
+      if (overdue && (!route || route.startsWith("waiting for"))) {
+        // nothing in the app calls her: an unanswered check-in becomes the care team's job
+        title = `No answer to her check-in for ${fmtRelative(since, t).replace(/ ago$/, "")}. Her care team should reach out.`;
+      } else if (!route || route.startsWith("waiting for")) {
         title = needsCuff
           ? `Check-in and cuff reading requested ${sent}; waiting for her.`
           : `Check-in sent to her phone ${sent}; waiting for her answers.`;
@@ -291,9 +295,17 @@ export function wardReason(
 
 /** Ranking tier. Unacknowledged "contact care team" is first; a row the care team already has
  * drops below anything still waiting on someone. */
-export function attentionRank(state: PatientState): number {
+/** After this long without an answer, a check-in is the care team's to chase. */
+export const CHECKIN_OVERDUE_MS = 12 * 3600 * 1000;
+
+export function checkinOverdue(state: PatientState, t: number): boolean {
+  const since = state.prompt?.since_t ?? null;
+  return state.status === "checkin" && since !== null && t - since >= CHECKIN_OVERDUE_MS;
+}
+
+export function attentionRank(state: PatientState, t?: number): number {
   if (state.status === "routed") return state.acknowledged_t === null ? 5 : 3;
-  if (state.level >= 2) return 4;
+  if (state.level >= 2) return t !== undefined && checkinOverdue(state, t) ? 4.5 : 4;
   if (state.status === "under_care") return 1;
   if (state.level >= 1) return 2;
   return 0;
@@ -316,7 +328,7 @@ export function buildWardRows(
       state,
       entry,
       ...wardReason(p, state, entry, t, { live: lv, night }),
-      attention: attentionRank(state),
+      attention: attentionRank(state, t),
       syncT: lastSyncT(p, t, fp),
       scoredT: lastScoredT(p, t),
     };

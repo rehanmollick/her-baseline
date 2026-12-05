@@ -33,7 +33,7 @@ export function ActionPanel({
   const kind = state.episode?.kind ?? null;
   const hypertensive = kind === "hypertensive" || patient.condition === "hypertensive";
   const c = levelColors(state.level);
-  const { headline, body } = actionCopy(patient, state, care, night);
+  const { headline, body } = actionCopy(patient, state, care, night, t);
   const sched = scheduleComparison(patient, t);
   const published = criterionKind(state.criterion) === "published";
   const routed = state.status === "routed";

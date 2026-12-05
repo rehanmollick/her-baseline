@@ -1,6 +1,7 @@
 // View model for the patient page: event list, day strip, care state, schedule comparison and
 // the handover note. Everything is derived from the artifacts through stateAt.
 
+import { checkinOverdue } from "@/lib/derive";
 import { DAY_MS } from "@/lib/config";
 import { capitalize, dateKeyToMs, daysPostpartum, fmtDateKey, fmtDateTime, fmtRelative, fmtTime, levelName, localDateKey } from "@/lib/format";
 import { RULES, evaluateBp, shockIndex } from "@/lib/rules";
@@ -336,7 +337,7 @@ export interface ActionCopy {
   body: string;
 }
 
-export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo, night?: Night | null): ActionCopy {
+export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo, night?: Night | null, t?: number): ActionCopy {
   const kind = state.episode?.kind ?? null;
   switch (state.status) {
     case "routed":
@@ -351,6 +352,12 @@ export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo,
             : "Call her today. Her patterns have changed and her answers fit a pattern her care team should check. Her app is asking her to call the same day.",
       };
     case "checkin":
+      if (t !== undefined && checkinOverdue(state, t)) {
+        return {
+          headline: "No answer yet: reach out to her",
+          body: "Her check-in has been waiting for more than 12 hours. Nothing in the app calls her, so an unanswered check-in becomes the care team's to chase: a phone call or message to ask the same questions.",
+        };
+      }
       return {
         headline: RULES.checkins[kind ?? "general"]?.needs_cuff ? "Waiting for her check-in and cuff readings" : "Waiting for her check-in answers",
         body: `${capitalize(state.route) || "Her phone is asking a few targeted questions"}. No call is needed yet; this moves to the care team only if her answers or readings cross a criterion.`,
