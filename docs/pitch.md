@@ -22,7 +22,7 @@
 - Phone: "Call your care team now". Ward: severe-range, ACOG criterion shown.
 
 **2:05 Real data and the quiet patient (35 s).** Patient R-01, then Quiet by design.
-- "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared on their own and his phone never buzzed."
+- "This is real. Our teammate wore the band for two weeks. The night after a few drinks: mild watch. The night after a long drive and a late workout: a clear multi-signal flag. Both cleared on their own and the phone never buzzed."
 - Quiet by design page: "One signal moving alone never raises anything. Across the real bands in this room, (check) nights were ignored on purpose."
 
 **2:40 Sensor Bio and close (20 s).** Sensor Bio page.

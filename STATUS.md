@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Sat Dec 5, 12:05 AM CT
+**Phase 1 done.** Both lead flows work end to end in both views.
+- Clinician ward (ranked, re-ranks with the demo clock), patient detail (why it flagged in real units, timeline, baseline charts, continuous trace, answers and cuff readings, suggested action with criterion, raw PPG viewer for R-01), Quiet by design, How it works, Sensor Bio, Model card, Sources, Limitations, Roadmap.
+- Mother's phone app: calm home (identical at Level 0 and Level 1), one-question-per-screen check-in, cuff flow, result screens for same-day and call-now, consent screen. Live answers replace the script and sync to the clinician view across tabs.
+- Tests: 55 Python, 8 web unit (the TypeScript state logic reproduces all 726 reference rows from Python), 3 Playwright end-to-end walks (S-01, S-02, quiet + labels).
+- `npm run demo` builds in about 8 seconds and serves offline.
+- Pulse-shape model (honest): AUC 0.70 on PPG-BP, same as age, sex, BMI and heart rate alone. On our wrist data it abstains on all 11 nights (out of distribution). Shown that way in the app.
+- Our raw-PPG heart rate is within 1.2 bpm of Sensor Bio's sleeping heart rate on average (rank correlation 0.86); our red/IR oxygen index ranks nights like Sensor Bio's SpO2 (0.72), 11 nights.
+- Infection simulation now follows the average pre-onset drift of 288 PhysioNet sepsis patients.
+- Measured false alarms on 200 healthy simulated patients: watch on 8.3% of nights, check-in on 0.39% of nights (7% of patients get one in 3 weeks). First rule set gave 15%; fixed by requiring consecutive nights to share a signal and be substantial together.
+- Screens: `qa/screens/2026-12-05T05-52-06/` (clinician), `qa/screens/20261205-054752-mother/` (phone). Videos: `qa/video/` (local, not committed).
+- Now: Phase 2 cycle 1 (independent four-seat critique running).
+
 ## Fri Dec 4, 11:20 PM CT
 **Friday-night milestone met.**
 - Engine reproduces the ground-truth nights on real band data: Nov 26 = mild watch (Level 1, score under 50), Nov 29 = strong multi-signal flag (Level 1, HRV, breathing and heart rate all off), Nov 30 short sleep = low confidence and quiet, typical nights = Level 0. 43 Python tests pass.
@@ -53,7 +66,7 @@ Nothing.
 - HRV is scored in log space with a 20% noise floor; heart rate floor 1.5 bpm, breathing 0.4, skin temp 0.2 C, SpO2 1.5 points. Without floors, a very steady sleeper turns tiny changes into big z-scores.
 - Low-confidence nights (under 4.5 h asleep) never raise a level unless 3 signals are clearly off.
 - Flagged nights are kept out of later baselines so a building illness does not drag the baseline with it.
-- Demo clock runs Nov 26 to Dec 5 and opens at Dec 1 6 PM, so R-01 is green at the default view and his Nov 26 and Nov 29 watches replay while scrubbing. Simulated stories land Nov 29 to Dec 1.
+- Demo clock runs Nov 26 to Dec 5 and opens at Dec 1 6 PM, so R-01 is green at the default view and their Nov 26 and Nov 29 watches replay while scrubbing. Simulated stories land Nov 29 to Dec 1.
 - **Our own wearer's real data for Dec 3 and Dec 4 raises a real Level 2 general check-in** (heart rate up, HRV down to 39 ms on Dec 4, breathing up on Dec 3). I left it in, unanswered, at the end of the clock. It is honest and it shows the generic check-in path on real data.
 - Real background bands (R-05, R-07, R-17, R-19, R-21, R-32, R-34) are shown as "real band data, pseudonymized hackathon volunteer, not a postpartum patient". Their sleep times are rounded to 30 minutes and only hourly heart rate is published, since the repo is public.
 - Simulated patient seeds are searched so the healthy period is quiet and scripted moments land on scripted days. The search is disclosed in each patient file.
