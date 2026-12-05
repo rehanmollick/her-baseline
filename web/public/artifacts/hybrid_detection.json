@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T08:07:36+00:00",
+ "generated_at": "2026-12-05T08:40:57+00:00",
  "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
  "bands": 8,
  "full_size": {
@@ -45,7 +45,7 @@
   {
    "scale": 0.15,
    "trials": 11,
-   "watch_on_night_1": 2,
+   "watch_on_night_1": 1,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
@@ -94,7 +94,7 @@
   {
    "scale": 0.25,
    "trials": 11,
-   "watch_on_night_1": 3,
+   "watch_on_night_1": 2,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
@@ -143,10 +143,10 @@
   {
    "scale": 0.35,
    "trials": 11,
-   "watch_on_night_1": 6,
+   "watch_on_night_1": 3,
    "checkin_by_night_2": 0,
-   "checkin_by_night_3": 3,
-   "checkin_rate_by_night_3": 0.273,
+   "checkin_by_night_3": 1,
+   "checkin_rate_by_night_3": 0.091,
    "change_at_peak": {
     "hr": 4.2,
     "resp": 0.84,
@@ -161,7 +161,7 @@
     },
     "R-05": {
      "trials": 5,
-     "checkin_by_night_3": 1
+     "checkin_by_night_3": 0
     },
     "R-07": {
      "trials": 2,
@@ -177,7 +177,7 @@
     },
     "R-21": {
      "trials": 1,
-     "checkin_by_night_3": 1
+     "checkin_by_night_3": 0
     },
     "R-32": {
      "trials": 0,
@@ -242,7 +242,7 @@
    "scale": 0.75,
    "trials": 11,
    "watch_on_night_1": 9,
-   "checkin_by_night_2": 7,
+   "checkin_by_night_2": 6,
    "checkin_by_night_3": 10,
    "checkin_rate_by_night_3": 0.909,
    "change_at_peak": {

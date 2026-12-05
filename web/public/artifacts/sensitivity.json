@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T06:36:06+00:00",
+ "generated_at": "2026-12-05T08:40:57+00:00",
  "what": "The 'clearly off' threshold, in robust sigmas of her own baseline. 'Slightly off' scales with it. Everything else is unchanged.",
  "note": "Real nights are hackathon participants. Healthy and condition runs are simulations judged by our own rules: they show the direction of the trade-off, not clinical performance. Pulse-shape and fast intraday triggers do not depend on this threshold.",
  "rows": [
@@ -8,14 +8,14 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 35,
+    "watch": 33,
     "checkin": 6
    },
    "healthy_simulated": {
-    "nights": 1752,
-    "watch": 497,
-    "checkin": 45,
-    "checkin_rate_per_night": 0.0257
+    "nights": 4379,
+    "watch": 721,
+    "checkin": 41,
+    "checkin_rate_per_night": 0.0094
    },
    "conditions": [
     {
@@ -40,7 +40,7 @@
      "condition": "heart_failure",
      "runs": 40,
      "reached_checkin": 40,
-     "median_hours_to_checkin": 102.6
+     "median_hours_to_checkin": 103.1
     }
    ]
   },
@@ -49,55 +49,14 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 24,
-    "checkin": 6
+    "watch": 20,
+    "checkin": 5
    },
    "healthy_simulated": {
-    "nights": 1752,
-    "watch": 277,
-    "checkin": 17,
-    "checkin_rate_per_night": 0.0097
-   },
-   "conditions": [
-    {
-     "condition": "infection",
-     "runs": 40,
-     "reached_checkin": 40,
-     "median_hours_to_checkin": 48.2
-    },
-    {
-     "condition": "hypertensive",
-     "runs": 40,
-     "reached_checkin": 39,
-     "median_hours_to_checkin": 66.7
-    },
-    {
-     "condition": "hemorrhage",
-     "runs": 40,
-     "reached_checkin": 40,
-     "median_hours_to_checkin": 4.2
-    },
-    {
-     "condition": "heart_failure",
-     "runs": 40,
-     "reached_checkin": 40,
-     "median_hours_to_checkin": 126.2
-    }
-   ]
-  },
-  {
-   "z_clear": 1.5,
-   "shipped": true,
-   "real": {
-    "nights": 106,
-    "watch": 22,
-    "checkin": 4
-   },
-   "healthy_simulated": {
-    "nights": 1752,
-    "watch": 157,
-    "checkin": 8,
-    "checkin_rate_per_night": 0.0046
+    "nights": 4379,
+    "watch": 438,
+    "checkin": 23,
+    "checkin_rate_per_night": 0.0053
    },
    "conditions": [
     {
@@ -127,17 +86,58 @@
    ]
   },
   {
+   "z_clear": 1.5,
+   "shipped": true,
+   "real": {
+    "nights": 106,
+    "watch": 24,
+    "checkin": 3
+   },
+   "healthy_simulated": {
+    "nights": 4379,
+    "watch": 297,
+    "checkin": 10,
+    "checkin_rate_per_night": 0.0023
+   },
+   "conditions": [
+    {
+     "condition": "infection",
+     "runs": 40,
+     "reached_checkin": 40,
+     "median_hours_to_checkin": 48.6
+    },
+    {
+     "condition": "hypertensive",
+     "runs": 40,
+     "reached_checkin": 39,
+     "median_hours_to_checkin": 66.7
+    },
+    {
+     "condition": "hemorrhage",
+     "runs": 40,
+     "reached_checkin": 40,
+     "median_hours_to_checkin": 4.2
+    },
+    {
+     "condition": "heart_failure",
+     "runs": 40,
+     "reached_checkin": 40,
+     "median_hours_to_checkin": 149.9
+    }
+   ]
+  },
+  {
    "z_clear": 1.75,
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 19,
-    "checkin": 3
+    "watch": 11,
+    "checkin": 1
    },
    "healthy_simulated": {
-    "nights": 1752,
-    "watch": 112,
-    "checkin": 2,
+    "nights": 4379,
+    "watch": 214,
+    "checkin": 5,
     "checkin_rate_per_night": 0.0011
    },
    "conditions": [
@@ -163,7 +163,7 @@
      "condition": "heart_failure",
      "runs": 40,
      "reached_checkin": 40,
-     "median_hours_to_checkin": 150.1
+     "median_hours_to_checkin": 150.6
     }
    ]
   },
@@ -176,17 +176,17 @@
     "checkin": 1
    },
    "healthy_simulated": {
-    "nights": 1752,
-    "watch": 74,
-    "checkin": 0,
-    "checkin_rate_per_night": 0.0
+    "nights": 4379,
+    "watch": 154,
+    "checkin": 3,
+    "checkin_rate_per_night": 0.0007
    },
    "conditions": [
     {
      "condition": "infection",
      "runs": 40,
      "reached_checkin": 40,
-     "median_hours_to_checkin": 48.6
+     "median_hours_to_checkin": 48.8
     },
     {
      "condition": "hypertensive",
@@ -204,7 +204,7 @@
      "condition": "heart_failure",
      "runs": 40,
      "reached_checkin": 40,
-     "median_hours_to_checkin": 174.2
+     "median_hours_to_checkin": 174.3
     }
    ]
   },
@@ -213,14 +213,14 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 6,
+    "watch": 3,
     "checkin": 1
    },
    "healthy_simulated": {
-    "nights": 1752,
-    "watch": 38,
-    "checkin": 0,
-    "checkin_rate_per_night": 0.0
+    "nights": 4379,
+    "watch": 123,
+    "checkin": 3,
+    "checkin_rate_per_night": 0.0007
    },
    "conditions": [
     {
@@ -244,7 +244,7 @@
     {
      "condition": "heart_failure",
      "runs": 40,
-     "reached_checkin": 40,
+     "reached_checkin": 39,
      "median_hours_to_checkin": 174.7
     }
    ]
