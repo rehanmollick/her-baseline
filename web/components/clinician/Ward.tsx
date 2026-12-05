@@ -133,7 +133,7 @@ export function Ward() {
                 <strong>Her band</strong> notices a drift from her own baseline
               </span>
             </li>
-            <li aria-hidden className="text-muted max-sm:hidden">→</li>
+            <li aria-hidden className="text-muted max-xl:hidden">→</li>
             <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
               <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                 <rect x="7" y="2" width="12" height="22" rx="3" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
@@ -144,7 +144,7 @@ export function Ward() {
                 <strong>Her phone</strong> asks her
               </span>
             </li>
-            <li aria-hidden className="text-muted max-sm:hidden">→</li>
+            <li aria-hidden className="text-muted max-xl:hidden">→</li>
             <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
               <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                 <circle cx="13" cy="9" r="4.2" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
@@ -178,7 +178,7 @@ export function Ward() {
         </div>
       </section>
       {pausedFor && pausedRow && pausedRow.state.status === "routed" && pausedRow.state.acknowledged_t === null ? (
-        <div className="sticky top-[64px] z-20 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-ink bg-surface px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
+        <div className="sticky top-[64px] z-20 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-[var(--l3-solid)] bg-l3-bg px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
           <span>
             <strong>Clock paused:</strong>{" "}
             {pausedFor.escalated
@@ -592,7 +592,7 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
                 {reason.title}
               </div>
               {reason.detail ? (
-                <div className={`tnum mt-0.5 leading-snug ${inCare ? "text-[0.86rem] text-muted lg:truncate" : "text-[0.92rem] text-ink-2"}`} title={inCare ? reason.detail : undefined}>
+                <div className={`tnum mt-0.5 leading-snug ${inCare ? "line-clamp-2 text-[0.86rem] text-muted" : "text-[0.92rem] text-ink-2"}`} title={inCare ? reason.detail : undefined}>
                   {reason.detail}
                 </div>
               ) : null}

@@ -29,6 +29,8 @@ export function PhoneFrame({
             className="pointer-events-none absolute left-1/2 top-[9px] z-20 h-[26px] w-[104px] -translate-x-1/2 rounded-full bg-[#1b2623]"
           />
           <div className="no-scrollbar h-full overflow-y-auto overflow-x-hidden pt-[44px]">{children}</div>
+          {/* a soft fade at the bottom edge: content continues below, it is not cut off */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-7 bg-gradient-to-t from-[var(--paper)] to-transparent" />
         </div>
       </div>
       {label ? <div className="text-[0.8rem] text-muted">{label}</div> : null}

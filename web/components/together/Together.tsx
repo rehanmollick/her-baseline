@@ -49,7 +49,7 @@ function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState;
         <span className="text-[1.15rem] font-bold">{p.display}</span>
         <DataTag tag={p.tag} size="sm" />
       </div>
-      <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber subdued={acked} className="self-start max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
+      <LevelChip level={state.level} urgency={state.urgency} size="md" showNumber subdued={acked} className="max-w-full flex-wrap self-start !whitespace-normal max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
       {waiting ? (
         <p className="text-[1.02rem] font-bold text-l3" data-testid="seat-waiting">
           Not yet acknowledged{since !== null ? ` · routed ${fmtRelative(since, t)}` : ""}

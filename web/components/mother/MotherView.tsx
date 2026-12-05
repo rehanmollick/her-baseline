@@ -148,7 +148,7 @@ function CareTeamPanel({
       <section className="card p-4">
         <div className="eyebrow">What the care team sees right now</div>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber />
+          <LevelChip level={state.level} urgency={state.urgency} size="md" showNumber className="max-w-full flex-wrap !whitespace-normal" />
         </div>
         <p className="mt-2.5 text-[0.98rem] font-semibold leading-snug" data-testid="care-status">
           {statusLabel(state.status)}

@@ -45,6 +45,15 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
+## Sat Dec 5, 8:55 AM CT
+**Cycle 17: designer-seat visual review, polish 16/20** (18.5 with its top eight fixes). File: `qa/critique-20261205-0900-design.md`. Done:
+- "Open her phone view" was dark text on a teal button (a CSS layering bug); fixed for every link styled as a primary button.
+- Acknowledge sits directly under the action headline, above the fold at 1440x900.
+- Level chips wrap inside their cards on the mother's page and "All three views" instead of poking out or forcing a sideways scroll.
+- Ward row sub-reasons clamp to two lines instead of cutting mid-word. The pause note is tinted to match the red row. Phone frames fade at the bottom edge so content reads as continuing, not cut off.
+- Also: the clinician panel lists every other rule met at the same urgency ("Also met (published criterion): Temperature 38.0 °C or more"), so one of our rules never hides a published one.
+- Not done: hiding the disclaimer line while the guided demo is open on short screens (the brief requires it on every screen).
+
 ## Sat Dec 5, 8:20 AM CT
 **Cycle 16: sixth first-time judge, 82/100** (28, 21, 17, 16). File: `qa/naive-judge-20261205-0815.md`. It took "play the week" first, then the guided demo. Six judges told nothing: 81, 81, 82, 82, 81, 82. Fixed from it:
 - **"Play the week" is now really about a minute:** the pause note has "Acknowledge and carry on" (one click), so the whole week runs in about 35 seconds with five clicks, and ends on the closing banner. The note disappears once she is acknowledged.

@@ -137,8 +137,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-a {
-  color: inherit;
+/* in the base layer so component classes (a link styled as a primary button) can set their own colour */
+@layer base {
+  a {
+    color: inherit;
+  }
 }
 
 :focus-visible {

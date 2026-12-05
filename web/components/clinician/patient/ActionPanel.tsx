@@ -122,7 +122,7 @@ export function ActionPanel({
         <div className="font-title mt-2 text-[1.5rem] font-medium leading-snug" data-testid="action-headline">
           {headline}
         </div>
-        {routed && acked ? ackBlock : null}
+        {routed ? ackBlock : null}
         <p className="mt-1.5 text-[0.96rem]">{body}</p>
 
         {route ? (
@@ -155,7 +155,6 @@ export function ActionPanel({
           </div>
         ) : null}
 
-        {routed && !acked ? ackBlock : null}
 
         {showOutreach && un ? (
           <div className={`mt-3 rounded-lg p-3 ${un.outreach ? "border-[1.5px] border-ink bg-surface" : "border border-dashed border-ink-2"}`} data-testid="outreach-task" data-reached={un.outreach ? "1" : "0"}>
