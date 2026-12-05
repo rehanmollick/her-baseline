@@ -53,6 +53,7 @@ Newest first.
 - Ward row sub-reasons clamp to two lines instead of cutting mid-word. The pause note is tinted to match the red row. Phone frames fade at the bottom edge so content reads as continuing, not cut off.
 - Also: the clinician panel lists every other rule met at the same urgency ("Also met (published criterion): Temperature 38.0 °C or more"), so one of our rules never hides a published one.
 - Not done: hiding the disclaimer line while the guided demo is open on short screens (the brief requires it on every screen).
+- 9:35 AM: synced again. Only 2 of 46 members have uploaded last night and neither is in the ward, so the demo data is unchanged. Video re-recorded on the redesigned pages.
 
 ## Sat Dec 5, 8:20 AM CT
 **Cycle 16: sixth first-time judge, 82/100** (28, 21, 17, 16). File: `qa/naive-judge-20261205-0815.md`. It took "play the week" first, then the guided demo. Six judges told nothing: 81, 81, 82, 82, 81, 82. Fixed from it:
