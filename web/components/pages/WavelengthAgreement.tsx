@@ -297,7 +297,10 @@ export function WavelengthAgreement() {
               <p className="mt-1 text-[0.93rem] leading-snug">
                 An untrusted night gets <strong>no pulse-shape drift value</strong> and is <strong>kept out of the drift baselines</strong>,
                 so a loose band can neither prompt a cuff reading nor shift what later nights are compared with. The burst being viewed
-                on the team wearer&apos;s page carries the same trusted or untrusted mark.
+                on the team wearer&apos;s page carries the same trusted or untrusted mark.{" "}
+                <a className="link" href="/tonight?night=2026-12-01">
+                  Watch that night replayed, burst by burst.
+                </a>
               </p>
             </div>
             {bad ? (

@@ -449,6 +449,10 @@ export function WavelengthBadge({ night, compact = false }: { night: Night | nul
         <Link className="link" href="/sensor-bio">
           How we use Sensor Bio
         </Link>
+        {" · "}
+        <Link className="link" href="/tonight">
+          Replay a night burst by burst
+        </Link>
       </span>
     </div>
   );
