@@ -86,10 +86,30 @@ Bold ideas, not started
 - [x] Patient page: rule box, drift toggle, type floor, in-care color (agent)
 - [x] Shell: Evidence menu, presentation size, stats wording, nurse load (agent)
 - [x] Video recut (script written; record after agents finish)
-- [ ] Critique 3
+- [x] Critique 3 (89/100)
 
 Ideas parked
 - Wear it on stage (live sync works: `npm run sync`; needs the human on site)
 - Replay real nights with an edited rule
 - Printable one-page handover
 - Skin tone and fit panel (needs more wearers with raw exports)
+
+## Phase 2, cycle 3 (from qa/critique-20261205-0300.md, score 89/100)
+
+- [x] Dial at the shipped setting reproduces the shipped real-band counts (shared night preparation, test)
+- [x] Trust rule: agreement AND pulse size; names the loose-band night; engine drops that night's drift
+- [x] Wavelength panel: counts, failure split, odd one out, same-minute API comparison, honest limit
+- [x] Unanswered check-in: counted, tasks on ward and patient page, gentler card and outreach card on her phone
+- [x] Guided demo docked, Acknowledge step, backward-jump note, merged S-03/S-04 step
+- [x] R-01 check-in owned in the header, tour and ward
+- [x] Video in tour order with the trust panel and a closing card (75 s)
+- [x] Injected-change: 0% row, intervals, any-three-nights column
+- [x] One-tap "rough night"; loose-band tip; thermometer wrong-unit path
+- [ ] Replay a real night (/tonight) (agent)
+- [ ] Critique 4 (running)
+
+Still open from the critiques
+- Voice and a wrist in the video (needs the human; narration script is in docs/video-narration.md)
+- "Without the band" timeline for the whole ward
+- Show one of the engine's own misses from the injected-change test as a patient page
+- Which watches are on their second night (nurse)
