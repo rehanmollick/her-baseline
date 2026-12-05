@@ -40,14 +40,14 @@ It flags and routes. It never diagnoses.
 - **Pulse-shape drift.** A classifier trained on PPG-BP (219 subjects with cuff readings) gives the direction; the app scores change against her own pulse-shape baseline on our band's overnight PPG. On our wearer's 11 real nights, one drifted past the threshold: the night after a few drinks.
 - **Three wavelengths as a trust check.** Each burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 381 of 440 still bursts (87%) and 3 of 59 moving ones (5%). The accelerometer was never consulted; the light itself says when a beat is real.
 - **Real noise, injected change.** The infection pattern injected onto every run of three clean real nights: at full size the engine reaches a check-in by the third night in 11 of 11 runs; at half size 5 of 11. Small n, stated in the app.
-- **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 29 on check-in nights.
+- **A sanity check against Sensor Bio's recovery score.** Over 106 real nights, median recovery is 60 on nights the engine stays quiet, 38 on watch nights and 25 on check-in nights.
 
 ## Challenges
 
 - **The pulse-shape model is modest and we say so.** Cross-validated AUC is about 0.70, the same as age, sex, BMI and heart rate alone. On wrist data the classifier abstains, because a sleeping wrist pulse at 48 bpm is outside the fingertip training data. We kept its direction and applied it to change against her own baseline instead. It is a trigger for a cuff reading, not a measurement.
 - **An unsafe gap our own critique found.** Headache and vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route on their own, and red-flag answers go straight to call-now.
 - **New mothers do not sleep 8 hours.** The simulated mothers now sleep about 5 and a half hours in four stretches, the engine pools sleep sessions, and a short night is stepped down one grade instead of silenced.
-- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to about 6%, or 0.4% of healthy nights.
+- **False alarms.** Our first rule set sent a check-in to 15% of healthy simulated patients within three weeks. Requiring consecutive nights to share a signal and be substantial together cut that to about 4%, or 0.2% of healthy nights.
 - **A rolling baseline follows a slow drift.** A heart-failure creep would be absorbed. We added a comparison of the last 3 nights against a window 8 to 21 nights back.
 - **Our own wearer.** The engine raised a real check-in on our teammate on Dec 3 and 4, during the hackathon. We left it in.
 
