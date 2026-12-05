@@ -204,6 +204,23 @@ def run() -> int:
         "note": "Real band data from the team wearer, one person. Agreement and pulse size are checks on signal quality, not on the wearer's health.",
     }
     OUT.write_text(json.dumps(out, indent=1))
+    # per-burst record of each night, for replaying a night as it arrived
+    replay = {"generated_at": out["generated_at"], "person": config.WEARER_PSEUDONYM,
+              "pulse_floor_pct": round(floor, 3), "own_median_pulse_pct": round(amp_median, 3),
+              "note": "Every checked burst of raw PPG for each night: when it was recorded, whether the wrist was still, whether the three wavelengths agreed, its infrared pulse size and heart rate, and the nearest /v1/biometrics heart rate.",
+              "nights": {}}
+    night_by_date = {n["date"]: n for n in nights}
+    for r in per_night:
+        n = night_by_date[r["date"]]
+        bs = []
+        for b in sorted(r["bursts"], key=lambda b: b["t"]):
+            ref = _nearest(api, b["t"])
+            bs.append({"t": b["t"], "still": b["group"] == "still", "status": b["status"], "odd": b["odd"],
+                       "trusted": bool(b.get("trusted")), "hr": round(b["hr_ir"], 1) if b["hr_ir"] is not None else None,
+                       "pulse_pct": round(b["amp_ir"], 3) if b["amp_ir"] else None,
+                       "api_hr": round(ref, 1) if ref is not None else None})
+        replay["nights"][r["date"]] = {"onset_ms": int(n["onset_ms"]), "wake_ms": int(n["wake_ms"]), "bursts": bs}
+    (config.ARTIFACTS_DIR / "night_replay.json").write_text(json.dumps(replay, separators=(",", ":")))
     for r in rows:
         print(f"  {r['date']} agree {r['still']['all_three_agree']}/{r['still']['bursts_checked']} pulse {r['median_pulse_pct']}% trusted {r['trusted_bursts']} "
               f"{'TRUSTED' if r['trusted_night'] else 'UNTRUSTED'}  hr all {r['hr_all_bursts']} trusted {r['hr_trusted_bursts']} api {r['api_sleeping_hr']}")
