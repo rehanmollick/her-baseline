@@ -44,11 +44,19 @@ Built:
 - "Mild" vs "strong" watch grades.
 - Slow-trend comparison (last 3 nights vs 8 to 21 nights back) because a rolling baseline follows a slow drift and would miss a heart-failure creep.
 - Intraday fast-pattern detector for the bleeding pattern (heart rate up 15+ bpm against the same time of day with pulse amplitude down 25%+).
+- Personal pulse-shape drift: the fingertip-trained classifier abstains on the wrist, so the app scores change against her own pulse-shape baseline along the direction the classifier learned. On our wearer's 11 real nights exactly one is positive: Nov 26, the night after drinks. Shown on the model card.
+- Infection trajectory shape derived from 288 PhysioNet sepsis patients instead of a made-up ramp.
+- Raw-signal check: our own beat detection vs Sensor Bio's nightly heart rate and SpO2, on the Sensor Bio page.
+- Measured false-alarm and detection numbers (`engine_stats.json`) shown on Quiet by design and Limitations.
+- Two-step S-04 story: a general check-in is reassured, the trend continues, a targeted check-in routes her.
+- A signal only counts as moved if it is also outside the usual range printed next to it, so a sentence can never contradict its flag.
 
 Rejected:
 - Scoring resting HR and average sleeping HR as two signals: they move together and would double count.
 - Printing SpO2 from our own red/IR ratio as a percentage: uncalibrated. The app uses Sensor Bio's nightly SpO2 from the API for scoring and shows our ratio only as a relative index.
 - Publishing minute-level traces for other hackathon members: unnecessary for the ward and more identifying.
+- Using the absolute pulse-shape probability on wrist data: out of distribution on all 11 nights. Kept only on the model card as the honest result.
+- Tuning the watch rate down further: a watch is clinician-only and costs her nothing; the check-in rate is the one that matters and is 0.39% of healthy nights.
 
 ## Fri Dec 4, 10:40 PM CT
 - Setup started. Spec copied to `docs/SPEC.md`, git initialised, `.env` in place and gitignored.

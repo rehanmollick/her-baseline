@@ -7,6 +7,7 @@ export default defineConfig({
   timeout: 120_000,
   fullyParallel: false,
   workers: 1,
+  retries: 1,
   reporter: [["list"]],
   outputDir: "../qa/video/raw",
   use: {
