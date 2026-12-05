@@ -1,0 +1,100 @@
+"""Staged escalation.
+
+Level 0  quiet.
+Level 1  watch: clinician only, the mother is not alerted. One deviating night.
+Level 2  check-in: the mother's app asks targeted questions or a cuff reading. Deviation sustained
+         or rising across 2 consecutive nights, a positive pulse-shape pattern, or a fast intraday pattern.
+Level 3  contact care team: only ever from check-in answers, cuff readings or hard thresholds
+         (see rules.py; applied by apply_responses below and mirrored in the web app).
+
+assign_levels works from signals alone and so never goes above 2.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from .core import GRADE_MILD, GRADE_STRONG
+from .patterns import match_pattern
+from . import rules as R
+
+DEVIATING = (GRADE_MILD, GRADE_STRONG)
+LEVEL_NAMES = {0: "Quiet", 1: "Watch", 2: "Check-in", 3: "Contact care team"}
+
+
+def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | None = None,
+                  extras_by_index: dict[int, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Add level, level_reason, pattern and streak to each scored night (returns new dicts)."""
+    nights = nights or [{} for _ in results]
+    extras_by_index = extras_by_index or {}
+    out: list[dict[str, Any]] = []
+    streak = 0
+    prev_level = 0
+    for i, r in enumerate(results):
+        r = dict(r)
+        dev = r["grade"] in DEVIATING
+        streak = streak + 1 if dev else 0
+        pat = match_pattern(results[max(0, i - 9): i + 1], nights[max(0, i - 9): i + 1], extras_by_index.get(i))
+        level, reason = 0, "Within her usual range."
+        if dev:
+            level = 1
+            reason = "One night away from baseline. Watching quietly; she is not alerted."
+            prev = results[i - 1] if i else None
+            if streak >= 2 and prev is not None:
+                rising = r["score"] > prev["score"]
+                if r["grade"] == GRADE_STRONG or rising:
+                    level = 2
+                    reason = (f"Away from baseline {streak} nights in a row"
+                              + (" and rising." if rising else ".") + " Time to ask her how she feels.")
+                else:
+                    reason = f"Mild change for {streak} nights, not rising. Still watching quietly."
+        # patterns that escalate on their own evidence
+        if pat["pattern"] == "hypertensive":
+            level = max(level, 2)
+            reason = "Pulse-shape screen positive on 2 or more nights. A cuff reading is the next step."
+        if pat["pattern"] == "hemorrhage":
+            level = max(level, 2)
+            reason = "Heart rate rising fast with a weakening pulse. A quick bleeding check and cuff reading are the next step."
+        if pat["pattern"] == "heart_failure" and dev:
+            level = max(level, 2)
+            reason = "Slow upward trend over more than a week. Time to ask about breathing and swelling."
+        if level == 0 and prev_level >= 1:
+            reason = "Back within her usual range. The watch cleared on its own."
+        r.update({"level": level, "level_name": LEVEL_NAMES[level], "level_reason": reason, "streak": streak,
+                  "pattern": pat["pattern"] if level >= 1 else None,
+                  "pattern_evidence": pat["evidence"] if level >= 1 else [],
+                  "pattern_text": pat["text"] if level >= 1 else None,
+                  "checkin_kind": pat["pattern"] if level >= 2 else None,
+                  "resolved": level == 0 and prev_level >= 1})
+        prev_level = level
+        out.append(r)
+    return out
+
+
+def apply_responses(engine_level: int, checkin_kind: str | None, answers: dict[str, bool] | None = None,
+                    cuff: list[dict[str, float]] | None = None, heart_rate: float | None = None) -> dict[str, Any]:
+    """Combine the signal-based level with what the mother reported. This is the only path to Level 3."""
+    if engine_level < 2 or not checkin_kind:
+        return {"level": engine_level, "urgency": None, "route": None, "criterion": None, "status": "none"}
+    spec = R.rules()["checkins"][checkin_kind]
+    needs_cuff = bool(spec.get("needs_cuff"))
+    got_answers = answers is not None
+    outcomes = []
+    if got_answers:
+        outcomes.append(R.evaluate_checkin(checkin_kind, answers))
+    bp = None
+    if cuff:
+        bp = R.evaluate_bp(cuff)
+        outcomes.append(bp)
+        if heart_rate and checkin_kind == "hemorrhage":
+            si = R.shock_index(heart_rate, cuff[-1]["systolic"])
+            if si["level"]:
+                outcomes.append({**si, "route": f"shock index {si['value']}: " + ("call now" if si["urgency"] == "now" else "same-day call recommended")})
+    waiting = (not got_answers) or (needs_cuff and (not cuff or len(cuff) < R.rules()["blood_pressure"]["readings_required"]))
+    best = R.worst(*outcomes)
+    if best and best["level"] >= 3:
+        return {**best, "status": "routed"}
+    if waiting or (bp and bp["level"] == 2):
+        return {"level": 2, "urgency": None, "route": (bp or {}).get("route") or "waiting for her answers",
+                "criterion": None, "status": "waiting"}
+    return {"level": 1, "urgency": None, "route": (best or {}).get("route") or spec["none"]["route"],
+            "criterion": None, "status": "reassured"}

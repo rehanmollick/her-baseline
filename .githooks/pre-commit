@@ -20,7 +20,7 @@ while IFS= read -r f; do
 done <<< "$files"
 
 # added lines only, excluding this hook
-added=$(git diff --cached -U0 --diff-filter=ACMR -- . ":(exclude)$self" | grep -E '^\+' | grep -vE '^\+\+\+ ' || true)
+added=$(git diff --cached -U0 --diff-filter=ACMR -- . ":(exclude)$self" | grep -E '^\+' | grep -vE '^\+\+\+ ' | sed 's/^+//' || true)
 
 # 2. API key pattern
 if printf '%s\n' "$added" | grep -qE 'sbak_[A-Za-z0-9_-]{6,}'; then

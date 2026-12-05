@@ -1,0 +1,133 @@
+"""Property tests for the engine on synthetic nights."""
+import random
+
+from herbaseline.engine import apply_responses, run
+from herbaseline.engine import rules as R
+from herbaseline.engine.core import score_history
+
+
+def healthy(n=20, seed=1):
+    rng = random.Random(seed)
+    return [{"date": f"d{i:02d}", "hours": 7.5, "asleep_hours": 7.0,
+             "hr": 66 + rng.gauss(0, 1.2), "hrv": 45 * (1 + rng.gauss(0, 0.1)), "resp": 15.5 + rng.gauss(0, 0.3),
+             "temp": 34.6 + rng.gauss(0, 0.15), "spo2": 96 + rng.gauss(0, 0.6)} for i in range(n)]
+
+
+def test_healthy_baseline_stays_quiet():
+    """Healthy noise: never a check-in, and a quiet watch on fewer than 1 night in 20."""
+    watch = total = 0
+    for seed in range(40):
+        res = run(healthy(seed=seed))
+        assert max(r["level"] for r in res) <= 1
+        watch += sum(r["level"] == 1 for r in res)
+        total += len(res)
+    assert watch / total < 0.05
+
+
+def test_single_signal_never_raises_level():
+    for key, delta in [("hr", 15), ("temp", 2.0), ("resp", 5), ("hrv", -30), ("spo2", -8)]:
+        nights = healthy(seed=3)
+        nights[-1].update(hr=66, hrv=45, resp=15.5, temp=34.6, spo2=96)  # exactly typical, then move one
+        nights[-1][key] += delta
+        res = run(nights)
+        assert res[-1]["level"] == 0, key
+        assert res[-1]["grade"] == "single", key
+        assert res[-1]["score"] < 25
+
+
+def test_two_strong_signals_flag_and_persist_to_level_2():
+    nights = healthy(seed=4)
+    for i, k in ((-2, 1.0), (-1, 1.6)):
+        nights[i]["hr"] += 6 * k
+        nights[i]["temp"] += 0.8 * k
+    res = run(nights)
+    assert res[-2]["level"] == 1 and res[-2]["grade"] == "strong"
+    assert res[-1]["level"] == 2
+    assert res[-1]["checkin_kind"] is not None
+
+
+def test_signals_only_never_reach_level_3():
+    nights = healthy(seed=5)
+    for i in range(-4, 0):
+        nights[i].update(hr=110, temp=38.5, resp=28, hrv=10, spo2=88)
+    assert max(r["level"] for r in run(nights)) == 2
+
+
+def test_infection_pattern_named_when_temp_and_hr_rise():
+    nights = healthy(seed=6)
+    for i, k in ((-3, 0.6), (-2, 1.0), (-1, 1.5)):
+        nights[i]["temp"] += 0.9 * k
+        nights[i]["hr"] += 7 * k
+        nights[i]["resp"] += 1.5 * k
+        nights[i]["hrv"] *= 1 - 0.25 * k
+    res = run(nights)
+    assert res[-1]["level"] == 2
+    assert res[-1]["pattern"] == "infection"
+
+
+def test_missing_signals_are_skipped():
+    nights = healthy(seed=7)
+    for n in nights:
+        n["temp"] = None
+        n["spo2"] = None
+    res = score_history(nights)
+    assert all({s["key"] for s in r["signals"]} <= {"hr", "hrv", "resp"} for r in res)
+
+
+def test_short_sleep_downweights():
+    nights = healthy(seed=8)
+    nights[-1].update(asleep_hours=3.5, hr=nights[-1]["hr"] + 6, temp=nights[-1]["temp"] + 0.8)
+    r = run(nights)[-1]
+    assert r["confidence"]["label"] == "low"
+    assert r["level"] == 0
+
+
+def test_flagged_nights_do_not_drag_the_baseline():
+    nights = healthy(n=24, seed=9)
+    for i in range(-5, 0):
+        nights[i]["hr"] += 8
+        nights[i]["temp"] += 1.0
+    res = run(nights, "causal")
+    assert all(r["grade"] == "strong" for r in res[-5:])
+    assert abs(res[-1]["baseline"]["hr"]["median"] - 66) < 2
+
+
+def test_blood_pressure_thresholds():
+    assert R.evaluate_bp([{"systolic": 152, "diastolic": 96}])["level"] == 2          # needs a second reading
+    two = R.evaluate_bp([{"systolic": 152, "diastolic": 96}, {"systolic": 148, "diastolic": 94}])
+    assert (two["level"], two["urgency"]) == (3, "same_day")
+    sev = R.evaluate_bp([{"systolic": 152, "diastolic": 96}, {"systolic": 164, "diastolic": 108}])
+    assert (sev["level"], sev["urgency"]) == (3, "now")
+    assert R.evaluate_bp([{"systolic": 139, "diastolic": 89}, {"systolic": 138, "diastolic": 88}])["level"] == 1
+    assert R.evaluate_bp([{"systolic": 118, "diastolic": 112}])["urgency"] == "now"   # diastolic alone
+    assert R.evaluate_bp([{"systolic": 140, "diastolic": 80}, {"systolic": 141, "diastolic": 79}])["urgency"] == "same_day"
+
+
+def test_shock_index_rule_of_ones():
+    assert R.shock_index(80, 120)["level"] is None
+    assert R.shock_index(108, 118)["urgency"] == "same_day"   # 0.92
+    assert R.shock_index(118, 104)["urgency"] == "now"        # 1.13
+
+
+def test_checkin_routing_separates_sources():
+    r = R.evaluate_checkin("infection", {"breast_pain": True, "fever_chills": True})
+    assert r["level"] == 3 and "breast" in r["route"]
+    r = R.evaluate_checkin("infection", {"uterine": True})
+    assert "uterine" in r["route"]
+    r = R.evaluate_checkin("infection", {"wound": True})
+    assert "wound" in r["route"]
+    r = R.evaluate_checkin("infection", {})
+    assert r["level"] == 1
+
+
+def test_level_3_only_from_responses():
+    assert apply_responses(2, "infection")["level"] == 2
+    assert apply_responses(2, "infection", answers={"breast_red": True})["level"] == 3
+    assert apply_responses(2, "infection", answers={})["level"] == 1
+    assert apply_responses(1, None, answers={"breast_red": True})["level"] == 1
+    out = apply_responses(2, "hypertensive", answers={"headache": True})
+    assert out["level"] == 2 and out["status"] == "waiting"      # still needs the cuff
+    out = apply_responses(2, "hypertensive", answers={}, cuff=[{"systolic": 152, "diastolic": 96}, {"systolic": 164, "diastolic": 108}])
+    assert (out["level"], out["urgency"]) == (3, "now")
+    out = apply_responses(2, "hemorrhage", answers={}, cuff=[{"systolic": 104, "diastolic": 60}, {"systolic": 102, "diastolic": 60}], heart_rate=112)
+    assert out["level"] == 3 and out["urgency"] == "now"
