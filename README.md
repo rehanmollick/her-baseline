@@ -16,14 +16,15 @@ Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: T
 |---|---|
 | ![Call your care team now, after two cuff readings](docs/img/mother.png) | ![Why it flagged, in real units, with the suggested action](docs/img/patient.png) |
 
-A 77-second walkthrough is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
+A 96-second captioned walkthrough is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
 
 ## What it does
 
-Two views on one engine, driven by a shared demo clock:
+Three views on one engine, driven by a shared demo clock (see them side by side under **All three views**):
 
 - **Clinician ward** (desktop): postpartum patients ranked by level, each with the reason for the flag in real units ("sleeping heart rate 78 bpm, usually 66 to 68"), trends against her personal baseline, her check-in answers and cuff readings, and the clinical criterion behind each suggested action.
 - **Mother's app** (phone): a calm status, a short check-in when the engine needs to ask, a blood pressure cuff flow, and one clear next step with how soon.
+- **Hand-off page**: when she taps "Send this to someone", the person she trusts gets one screen with who to call, how soon and what to say, and can report that the call was made.
 
 Escalation is staged:
 
@@ -45,7 +46,7 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 
 ![Three wavelengths, three independent heart rates, and the trust rule](docs/img/wavelengths.png)
 
-**Three seats, one moment.** `/together` puts her phone, the hand-off page and her care team's row side by side on one clock. Tap in any seat and the other two change.
+**All three views.** `/together` puts her phone, the hand-off page and her care team's row side by side on one clock. Tap in any seat and the other two change.
 
 **Hand-off page.** "Send this to someone" on her result screen opens a one-screen page for the person she trusts: who to call, how soon, what to say in the third person, and "I've called them", which shows on her phone and in the clinician's timeline without standing in for the care team's acknowledgement.
 
