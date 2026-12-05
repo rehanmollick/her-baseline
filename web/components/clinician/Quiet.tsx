@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SensitivityDial } from "@/components/pages/SensitivityDial";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { countNights, whyNotFlagged } from "@/lib/derive";
@@ -93,6 +94,8 @@ export function Quiet() {
           the engine saw something and chose to stay quiet, with the reason and what would have changed its mind.
         </p>
       </div>
+
+      <SensitivityDial />
 
       <section className="card mt-5 border-l-[6px] border-l-ink p-4 sm:p-6" data-testid="quiet-headline">
         <div className="flex flex-wrap items-start justify-between gap-3">

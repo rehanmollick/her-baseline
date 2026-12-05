@@ -27,9 +27,12 @@ function sentences(s: string | null | undefined): string[] {
 }
 
 function descriptive(s: string | null | undefined): string {
-  return sentences(s)
+  const out = sentences(s)
     .filter((x) => !IMPERATIVE.test(x))
-    .join(" ");
+    .join(" ")
+    // "watch" wording does not apply once she has answered or been treated
+    .replace(/^No longer enough to watch:\s*/i, "");
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 function words(s: SignalResult): { glyph: string; text: string; moved: boolean } {
@@ -272,9 +275,9 @@ export function WhyPanel({
                   className="col-span-2 md:col-span-1"
                   label="Pulse-shape drift"
                   value={fmtSigned(night.pulse_drift as number, 1)}
-                  unit="vs her own pulse shape"
                   arrow={(night.pulse_drift as number) >= thr ? "↑" : undefined}
-                  line1={`positive at +${thr.toFixed(1)} or more; a cuff is asked for after 2 positive nights`}
+                  line1={`against her own pulse shape; positive at +${thr.toFixed(1)} or more`}
+                  line2="a cuff is asked for after 2 positive nights"
                   badge={
                     <span className="flex shrink-0 items-center gap-1.5">
                       <span className={`rounded px-1.5 py-[1px] text-[0.64rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>

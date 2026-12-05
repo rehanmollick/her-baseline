@@ -41,7 +41,16 @@ export function careInfo(p: PatientIndex, state: PatientState, t: number, live: 
 }
 
 /** Header line under the level chip. */
-export function statusLine(state: PatientState, care: CareInfo, t: number): string {
+/** Why a night is quiet: in range, one signal alone, or stepped down for low confidence. */
+function quietKind(night?: Night | null): "range" | "single" | "held" {
+  const r = night?.result;
+  if (!r) return "range";
+  if (r.downgraded_from) return "held";
+  if (r.grade === "single") return "single";
+  return "range";
+}
+
+export function statusLine(state: PatientState, care: CareInfo, t: number, night?: Night | null): string {
   switch (state.status) {
     case "routed":
       return care.ackT !== null ? `In care · acknowledged ${fmtRelative(care.ackT, t)}` : "Routed to the care team · not yet acknowledged";
@@ -53,8 +62,10 @@ export function statusLine(state: PatientState, care: CareInfo, t: number): stri
       return "She answered; nothing to route. Still watching";
     case "watch":
       return "Care team is watching; she is not alerted";
-    default:
-      return "Quiet: within her usual range";
+    default: {
+      const q = quietKind(night);
+      return q === "held" ? "Quiet: signals moved on a low-confidence night, held back" : q === "single" ? "Quiet: one signal moved alone, ignored by design" : "Quiet: within her usual range";
+    }
   }
 }
 
@@ -207,6 +218,8 @@ export interface DayCell {
   urgency: Urgency;
   /** The care team had her for the whole day (acknowledged before it began, or episode closed). */
   inCare: boolean;
+  /** the care team closed the episode by the end of the day */
+  closed: boolean;
   future: boolean;
 }
 
@@ -225,7 +238,7 @@ export function buildDayCells(p: PatientIndex, t: number, live: LiveEvent[], day
     const dayStart = dateKeyToMs(date);
     const dayEnd = dayStart + DAY_MS - 1;
     if (dayStart > t) {
-      cells.push({ date, level: 0, urgency: null, inCare: false, future: true });
+      cells.push({ date, level: 0, urgency: null, inCare: false, closed: false, future: true });
       continue;
     }
     const upto = Math.min(dayEnd, t);
@@ -241,7 +254,7 @@ export function buildDayCells(p: PatientIndex, t: number, live: LiveEvent[], day
       }
       if (!(st.status === "under_care" || (st.status === "routed" && st.acknowledged_t !== null))) inCare = false;
     }
-    cells.push({ date, level, urgency, inCare, future: false });
+    cells.push({ date, level, urgency, inCare, closed: stateAt(p, upto, live).status === "under_care", future: false });
   }
   return cells;
 }
@@ -316,13 +329,15 @@ export interface ActionCopy {
   body: string;
 }
 
-export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo): ActionCopy {
+export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo, night?: Night | null): ActionCopy {
   const kind = state.episode?.kind ?? null;
   switch (state.status) {
     case "routed":
       return {
         headline: capitalize(state.route),
-        body: state.emergency_first
+        body: care.ackT !== null
+          ? `The care team has acknowledged this and is acting on it (${state.urgency === "now" ? "urgency: call now" : "urgency: same day"}). No further action is suggested here; her app now says her care team is on this.`
+          : state.emergency_first
           ? "Emergency first. Her app is telling her to call emergency services now, then her care team. Call her to confirm help is on the way."
           : state.urgency === "now"
             ? "Call her now. Her answers and readings crossed an urgent threshold. Her app is showing call-now guidance and the emergency number."
@@ -345,8 +360,18 @@ export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo)
         headline: "No action. Watching quietly",
         body: "Her patterns have changed, but not enough to ask her anything. She is not alerted. A second night, or a rising pattern, would send a check-in to her phone.",
       };
-    default:
-      return { headline: "No action", body: "Her signals are within her own usual range." };
+    default: {
+      const q = quietKind(night);
+      return {
+        headline: "No action",
+        body:
+          q === "held"
+            ? "Signals moved, but on a short or low-confidence night, so the engine stepped the night down. Nothing is sent to her; the next full night decides."
+            : q === "single"
+              ? "One signal moved on its own. A single signal is ignored by design; nothing is sent to her."
+              : "Her signals are within her own usual range.",
+      };
+    }
   }
 }
 
@@ -369,7 +394,7 @@ export function handoverNote(args: {
   const r = night?.result ?? null;
   const kind = state.episode?.kind ?? null;
   const spec = kind ? RULES.checkins[kind] : null;
-  const action = actionCopy(p, state, care);
+  const action = actionCopy(p, state, care, night);
   const L: string[] = [];
   L.push(`HANDOVER NOTE (SBAR) · ${p.display} · ${fmtDateTime(t)} Central (demo clock)`);
   L.push(p.source === "simulated" ? "Simulated patient. Not a real person." : "Real band data. Hackathon wearer, not a postpartum patient.");
@@ -392,7 +417,7 @@ export function handoverNote(args: {
   } else {
     L.push(`- ${p.story}`);
   }
-  L.push(`- Data: ${p.source === "simulated" ? "Simulated patient" : "Real band data"} (${p.tag_detail}).`);
+  L.push(`- Data: ${p.source === "simulated" ? "Simulated patient" : "Real band data"}. ${p.tag_detail.replace(/^(Simulated patient|Real band data)[.,]?\s*/i, "").replace(/\.$/, "")}.`.replace(/\. \.$/, "."));
   L.push("");
 
   L.push("ASSESSMENT");

@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sat Dec 5, 12:45 AM CT
+**Phase 2, cycle 1.** Independent four-seat critique scored the app 77/100 (`qa/critique-20261205-0000.md`). Acted on so far:
+- **Unsafe gap fixed:** headache or vision changes with a normal cuff reading used to end in "nothing more to do". Symptoms now route same-day on their own; red-flag answers (very unwell, chest pain or breathless at rest, heavy bleeding) route call-now, with 911 first for the last two. A single low reading is repeated before it routes.
+- **Sleep made real:** simulated mothers sleep about 5.5 hours in 4 stretches. The engine pools every sleep session of the day (12 of 106 real nights were pooled) and steps short nights down one grade instead of silencing them.
+- **"Usually A to B" is now the scoring band itself**, so a sentence can never contradict its flag.
+- Ward: one sentence per row by state, an "In care" state, acknowledged rows ranked below unacknowledged ones, postpartum patients and background real bands in separate groups.
+- New, all on real data: personal pulse-shape drift (positive on 1 of 11 nights, the night after drinks); agreement with Sensor Bio's recovery score (median 57 on quiet nights, about 30 on flagged nights, 106 nights); daytime pulse amplitude from green PPG bursts (245 bursts, 0 fast-pattern flags, amplitude swings about 10-fold in an ordinary day).
+- Sensitivity dial on Quiet by design: the engine re-run at six thresholds on real, healthy-simulated and condition data.
+- Default demo clock now opens at the start of the story (Nov 28, 9 AM).
+- Still running: patient page fixes and mother's app fixes (two agents). Then walkthrough, video, critique 2.
+
 ## Sat Dec 5, 12:05 AM CT
 **Phase 1 done.** Both lead flows work end to end in both views.
 - Clinician ward (ranked, re-ranks with the demo clock), patient detail (why it flagged in real units, timeline, baseline charts, continuous trace, answers and cuff readings, suggested action with criterion, raw PPG viewer for R-01), Quiet by design, How it works, Sensor Bio, Model card, Sources, Limitations, Roadmap.
@@ -49,13 +60,19 @@ Built:
 - Raw-signal check: our own beat detection vs Sensor Bio's nightly heart rate and SpO2, on the Sensor Bio page.
 - Measured false-alarm and detection numbers (`engine_stats.json`) shown on Quiet by design and Limitations.
 - Two-step S-04 story: a general check-in is reassured, the trend continues, a targeted check-in routes her.
-- A signal only counts as moved if it is also outside the usual range printed next to it, so a sentence can never contradict its flag.
+- The printed usual range is the scoring band (median plus or minus one robust spread), so a sentence can never contradict its flag.
+- Sleep-session pooling and one-grade step-down for short nights (the nurse seat's strongest objection).
+- Sensitivity dial: measured trade-off at six thresholds.
+- Daytime pulse amplitude from green PPG bursts on real data, with the honest finding that amplitude alone is far too noisy.
+- Agreement with Sensor Bio's recovery score across 106 real nights.
+- Red-flag tier and 911-first routing; symptoms route without waiting for the cuff.
 
 Rejected:
 - Scoring resting HR and average sleeping HR as two signals: they move together and would double count.
 - Printing SpO2 from our own red/IR ratio as a percentage: uncalibrated. The app uses Sensor Bio's nightly SpO2 from the API for scoring and shows our ratio only as a relative index.
 - Publishing minute-level traces for other hackathon members: unnecessary for the ward and more identifying.
 - Using the absolute pulse-shape probability on wrist data: out of distribution on all 11 nights. Kept only on the model card as the honest result.
+- Raising the threshold to 1.75 or 2.0 even though the sweep shows the simulated conditions are still caught: it would stop the real Nov 26 night reading as a mild watch, which is one of the ground-truth nights.
 - Tuning the watch rate down further: a watch is clinician-only and costs her nothing; the check-in rate is the one that matters and is 0.39% of healthy nights.
 
 ## Fri Dec 4, 10:40 PM CT

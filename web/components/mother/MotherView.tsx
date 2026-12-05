@@ -6,7 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PhoneFrame } from "@/components/ui/PhoneFrame";
-import { useClock, useLive } from "@/lib/clock";
+import { liveResponses, useClock, useLive } from "@/lib/clock";
 import { capitalize, fmtDateTime, statusLabel } from "@/lib/format";
 import { useIndex, usePatient } from "@/lib/hooks";
 import { stateAt } from "@/lib/state";
@@ -305,7 +305,7 @@ export function MotherView() {
           t={clock.t}
           moments={patient.key_moments}
           setT={clock.setT}
-          liveCount={live.responses.length}
+          liveCount={liveResponses(live.responses).length}
           onClearLive={live.reset}
           setSlot={setSlot}
         />

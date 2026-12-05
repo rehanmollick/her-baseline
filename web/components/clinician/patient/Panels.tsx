@@ -44,7 +44,7 @@ export function TimelinePanel({ patient, t, live, defaultOpen }: { patient: Pati
                 ) : neutral ? (
                   <div className="flex h-[42px] flex-col items-center justify-center rounded-md border-[1.5px] border-ink bg-surface px-0.5 text-[0.72rem] font-bold leading-[1.1] text-ink">
                     <span>In care</span>
-                    <span className="font-normal text-muted">{c.level === 3 ? "level 3 open" : levelName(c.level).toLowerCase()}</span>
+                    <span className="font-normal text-muted">{c.closed ? "episode closed" : "being seen"}</span>
                   </div>
                 ) : (
                   <div

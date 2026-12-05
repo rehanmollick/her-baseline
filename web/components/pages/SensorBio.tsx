@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DaytimeAmplitude } from "@/components/pages/DaytimeAmplitude";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { DocPage, Section } from "@/components/ui/DocPage";
@@ -302,6 +303,8 @@ export function SensorBio() {
           <p className="mt-3 max-w-[90ch] text-[0.92rem] text-muted">{index.recovery_agreement.note}</p>
         </section>
       ) : null}
+
+      <DaytimeAmplitude />
 
       <Section
         title="Coverage per band"

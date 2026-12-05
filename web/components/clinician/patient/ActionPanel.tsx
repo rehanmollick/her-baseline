@@ -33,7 +33,7 @@ export function ActionPanel({
   const kind = state.episode?.kind ?? null;
   const hypertensive = kind === "hypertensive" || patient.condition === "hypertensive";
   const c = levelColors(state.level);
-  const { headline, body } = actionCopy(patient, state, care);
+  const { headline, body } = actionCopy(patient, state, care, night);
   const sched = scheduleComparison(patient, t);
   const published = criterionKind(state.criterion) === "published";
   const routed = state.status === "routed";
@@ -138,14 +138,14 @@ function HandoverModal({ text, tag, onClose }: { text: string; tag: string; onCl
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(20,33,30,0.45)] p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Handover note" onClick={onClose}>
       <div className="card flex max-h-[calc(100vh-7rem)] w-full max-w-[46rem] flex-col p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="section-title">Handover note</h2>
             <p className="mt-0.5 text-[0.88rem] text-muted">
               SBAR, written from the same explanation the page shows. {/real/i.test(tag) ? "Real band data." : "Simulated patient."} Plain text, ready to paste.
             </p>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-sm shrink-0" onClick={onClose}>
             Close
           </button>
         </div>

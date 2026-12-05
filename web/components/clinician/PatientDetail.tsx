@@ -76,7 +76,7 @@ export function PatientDetail({ id }: { id: string }) {
         ‹ Back to the ward
       </Link>
 
-      <Header patient={patient} state={state} care={care} t={t} />
+      <Header patient={patient} state={state} care={care} t={t} line={statusLine(state, care, t, night)} />
 
       {patient.key_moments.length ? (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="key-moments">
@@ -179,7 +179,7 @@ export function PatientDetail({ id }: { id: string }) {
   );
 }
 
-function Header({ patient, state, care, t }: { patient: Patient; state: PatientState; care: CareInfo; t: number }) {
+function Header({ patient, state, care, t, line }: { patient: Patient; state: PatientState; care: CareInfo; t: number; line: string }) {
   const v = patient.vignette;
   return (
     <header className="card mt-2.5 p-4 sm:px-6 sm:py-4">
@@ -197,7 +197,7 @@ function Header({ patient, state, care, t }: { patient: Patient; state: PatientS
             <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber className="max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />
           </div>
           <div className="tnum text-[0.92rem] text-ink-2" data-testid="status-label">
-            {statusLine(state, care, t)}
+            {line}
           </div>
         </div>
       </div>

@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { Mark } from "@/components/ui/AppShell";
-import type { Live } from "@/lib/clock";
+import { liveResponses, type Live } from "@/lib/clock";
 import { DISCLAIMER, PRODUCT_NAME } from "@/lib/config";
 import { daysPostpartum } from "@/lib/format";
 import { RULES, applyResponses } from "@/lib/rules";
@@ -97,7 +97,8 @@ export function MotherApp({
   const home = () => setScreen({ name: "home" });
 
   const episodeStart = state.episode?.start_t ?? null;
-  const hasLive = episodeStart !== null && live.responses.some((r) => r.t >= episodeStart && r.t <= t);
+  // Only her own entries count here: a clinician acknowledgement is not her answer.
+  const hasLive = episodeStart !== null && liveResponses(live.responses).some((r) => r.t >= episodeStart && r.t <= t);
   const answered = Boolean(state.answers) || state.cuff.length > 0;
   const canRedo = episodeStart !== null && answered;
   // The thermometer reading stays on this device. It only counts while her own answers are in play.
