@@ -342,3 +342,8 @@ a {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* While the guided demo is open the home pitch has done its job: give the ward rows the room. */
+body:has([data-testid="tour"]) [data-testid="pitch"] {
+  display: none;
+}

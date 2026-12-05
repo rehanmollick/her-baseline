@@ -45,7 +45,7 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
-## Sat Dec 5, 8:15 AM CT
+## Sat Dec 5, 8:04 AM CT
 **Cycle 15: consistency review after the rule changes, 89/100 mean** (engineer 90, nurse 88, mother 91, designer 88). File: `qa/critique-20261205-0800.md`. No unsafe routing: all ten new-rule cases routed as written through the real phone, and both sides agreed every time. Fixed from it:
 - **Questions she was never asked no longer read "No" for the nurse.** When a red-flag yes ends the check-in, only what she was asked is recorded; the panel shows "Not asked" and the summary says "Yes to 1 of 1 asked (a red-flag answer ended the questions; 2 not asked)".
 - A clinician label said "on her thermometer reading" when she was routed on her symptoms (a wording bug introduced by this morning's route rename).
