@@ -10,6 +10,8 @@ Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: T
 
 ![The ward: one mother routed and not yet acknowledged, with the reason in real units](docs/img/ward.png)
 
+![Her phone, the page she sends to someone she trusts, and her care team's row, on one clock](docs/img/three-views.png)
+
 | Her phone | The clinician's view |
 |---|---|
 | ![Call your care team now, after two cuff readings](docs/img/mother.png) | ![Why it flagged, in real units, with the suggested action](docs/img/patient.png) |
