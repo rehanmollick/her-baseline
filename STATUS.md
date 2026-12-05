@@ -30,8 +30,8 @@ Newest first.
 **Decisions for you to review** (full list under "Decisions made" below).
 1. **Our wearer's real nights raise a real check-in in hackathon week** (Dec 3 and 4). I left it in and say so in the pitch. Remove it if the wearer would rather not show it.
 2. **The trust rule's two cuts were set after seeing the one bad night.** Every page and doc now says so. Keep, or drop the claim to "pulse size explains the night".
-3. **Real bands are called "Patient R-xx"** though they are not patients. A judge suggested "Band R-xx". I did not rename (touches every screen and test). Say the word and I will.
-4. **Hand-off page** is new at 4 AM. It is display only: it never changes a level or counts as the care team's acknowledgement. Cut it if it feels like one view too many.
+3. **Real bands are now called "Band R-xx"**, not "Patient R-xx" (two first-time judges tripped on it). One line in the data build; say so if you prefer the old name.
+4. **Hand-off page and "All three views"** are new since 4 AM. The hand-off is display only: it never changes a level or counts as the care team's acknowledgement. Cut it if it feels like one view too many.
 5. Guided demo was cut from 16 to 14 steps; S-03 and S-04 are mentioned on the last step but no longer visited.
 
 **What I want from you.**

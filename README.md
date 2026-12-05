@@ -55,7 +55,7 @@ A single signal moving on its own never raises a level. That is the false-alarm 
 
 Every patient and chart carries a tag.
 
-- **Real band data**: our own wearer (Patient R-01, raw export plus API) and the best-covered hackathon bands via the API, pseudonymized at ingestion. The hackathon volunteers are not postpartum patients and are shown as a background ward.
+- **Real band data**: our own wearer (Band R-01, raw export plus API) and the best-covered hackathon bands via the API, pseudonymized at ingestion. The hackathon volunteers are not postpartum patients and are shown as a background ward.
 - **Simulated**: four postpartum patients (infection pattern, high blood pressure pattern, delayed bleeding pattern, slow heart-strain trend). The simulator takes its night-to-night variability from our wearer's real data and injects a condition trajectory on top. The infection trajectory shape is the average pre-onset drift of 288 patients from the PhysioNet 2019 sepsis cohort.
 
 No real names, emails or account ids are in this repository. Real ids exist only in a gitignored local file.

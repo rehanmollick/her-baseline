@@ -35,7 +35,7 @@ export function PulseDriftFact({ link = true }: { link?: boolean }) {
         <>
           {" "}
           <Link className="link" href="/patient/R-01">
-            See that night on Patient R-01
+            See that night on Band R-01
           </Link>
           .
         </>

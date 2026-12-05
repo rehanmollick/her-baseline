@@ -262,7 +262,7 @@ def build_real(pseud: str, is_wearer: bool, pulse_by_date: dict[str, dict[str, A
         trace = add_export_temp(trace, 15 * 60 * 1000)
     last_t = max([n["end_ms"] for n in nights] + [x["t"] for x in trace[-1:]])
     return {
-        "id": pseud, "display": f"Patient {pseud}", "source": "real", "tag": "Real band data",
+        "id": pseud, "display": f"Band {pseud}", "source": "real", "tag": "Real band data",
         "tag_detail": "Team wearer, real band data" if is_wearer else "Real band data, pseudonymized hackathon volunteer",
         "story": ("Our own wearer, not a postpartum patient. Healthy, with rough nights that the engine watched and let clear, and one real check-in during hackathon week. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."
                   if is_wearer else "Background ward. A real Sensor Bio band worn by a hackathon volunteer, not a postpartum patient. The app's wording (\"her\", \"she\") is the product's voice, not a description of the wearer."),
