@@ -593,7 +593,7 @@ async function run(vp) {
     check(!/my temperature/i.test(t), `${vp.name} S-01: skipped thermometer should not appear`);
   }
   check(
-    (await tid("calm-line").innerText()).trim() === "Most women who call are fine after being checked. Calling now is the safe step.",
+    (await tid("calm-line").innerText()).trim() === "Please call now, even if you feel all right. Most women who call are fine after being checked.",
     `${vp.name} S-01 very unwell: calm line under the hero missing`,
   );
   await fits("S-01 very unwell", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
