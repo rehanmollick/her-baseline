@@ -43,7 +43,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
                          "summary": "Went home on day 2. Band worn since 36 weeks, so her baseline covers late pregnancy and the first week home.",
                          "next_scheduled_contact": {"date": "2026-12-13", "what": "Routine postpartum visit at 3 weeks"}},
         },
-        "accept": {"quiet": ("2026-11-14", "2026-11-28"), "levels": {"2026-11-29": 1, "2026-11-30": 2}, "pattern": {"2026-11-30": "infection"}},
+        "accept": {"quiet": ("2026-11-09", "2026-11-28"), "levels": {"2026-11-29": 1, "2026-11-30": 2}, "pattern": {"2026-11-30": "infection"}},
         "scripted": [
             {"t": at("2026-11-30", "08:05"), "type": "checkin", "kind": "infection", "temperature_c": 38.4,
              "answers": {"breast_pain": True, "breast_red": True, "fever_chills": True, "aches": True, "uterine": False, "wound": False, "very_unwell": False}},
@@ -80,7 +80,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
                          "summary": "No history of high blood pressure, so no home cuff plan. Postpartum preeclampsia can appear days to weeks after birth, often after discharge with normal readings. Band worn since 34 weeks.",
                          "next_scheduled_contact": {"date": "2026-12-17", "what": "Routine postpartum visit at 3 weeks"}},
         },
-        "accept": {"quiet": ("2026-11-14", "2026-11-29"), "levels": {"2026-11-30": 1, "2026-12-01": 2}, "pattern": {"2026-11-30": "pulse_watch", "2026-12-01": "hypertensive"}},
+        "accept": {"quiet": ("2026-11-09", "2026-11-29"), "levels": {"2026-11-30": 1, "2026-12-01": 2}, "pattern": {"2026-11-30": "pulse_watch", "2026-12-01": "hypertensive"}},
         "scripted": [
             {"t": at("2026-12-01", "07:50"), "type": "checkin", "kind": "hypertensive",
              "answers": {"headache": True, "vision": False, "upper_pain": False, "swelling": True}},
@@ -119,7 +119,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
                          "summary": "Secondary postpartum hemorrhage happens between 24 hours and 12 weeks after birth, usually at home.",
                          "next_scheduled_contact": {"date": "2026-12-11", "what": "Routine postpartum visit at 3 weeks"}},
         },
-        "accept": {"quiet": ("2026-11-14", "2026-12-01"), "intraday_on": "2026-12-01"},
+        "accept": {"quiet": ("2026-11-09", "2026-12-01"), "intraday_on": "2026-12-01"},
         "scripted_relative": [   # minutes after the intraday flag
             {"after_min": 8, "type": "checkin", "kind": "hemorrhage", "answers": {"bleeding_heavy": True, "dizzy": True, "racing": True}},
             {"after_min": 13, "type": "cuff", "systolic": 104, "diastolic": 62, "heart_rate": 112},
@@ -155,7 +155,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
                          "summary": "Peripartum cardiomyopathy symptoms (breathlessness, swelling, tiredness) are easy to mistake for normal newborn exhaustion.",
                          "next_scheduled_contact": {"date": "2026-12-15", "what": "Routine postpartum visit at 6 weeks"}},
         },
-        "accept": {"quiet": ("2026-11-14", "2026-11-23"), "first_level2_pattern": "general",
+        "accept": {"quiet": ("2026-11-09", "2026-11-23"), "first_level2_pattern": "general",
                    "kind_by": {"heart_failure": ("2026-11-27", "2026-11-30")}},
         "scripted_by_kind": {
             "general": {"after_min": 50, "answers": {"unwell": False, "pain": False, "context": True}},
