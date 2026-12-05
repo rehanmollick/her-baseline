@@ -304,12 +304,12 @@ export interface CuffVerdict {
   criterion: string | null;
 }
 
-/** The worst outcome across the blood pressure thresholds and, for a bleeding check-in, the shock index. */
+/** The worst outcome across the blood pressure thresholds and the shock index (whenever a reading has a pulse). */
 export function cuffVerdict(cuffs: CuffResponse[], kind: CheckinKind | null): CuffVerdict | null {
   if (!cuffs.length) return null;
   const bp = evaluateBp(cuffs.map((c) => ({ systolic: c.systolic, diastolic: c.diastolic })));
   let best: CuffVerdict = { text: capitalize(bp.route ?? ""), level: bp.level ?? 0, urgency: bp.urgency, criterion: bp.criterion };
-  if (kind === "hemorrhage") {
+  {
     let hr: number | null = null;
     for (let i = cuffs.length - 1; i >= 0 && hr === null; i--) hr = cuffs[i].heart_rate || null;
     if (hr) {
@@ -321,7 +321,7 @@ export function cuffVerdict(cuffs: CuffResponse[], kind: CheckinKind | null): Cu
           urgency: si.urgency,
           criterion: si.criterion,
         };
-      } else if (!si.level && best.level <= 1) {
+      } else if (kind === "hemorrhage" && !si.level && best.level <= 1) {
         best = { ...best, text: `${best.text.replace(/;.*$/, "")}; shock index ${si.value.toFixed(2)}, below ${RULES.shock_index.flag.value}` };
       }
     }
