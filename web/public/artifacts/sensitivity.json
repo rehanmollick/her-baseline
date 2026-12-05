@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T08:40:57+00:00",
+ "generated_at": "2026-12-05T09:04:15+00:00",
  "what": "The 'clearly off' threshold, in robust sigmas of her own baseline. 'Slightly off' scales with it. Everything else is unchanged.",
  "note": "Real nights are hackathon participants. Healthy and condition runs are simulations judged by our own rules: they show the direction of the trade-off, not clinical performance. Pulse-shape and fast intraday triggers do not depend on this threshold.",
  "rows": [
@@ -8,12 +8,12 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 33,
+    "watch": 35,
     "checkin": 6
    },
    "healthy_simulated": {
     "nights": 4379,
-    "watch": 721,
+    "watch": 837,
     "checkin": 41,
     "checkin_rate_per_night": 0.0094
    },
@@ -49,12 +49,12 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 20,
+    "watch": 21,
     "checkin": 5
    },
    "healthy_simulated": {
     "nights": 4379,
-    "watch": 438,
+    "watch": 495,
     "checkin": 23,
     "checkin_rate_per_night": 0.0053
    },
@@ -131,12 +131,12 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 11,
+    "watch": 12,
     "checkin": 1
    },
    "healthy_simulated": {
     "nights": 4379,
-    "watch": 214,
+    "watch": 189,
     "checkin": 5,
     "checkin_rate_per_night": 0.0011
    },
@@ -172,12 +172,12 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 10,
+    "watch": 11,
     "checkin": 1
    },
    "healthy_simulated": {
     "nights": 4379,
-    "watch": 154,
+    "watch": 121,
     "checkin": 3,
     "checkin_rate_per_night": 0.0007
    },
@@ -213,12 +213,12 @@
    "shipped": false,
    "real": {
     "nights": 106,
-    "watch": 3,
+    "watch": 4,
     "checkin": 1
    },
    "healthy_simulated": {
     "nights": 4379,
-    "watch": 123,
+    "watch": 75,
     "checkin": 3,
     "checkin_rate_per_night": 0.0007
    },
