@@ -27,6 +27,11 @@ if printf '%s\n' "$added" | grep -qE 'sbak_[A-Za-z0-9_-]{6,}'; then
   echo "pre-commit: staged changes contain something that looks like a Sensor Bio API key (sbak_...)"; fail=1
 fi
 
+# 2b. a home-directory path gives away a real first name
+if printf '%s\n' "$added" | grep -qE '/(Users|home)/[A-Za-z][A-Za-z0-9._-]+/'; then
+  echo "pre-commit: staged changes contain a home-directory path (/Users/<name>/...). Use a repo-relative path."; fail=1
+fi
+
 # 3. literal secret / identifier values from .env (never printed)
 if [ -f "$root/.env" ]; then
   while IFS='=' read -r k v; do
