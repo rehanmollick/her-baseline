@@ -1,7 +1,7 @@
 {
  "version": "1.0",
- "generated_at": "2026-12-05T05:23:38Z",
- "model_hash": "64847afe5ebd",
+ "generated_at": "2026-12-05T05:27:09Z",
+ "model_hash": "fe820ab40432",
  "purpose": "Flag and route: suggests a blood pressure check. Not a blood pressure measurement, not a diagnosis.",
  "training_data": {
   "name": "PPG-BP Database",
@@ -214,6 +214,15 @@
     "specificity": 0.65
    }
   },
+  "probability_range_out_of_fold": [
+   0.288,
+   0.797
+  ],
+  "shipped_model_probability_range_on_training": [
+   0.421,
+   0.591
+  ],
+  "probability_note": "The regularisation chosen for the shipped model is strong, so its probabilities sit close to 0.5. They rank people; they are not calibrated risks.",
   "roc_points": [
    {
     "fpr": 0.0,
@@ -579,7 +588,7 @@
   }
  },
  "band_application": {
-  "generated_at": "2026-12-05T05:24:00Z",
+  "generated_at": "2026-12-05T05:26:31Z",
   "person": "R-01",
   "channel": "ir",
   "channel_choice": {

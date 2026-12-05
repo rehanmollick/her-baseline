@@ -312,6 +312,7 @@ def train() -> int:
     max_z_limit = 4.0
     train_ood_rate = float(np.mean((d2 > limit) | (np.abs(Z).max(axis=1) > max_z_limit)))
     coef = lr.coef_[0]
+    p_train = final.predict_proba(Xw)[:, 1]
 
     def class_template(mask: np.ndarray) -> list[float]:
         t = [feat[s]["template"] for s, m in zip(subjects["subject"], mask) if m and feat[s]["template"] is not None]
@@ -351,7 +352,8 @@ def train() -> int:
         "reference_templates": templates,
     }
     model["model_hash"] = hashlib.sha256(json.dumps(
-        [model["coefficients"], model["intercept"], model["scaler_mean"], model["scaler_scale"]]).encode()).hexdigest()[:12]
+        [[round(v, 6) for v in model[k]] for k in ("coefficients", "scaler_mean", "scaler_scale")]
+        + [round(model["intercept"], 6)]).encode()).hexdigest()[:12]
     MODEL_PATH.write_text(json.dumps(model, indent=1) + "\n")
 
     w = runs["waveform"]
@@ -402,8 +404,9 @@ def train() -> int:
                 **{k: _public(v) for k, v in alt.items()},
             },
             "probability_range_out_of_fold": [_r(float(w["oof"].min())), _r(float(w["oof"].max()))],
-            "probability_note": "The chosen regularisation is strong, so probabilities sit close to 0.5. They rank "
-                                "people; they are not calibrated risks.",
+            "shipped_model_probability_range_on_training": [_r(float(p_train.min())), _r(float(p_train.max()))],
+            "probability_note": "The regularisation chosen for the shipped model is strong, so its probabilities sit "
+                                "close to 0.5. They rank people; they are not calibrated risks.",
             "roc_points": _roc_points(y, w["oof"]),
             "reading": _reading(runs),
         },

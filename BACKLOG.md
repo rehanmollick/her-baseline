@@ -3,16 +3,16 @@
 Ordered by rubric impact (creativity 35, SDK and biometric data use 25, working demo 20, polish 20). Top item is next.
 
 ## Fri night milestone
-- [ ] Sensor Bio API client (HTTP/2, typed from OpenAPI), list org members, coverage per member
-- [ ] `sync` command that caches API responses to gitignored `data/cache/`, pseudonymized at ingestion
-- [ ] Parse local export: sleep, biometrics, daily scores, skin temp, bbi, ppg, imu (streamed)
-- [ ] Nightly features per main sleep
-- [ ] Engine: robust baseline, signed z-scores, multi-signal rule, composite score, explanation, confidence
-- [ ] Regression tests on the three ground-truth nights (typical, Nov 26, Nov 29) plus Nov 30 low confidence
+- [x] Sensor Bio API client (HTTP/2, typed from OpenAPI), list org members, coverage per member
+- [x] `sync` command that caches API responses to gitignored `data/cache/`, pseudonymized at ingestion
+- [x] Parse local export: sleep, biometrics, daily scores, skin temp, bbi, ppg, imu (streamed)
+- [x] Nightly features per main sleep
+- [x] Engine: robust baseline, signed z-scores, multi-signal rule, composite score, explanation, confidence
+- [x] Regression tests on the three ground-truth nights (typical, Nov 26, Nov 29) plus Nov 30 low confidence
 
 ## Sat 10 AM
-- [ ] Simulation generator (seedable), S-01 mastitis and S-02 preeclampsia first
-- [ ] Pipeline writes versioned JSON artifacts for the web app
+- [x] Simulation generator (seedable), S-01 mastitis and S-02 preeclampsia first
+- [x] Pipeline writes versioned JSON artifacts for the web app
 - [ ] Next.js app: clinician ward list ranked by level then score
 - [ ] Patient detail: level timeline, multi-signal chart against baseline band, "why this flagged"
 - [ ] Demo clock / time scrubber driving both views, "jump to key moment" buttons
@@ -27,11 +27,11 @@ Ordered by rubric impact (creativity 35, SDK and biometric data use 25, working 
 - [ ] Raw PPG snippet viewer with detected beats
 
 ## Sat midnight
-- [ ] S-03 delayed hemorrhage (shock index) and S-04 heart failure trend in the ward
+- [x] S-03 delayed hemorrhage (shock index) and S-04 heart failure trend in the ward
 - [ ] "Quiet by design" view
 - [ ] "How it uses Sensor Bio" page: endpoints, signals, raw PPG pipeline, sync status
 - [ ] Relative oxygen index from red/IR with IMU motion gating
-- [ ] Background ward R-02..R-0n from best-covered org bands
+- [x] Background ward R-02..R-0n from best-covered org bands
 - [ ] How it works, sources, limitations, roadmap pages
 - [ ] Design pass
 

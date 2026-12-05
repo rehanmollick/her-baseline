@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Sat Dec 5, 12:05 AM CT
+**Friday-night milestone met.**
+- Engine reproduces the ground-truth nights on real band data: Nov 26 = mild watch (Level 1, score under 50), Nov 29 = strong multi-signal flag (Level 1, HRV, breathing and heart rate all off), Nov 30 short sleep = low confidence and quiet, typical nights = Level 0. 43 Python tests pass.
+- Nov 29 explanation reads: "Breathing rate 15.8 breaths/min, usually 13.8 to 14.5; heart rate variability 53 ms, usually 75 to 100; sleeping heart rate 50 bpm, usually 47 to 48."
+- Export parser (sleep, biometrics, skin temp, bbi, streamed ppg and imu) and API sync (1,939 calls, 12 members cached, pseudonymized).
+- Four simulated patients generated from a seeded generator whose night-to-night variability is measured on our wearer: S-01 infection pattern (watch Nov 29, check-in Nov 30, routed same day), S-02 blood pressure pattern (pulse screen positive twice, cuff 152/96 then 164/108, call now), S-03 fast bleeding pattern flagged intraday Dec 1 13:30 (shock index over 1), S-04 slow heart-rate and breathing creep.
+- Ward has 12 patients: 4 simulated, our wearer R-01, 7 real pseudonymized hackathon bands.
+- In progress (parallel agents): pulse-shape model on PPG-BP, Next.js foundation and clinician dashboard, mother's phone app.
+
 ## Fri Dec 4, 11:45 PM CT
 - Public repo live: https://github.com/rehanmollick/her-baseline
 - Sensor Bio API key verified over HTTP/2. 46 org members; 19 have sleep data, 17 have 5 or more complete nights (HR, HRV and breathing rate). Best-covered real bands for the ward: R-19, R-17, R-32, R-05, R-34, R-07, R-21 plus our wearer R-01 (14 nights, Nov 21 to Dec 4, so the API fills Dec 2 to 4).
@@ -18,10 +27,15 @@ Newest first.
 
 ## Ideas I built / ideas I rejected and why
 Built:
-- (none yet)
+- Read-only API client that cannot reach the write endpoints the org key allows.
+- "Mild" vs "strong" watch grades.
+- Slow-trend comparison (last 3 nights vs 8 to 21 nights back) because a rolling baseline follows a slow drift and would miss a heart-failure creep.
+- Intraday fast-pattern detector for the bleeding pattern (heart rate up 15+ bpm against the same time of day with pulse amplitude down 25%+).
 
 Rejected:
-- (none yet)
+- Scoring resting HR and average sleeping HR as two signals: they move together and would double count.
+- Printing SpO2 from our own red/IR ratio as a percentage: uncalibrated. The app uses Sensor Bio's nightly SpO2 from the API for scoring and shows our ratio only as a relative index.
+- Publishing minute-level traces for other hackathon members: unnecessary for the ward and more identifying.
 
 ## Fri Dec 4, 11:15 PM CT
 - Setup started. Spec copied to `docs/SPEC.md`, git initialised, `.env` in place and gitignored.
@@ -34,3 +48,13 @@ Nothing.
 ## Decisions made (override if you disagree)
 - Python via `uv` on 3.12 (system Python is 3.15, too new for some scientific wheels).
 - Pre-commit also blocks the literal wearer user id, not only the key, so it never lands in git.
+- Grades: I split "deviating" into mild (2 signals off, only 1 clearly, or 3 slightly) and strong (2 or more clearly off). Both are Level 1 for one night. This is what makes Nov 26 read as mild and Nov 29 as strong.
+- Level 2 needs 2 consecutive deviating nights with the latest strong, or the score rising by 10 or more.
+- HRV is scored in log space with a 20% noise floor; heart rate floor 1.5 bpm, breathing 0.4, skin temp 0.2 C, SpO2 1.5 points. Without floors, a very steady sleeper turns tiny changes into big z-scores.
+- Low-confidence nights (under 4.5 h asleep) never raise a level unless 3 signals are clearly off.
+- Flagged nights are kept out of later baselines so a building illness does not drag the baseline with it.
+- Demo clock runs Nov 26 to Dec 5 and opens at Dec 1 6 PM, so R-01 is green at the default view and his Nov 26 and Nov 29 watches replay while scrubbing. Simulated stories land Nov 29 to Dec 1.
+- **Our own wearer's real data for Dec 3 and Dec 4 raises a real Level 2 general check-in** (heart rate up, HRV down to 39 ms on Dec 4, breathing up on Dec 3). I left it in, unanswered, at the end of the clock. It is honest and it shows the generic check-in path on real data.
+- Real background bands (R-05, R-07, R-17, R-19, R-21, R-32, R-34) are shown as "real band data, pseudonymized hackathon volunteer, not a postpartum patient". Their sleep times are rounded to 30 minutes and only hourly heart rate is published, since the repo is public.
+- Simulated patient seeds are searched so the healthy period is quiet and scripted moments land on scripted days. The search is disclosed in each patient file.
+- Skin temperature is not in the Sensor Bio REST API, so only R-01 (raw export) has it; other real bands are scored on heart rate, HRV, breathing and SpO2.

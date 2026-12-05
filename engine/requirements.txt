@@ -1,0 +1,7 @@
+httpx[http2]
+numpy
+pandas
+scipy
+scikit-learn
+pytest
+python-dotenv

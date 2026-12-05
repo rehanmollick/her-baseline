@@ -1,0 +1,13 @@
+{
+  "name": "her-baseline",
+  "private": true,
+  "description": "Postpartum monitoring on the Sensor Bio band. Demonstration only, not a medical device.",
+  "scripts": {
+    "setup": "uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r engine/requirements.txt && npm --prefix web install",
+    "sync": "cd engine && ../.venv/bin/python -m herbaseline.sensorbio.sync coverage && ../.venv/bin/python -m herbaseline.sensorbio.sync pull --top 12 && ../.venv/bin/python -m herbaseline.build",
+    "build:data": "cd engine && ../.venv/bin/python -m herbaseline.build",
+    "test": "cd engine && ../.venv/bin/python -m pytest tests -q && cd ../web && npm test",
+    "demo": "npm --prefix web run demo",
+    "dev": "npm --prefix web run dev"
+  }
+}
