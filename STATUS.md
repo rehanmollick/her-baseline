@@ -43,6 +43,18 @@ Newest first.
 
 **Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
 
+## Sat Dec 5, 5:30 AM CT
+**Cycle 10: third first-time judge, 82/100** (creativity 27, SDK 22, demo 17, polish 16). File: `qa/naive-judge-20261205-0515.md`. It took the guided demo with its play buttons and nothing broke. What it asked for, now done:
+- The judge presses Acknowledge (one button in the guide strip presses it on the page) instead of the demo doing it silently; same on the call-now patient.
+- The Sensor Bio step lands at the top of the page (13,418 beats, 46 bands, 2,722 calls) and offers "Replay a real night" as its button.
+- Her phone frame shrinks to fit above the guide strip, so "What to tell them" and the cuff buttons are no longer cut off during the tour.
+- Patient steps stay at the top of the page, so the name and level are visible.
+- Step 8 is two lines: "When pulse shape drifts for nights, we ask for a cuff reading; we never estimate blood pressure."
+- Fixed a contradiction in S-02's vignette (it said no home cuff while the card listed one).
+- Real bands are now "Band R-xx". Sensor Bio page folds its three lower sections. Quiet page leads with the real-band result. "All three views" opens on a live moment.
+- Naive scores so far: 81, 81, 82. Informed: 90 to 91. What the naive judges still mark down cannot be fixed in code: clinical episodes are simulated, raw PPG depth is one wearer, the video is silent with no person in it.
+- 73 Python tests, 19 web unit tests, 6 end-to-end walks green.
+
 ## Sat Dec 5, 5:10 AM CT
 **Cycle 9: second first-time judge, 81/100 again** (creativity 27, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0500.md`. Same score as the first naive judge even after the home-page fixes, for new reasons: a Next-only judge never saw the check-in or cuff entry happen, the ending buried the number, and pulse shape was shown before saying what it is for. The gap between informed critics (90) and naive judges (81) is the main risk for unattended judging.
 - Fixed: guided demo steps 4 and 11 now have "Play her answers" / "Play her readings": the demo taps and types on her phone at a readable pace and ends on her result screen (Skip is beside it). The last step leads with the numbers and offers "See all three seats". Step 8 opens by saying what pulse shape is for. The home pitch has a "play the week" link.

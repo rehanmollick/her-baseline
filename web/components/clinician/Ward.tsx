@@ -122,7 +122,7 @@ export function Ward() {
             Start the guided demo
           </button>
           <span className="text-center text-[0.82rem] text-muted">
-            3 minutes, 14 steps. Or{" "}
+            About 4 minutes, 14 steps. Or{" "}
             <button type="button" className="font-bold text-accent-strong underline" onClick={() => play()} data-testid="hero-play">
               play the week
             </button>

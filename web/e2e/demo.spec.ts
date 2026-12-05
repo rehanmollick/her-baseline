@@ -156,8 +156,12 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
     if (i === 3) test.setTimeout(90_000);
     if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
-    // the tour presses Acknowledge itself, and her phone changes
-    if (i === 5) await expect(page.getByTestId("action-panel").filter({ visible: true })).toHaveAttribute("data-acknowledged", "1");
+    // the Acknowledge step: one button presses it on the page, and her phone changes
+    if (i === 5) {
+      await page.getByTestId("tour-play").click();
+      await expect(page.getByTestId("action-panel").filter({ visible: true })).toHaveAttribute("data-acknowledged", "1");
+      await expect(page.getByTestId("tour-next")).toBeVisible();
+    }
     if (i === 6) await expect(page.getByText(/care team is on this/i).filter({ visible: true }).first()).toBeVisible();
     if (i === 7) await expect(tour).toContainText(/Back to Nov 26, on a real band/);
     if (i === 8) await expect(page).toHaveURL(/sensor-bio/);
@@ -171,6 +175,11 @@ test("guided demo walks every step and lands each story on the right state", asy
       await page.getByTestId("tour-play").click();
       await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("result").filter({ visible: true })).toHaveAttribute("data-urgency", i === 3 ? "same_day" : "now");
+    }
+    // any other step that offers to do something (Acknowledge on the call-now patient): let it
+    if (await page.getByTestId("tour-play").isVisible()) {
+      await page.getByTestId("tour-play").click();
+      await expect(page.getByTestId("tour-next")).toBeVisible({ timeout: 30_000 });
     }
     await page.getByTestId(i < N - 1 ? "tour-next" : "tour-done").click();
   }

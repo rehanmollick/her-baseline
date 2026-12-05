@@ -39,11 +39,25 @@ export function useIsPhone(): boolean {
 }
 
 /** Height for the phone frame that fits between the top bar and the demo clock. */
+function subscribeFrame(cb: () => void) {
+  window.addEventListener("resize", cb);
+  // the guided demo's strip takes room above the clock while it is open
+  window.addEventListener("herbaseline:tour-size", cb);
+  return () => {
+    window.removeEventListener("resize", cb);
+    window.removeEventListener("herbaseline:tour-size", cb);
+  };
+}
+
 export function useFrameHeight(): number {
   return useSyncExternalStore(
-    subscribePhone,
-    // Top bar (57px) + page padding + frame bezel + caption above; demo clock and footer (about 110px) below.
-    () => Math.max(440, Math.min(780, window.innerHeight - 236)),
+    subscribeFrame,
+    // Top bar (57px) + page padding + frame bezel + caption above; demo clock and footer (about 110px) below,
+    // plus the guided demo's strip when it is open.
+    () => {
+      const tour = document.querySelector<HTMLElement>('[data-testid="tour"]');
+      return Math.max(440, Math.min(780, window.innerHeight - 236 - (tour ? tour.offsetHeight : 0)));
+    },
     () => 700,
   );
 }

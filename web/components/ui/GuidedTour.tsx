@@ -46,6 +46,8 @@ interface Step {
   ack?: boolean;
   /** Taps and typing the demo can perform on her phone, so a Next-only viewer still sees her answer. */
   auto?: AutoAction[];
+  /** One page worth opening from this step; the tour stays on the step. */
+  cta?: { label: string; href: string };
   autoLabel?: string;
   /** Acknowledge this patient for the viewer when the step opens (the closing ward should have nobody waiting). */
   ackPatient?: string;
@@ -105,16 +107,15 @@ const STEPS: Step[] = [
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "Her answers decide the routing",
     text: "Signals alone stop at a check-in. Her answers and thermometer reading routed her: a same-day call, with the reason in real units and the criterion it came from. On the ward she is now first, marked not yet acknowledged.",
-    focus: "action-panel",
   },
   {
     path: "/patient/S-01",
     moment: { id: "S-01", label: /Routed to care team/ },
     title: "The nurse acknowledges",
-    text: "The demo just pressed Acknowledge for you. The panel records who has it and since when, and the ward row drops from not yet acknowledged to in care.",
-    tryIt: "Next shows her phone change.",
-    focus: "action-panel",
-    ack: true,
+    text: "The nurse presses Acknowledge. The panel records who has it and since when, and the ward row drops from not yet acknowledged to in care.",
+    tryIt: "Press it yourself on the page, or use the button here. Next shows her phone change.",
+    auto: [{ click: "ack-button" }],
+    autoLabel: "Press Acknowledge",
   },
   {
     path: "/mother?patient=S-01",
@@ -131,7 +132,7 @@ const STEPS: Step[] = [
       const night = wearer && t !== null ? latestNight(wearer, t) : null;
       const wa = night?.wavelength_agreement;
       const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
-      return `The shape of each pulse changes when blood vessels tighten, so a lasting change is our prompt for a cuff reading. Here it is on a real band, the night after a few drinks: ${agree}, and the shape drifted past the threshold that night only. One night, one person: an anecdote.`;
+      return `When pulse shape drifts for nights, we ask for a cuff reading; we never estimate blood pressure. Here it is on a real band after a few drinks: ${agree}, and the shape crossed the threshold that night only. An anecdote.`;
     },
     tryIt: "Toggle a wavelength off and on. Below: that night's average beat over the baseline beat.",
     focus: "ppg-panel",
@@ -139,9 +140,8 @@ const STEPS: Step[] = [
   {
     path: "/sensor-bio",
     title: "Built on Sensor Bio",
-    text: "REST API for every band, raw three-wavelength PPG for the pulse pipeline. The colours tell us about motion and pulse size about fit; a rule we set afterwards uses both to name the one night our own numbers were off.",
-    tryIt: "Open Replay a night to watch that night arrive burst by burst.",
-    focus: "wavelength-agreement",
+    text: "REST API for every band, raw three-wavelength PPG through our own beat pipeline. Below: the colours tell us about motion and pulse size about fit; a rule we set afterwards uses both to name the one night our numbers were off.",
+    cta: { label: "Replay a real night", href: "/tonight?night=2026-11-26" },
   },
   {
     path: "/patient/S-02",
@@ -177,8 +177,8 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "Severe range: call now",
     text: "A published threshold crossed on a cuff reading. Her phone shows unmistakable call-now guidance and the clinician sees the readings and the criterion.",
-    tryIt: "Press Acknowledge here too: this is the one that cannot wait.",
-    focus: "action-panel",
+    auto: [{ click: "ack-button" }],
+    autoLabel: "Press Acknowledge",
   },
   {
     path: "/quiet",
@@ -354,6 +354,15 @@ export function GuidedTour() {
     });
   }, [i, onStepPage, clock.ready]);
 
+  // tell the phone frame when the strip appears, changes height or goes away
+  useEffect(() => {
+    const id = window.setTimeout(() => window.dispatchEvent(new Event("herbaseline:tour-size")), 60);
+    return () => {
+      window.clearTimeout(id);
+      window.setTimeout(() => window.dispatchEvent(new Event("herbaseline:tour-size")), 60);
+    };
+  }, [i, pathname]);
+
   // "Play her answers": the demo taps through her phone at a readable pace. Stops if the step changes.
   const [auto, setAuto] = useState<{ step: number; phase: "running" | "done" } | null>(null);
   useEffect(() => {
@@ -474,6 +483,11 @@ export function GuidedTour() {
           <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" disabled={i === 0} onClick={() => go(i - 1)} data-testid="tour-back">
             Back
           </button>
+          {step.cta && onStepPage ? (
+            <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => router.push(step.cta!.href)} data-testid="tour-cta">
+              {step.cta.label}
+            </button>
+          ) : null}
           {canPlay || playing ? (
             <>
               <button

@@ -79,7 +79,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
             "delivered": "2026-11-26",
             "vignette": {"age": 34, "delivery": "Cesarean birth at 38 weeks", "feeding": "Combination feeding",
                          "risk_factors": ["Normal blood pressure throughout pregnancy", "Blood pressure 118/74 at discharge on day 3", "First pregnancy, age 34"],
-                         "summary": "No history of high blood pressure, so no home cuff plan. Postpartum preeclampsia can appear days to weeks after birth, often after discharge with normal readings. Band worn since 34 weeks.",
+                         "summary": "No history of high blood pressure, so no blood pressure follow-up was planned; a cuff went home with the band. Postpartum preeclampsia can appear days to weeks after birth, often after discharge with normal readings. Band worn since 34 weeks.",
                          "next_scheduled_contact": {"date": "2026-12-17", "what": "Routine postpartum visit at 3 weeks"},
                          "medications": "None for blood pressure. Paracetamol and ibuprofen after cesarean.",
                          "blood_loss_at_delivery": "About 700 mL", "hemoglobin_at_discharge": "10.9 g/dL",
