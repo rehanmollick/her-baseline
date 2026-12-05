@@ -31,7 +31,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
         "sim": SimPatient(
             id="S-01", seed=101, start=SIM_START, end=SIM_END,
             base={"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200, "pulse_prob": 0.17},
-            conditions=[Condition("infection", at("2026-11-27", "20:00"),
+            conditions=[Condition("infection", at("2026-11-28", "06:00"),
                                   {"hr": 12, "temp": 1.15, "resp": 2.4, "hrv_frac": -0.38, "spo2": -0.6, "steps_frac": -0.3},
                                   inf_sev, treated_at=at("2026-11-30", "13:00"), recovery_half_life_h=26, shape_source=inf_src)]),
         "meta": {
@@ -141,7 +141,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
             base={"hr": 68, "hrv": 40, "resp": 16.0, "temp": 34.7, "spo2": 96.6, "steps": 3800, "pulse_prob": 0.22},
             conditions=[Condition("heart_failure", at("2026-11-21", "00:00"),
                                   {"hr": 9, "resp": 2.4, "spo2": -2.2, "hrv_frac": -0.25, "steps_frac": -0.5},
-                                  lambda h, s: min(1.0, h / (12 * 24)), treated_at=at("2026-12-03", "12:00"),
+                                  lambda h, s: min(1.0, h / (12 * 24)), treated_at=at("2026-12-01", "12:00"),
                                   recovery_half_life_h=96)]),
         "meta": {
             "story": "Slow upward heart rate and breathing trend, week 4",
@@ -151,15 +151,17 @@ def build_sim_patients() -> list[dict[str, Any]]:
                          "risk_factors": ["Twin pregnancy", "Age over 35", "Preeclampsia in pregnancy"],
                          "summary": "Peripartum cardiomyopathy symptoms (breathlessness, swelling, tiredness) are easy to mistake for normal newborn exhaustion."},
         },
-        "accept": {"quiet": ("2026-11-14", "2026-11-23"), "first_level2_pattern": "heart_failure"},
-        "scripted_on_first_level2": [
-            {"after_min": 45, "type": "checkin", "kind": None,
-             "answers": {"orthopnea": True, "swelling_legs": True, "weight_gain": False, "cough": True}},
-        ],
-        "care_on_first_level2": [
+        "accept": {"quiet": ("2026-11-14", "2026-11-22"), "first_level2_pattern": "general",
+                   "kind_by": {"heart_failure": ("2026-11-27", "2026-11-30")}},
+        "scripted_by_kind": {
+            "general": {"after_min": 50, "answers": {"unwell": False, "sleep_short": True, "pain": False}},
+            "heart_failure": {"after_min": 45, "answers": {"orthopnea": True, "swelling_legs": True, "weight_gain": False, "cough": True}},
+        },
+        "care_after_kind": {"heart_failure": [
             {"after_min": 80, "type": "care_ack", "text": "Care team called her. Same-day review booked."},
             {"after_min": 60 * 28, "type": "care_note", "text": "Reviewed in clinic. Referred to cardiology by her clinician."},
             {"after_min": 60 * 24 * 4, "type": "care_resolved", "text": "Under cardiology follow-up. Monitoring continues."},
-        ],
+        ]},
+        "moments_by_kind": {"general": "First check-in: general questions", "heart_failure": "Trend continues: targeted check-in"},
     })
     return pts

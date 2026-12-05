@@ -203,6 +203,10 @@ def _accepted(acc: dict[str, Any], nights, results, flags) -> bool:
         days = {dt.datetime.fromtimestamp(f["t"] / 1000, TZ).date().isoformat() for f in flags}
         if days != {acc["intraday_on"]}:
             return False
+    for kind, (a, b) in acc.get("kind_by", {}).items():
+        first = next((n["date"] for n, r in zip(nights, results) if r["level"] >= 2 and r["checkin_kind"] == kind), None)
+        if not first or not (a <= first <= b):
+            return False
     if "first_level2_pattern" in acc:
         first = next((r for r in results if r["level"] >= 2), None)
         if not first or first["pattern"] != acc["first_level2_pattern"]:
@@ -252,18 +256,23 @@ def build_sim(spec: dict[str, Any], variability: dict[str, float], thr: float) -
         care += [{k: v for k, v in dict(c, t=t0 + c["after_min"] * 60000).items() if k != "after_min"} for c in spec.get("care_relative", [])]
         for m in spec.get("key_moments_relative", []):
             moments.append({"label": m["label"], "t": ms(dt.datetime.fromisoformat(f"{m['at'][0]}T{m['at'][1]}").replace(tzinfo=TZ)) if "at" in m else t0 + m["after_min"] * 60000})
-    if spec.get("scripted_on_first_level2"):
-        first = next((e for e in timeline if e["level"] >= 2), None)
-        if first:
-            t0 = first["t"]
-            for r in spec["scripted_on_first_level2"]:
-                scripted.append({"t": t0 + r["after_min"] * 60000, "type": r["type"], "kind": first["checkin_kind"], "answers": r["answers"]})
-            for c in spec.get("care_on_first_level2", []):
-                care.append({"t": t0 + c["after_min"] * 60000, "type": c["type"], "text": c["text"]})
-            prev = [e for e in timeline if e["t"] < t0 and e["level"] == 1]
-            moments += ([{"label": "Watch: trend first noticed", "t": prev[0]["t"] + 600000}] if prev else []) + [
-                {"label": "Check-in sent to her phone", "t": t0 + 5 * 60000},
-                {"label": "Routed to care team", "t": t0 + 50 * 60000}]
+    if spec.get("scripted_by_kind"):
+        seen: set[str] = set()
+        for e in timeline:
+            k = e["checkin_kind"]
+            if e["level"] < 2 or k in seen or k not in spec["scripted_by_kind"]:
+                continue
+            seen.add(k)
+            s = spec["scripted_by_kind"][k]
+            scripted.append({"t": e["t"] + s["after_min"] * 60000, "type": "checkin", "kind": k, "answers": s["answers"]})
+            for c in spec.get("care_after_kind", {}).get(k, []):
+                care.append({"t": e["t"] + c["after_min"] * 60000, "type": c["type"], "text": c["text"]})
+            if k in spec.get("moments_by_kind", {}):
+                moments.append({"label": spec["moments_by_kind"][k], "t": e["t"] + 5 * 60000})
+                moments.append({"label": "She answers", "t": e["t"] + (s["after_min"] + 3) * 60000})
+        first_watch = next((e for e in timeline if e["level"] == 1 and e["date"] >= "2026-11-20"), None)
+        if first_watch:
+            moments.append({"label": "Watch: first night off baseline", "t": first_watch["t"] + 600000})
     trace = [{k: v for k, v in x.items() if k not in ("asleep",)} for x in g["trace"]]
     cond = sim.conditions[0] if sim.conditions else None
     return {

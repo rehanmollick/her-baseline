@@ -144,7 +144,8 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         rule = "3 signals slightly off baseline" if n_strong == 0 or n_mild >= 3 else "2 signals off baseline, only 1 clearly"
     elif n_mild >= 1:
         grade = GRADE_SINGLE
-        rule = "1 signal moved alone: ignored by design"
+        rule = ("1 signal moved alone: ignored by design" if n_mild == 1
+                else "2 signals slightly off, neither clearly: ignored by design")
     else:
         grade = GRADE_NONE
         rule = "within personal baseline"
@@ -174,7 +175,8 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
     elif grade == GRADE_MILD:
         headline = "Mild change from baseline"
     elif grade == GRADE_SINGLE:
-        headline = "One signal moved on its own. No action."
+        headline = ("One signal moved on its own. No action." if n_mild == 1 and not downgraded
+                    else "Small changes, not enough to act on. No action.")
     else:
         headline = "Within her usual range"
     detail = "; ".join(parts) if parts else "All signals were within the usual range for this person."

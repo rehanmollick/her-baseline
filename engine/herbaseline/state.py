@@ -10,7 +10,7 @@ from typing import Any
 
 from .engine.levels import apply_responses
 
-ANSWER_TTL_MS = 48 * 3600 * 1000
+ANSWER_TTL_MS = 72 * 3600 * 1000
 UNDER_CARE_MS = 5 * 24 * 3600 * 1000
 
 
@@ -57,6 +57,10 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
             episode = {"start_t": e["t"], "kind": e["checkin_kind"], "entry": e}
         elif episode is not None and e["level"] == 0:
             episode = None
+        elif (episode is not None and e["level"] >= 2 and episode["kind"] == "general"
+              and e["checkin_kind"] not in (None, "general")):
+            # the pattern became specific: a new, targeted check-in replaces the general one
+            episode = {"start_t": e["t"], "kind": e["checkin_kind"], "entry": e}
         if episode is not None:
             o = outcome_for(episode, e["t"])
             if o["level"] >= 3:

@@ -41,10 +41,14 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
             prev = results[i - 1] if i else None
             if streak >= 2 and prev is not None:
                 rising = r["score"] >= prev["score"] + 10
-                if r["grade"] == GRADE_STRONG or rising:
+                # an illness keeps pushing the same signals; noise picks different ones each night
+                shared = sorted(set(r.get("moved") or []) & set(prev.get("moved") or []))
+                if shared and (r["grade"] == GRADE_STRONG or rising):
                     level = 2
                     reason = (f"Away from baseline {streak} nights in a row"
                               + (" and rising." if rising else ".") + " Time to ask her how she feels.")
+                elif not shared:
+                    reason = f"Off baseline {streak} nights, but different signals each night. Still watching quietly."
                 else:
                     reason = f"Mild change for {streak} nights, not rising. Still watching quietly."
         # patterns that escalate on their own evidence
