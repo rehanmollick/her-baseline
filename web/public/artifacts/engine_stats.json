@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-05T08:12:03+00:00",
+ "generated_at": "2026-12-05T08:24:21+00:00",
  "healthy_simulated": {
   "simulated_healthy_patients": 200,
   "nights_scored": 4379,
   "single_signal_nights_ignored": 1425,
-  "watch_nights": 298,
+  "watch_nights": 297,
   "checkin_nights": 10,
-  "watch_rate_per_night": 0.0681,
+  "watch_rate_per_night": 0.0678,
   "checkin_rate_per_night": 0.0023,
   "patients_with_any_false_checkin": 7,
   "note": "Healthy simulated patients with the night-to-night variability measured on our wearer. Real life has more correlated noise (illness-free bad nights, alcohol, travel), so real rates will be higher."
@@ -62,8 +62,8 @@
   "nights_scored": 106,
   "quiet": 56,
   "single_signal_ignored": 22,
-  "held_back_low_confidence": 0,
-  "watch": 25,
+  "held_back_low_confidence": 1,
+  "watch": 24,
   "checkin": 3,
   "note": "Real Sensor Bio bands worn by hackathon participants during a hackathon fortnight: short nights, late nights and stress are common, so watches here are expected and are not errors."
  }

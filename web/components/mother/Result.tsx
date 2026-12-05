@@ -135,7 +135,7 @@ export function Result({
               type="button"
               onClick={() => setNoAnswer(true)}
               data-testid="nobody-answered"
-              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-hairline-strong bg-surface px-2 text-center text-[1.05rem] font-bold leading-tight text-ink"
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-2xl border-2 border-hairline-strong bg-surface px-1 text-center text-[1rem] font-bold leading-tight text-ink"
             >
               Nobody answered
             </button>

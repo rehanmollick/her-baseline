@@ -123,6 +123,9 @@ async function run(vp) {
     const base = `${String(n).padStart(2, "0")}-${name}`;
     await page.waitForTimeout(150);
     if (vp.isMobile) {
+      // Back to the top first, or the sticky header is drawn in the middle of the full-page capture.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(80);
       await page.screenshot({ path: path.join(dir, `${base}.jpg`), type: "jpeg", quality: 82, fullPage: true });
     } else {
       await page.screenshot({ path: path.join(dir, `${base}.jpg`), type: "jpeg", quality: 82 });
