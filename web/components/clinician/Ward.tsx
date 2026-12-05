@@ -122,12 +122,43 @@ export function Ward() {
           <p className="font-title text-[1.4rem] leading-snug sm:text-[1.62rem]">
             The band can only ask her a question. Only her answers or a cuff reading reach a nurse.
           </p>
-          <p className="mt-1.5 text-[0.98rem] leading-snug text-ink-2">
-            Her Baseline learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
-            together, and puts her in front of her care team before she feels sick enough to call.{" "}
-            <span className="pz-hide text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
-              Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.
-            </span>
+          <ol className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.95rem]" aria-label="How it works, in three steps" data-testid="pitch-steps">
+            <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
+              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
+                <rect x="8" y="2" width="10" height="22" rx="3" fill="none" stroke="#0e5a52" strokeWidth="1.8" />
+                <rect x="6" y="8" width="14" height="10" rx="3" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
+                <path d="M8.5 13h2l1.3-2.4 2 4.6 1.2-2.2h2.5" fill="none" stroke="#0e5a52" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>
+                <strong>Her band</strong> notices a drift from her own baseline
+              </span>
+            </li>
+            <li aria-hidden className="text-muted max-sm:hidden">→</li>
+            <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
+              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
+                <rect x="7" y="2" width="12" height="22" rx="3" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
+                <path d="M11 9.2c.3-1.2 1.2-1.8 2.2-1.8 1.3 0 2.2.9 2.2 2 0 1.6-2.1 1.8-2.1 3.4" fill="none" stroke="#0e5a52" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="13.3" cy="16.2" r="1" fill="#0e5a52" />
+              </svg>
+              <span>
+                <strong>Her phone</strong> asks her
+              </span>
+            </li>
+            <li aria-hidden className="text-muted max-sm:hidden">→</li>
+            <li className="flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1.5 pr-3">
+              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
+                <circle cx="13" cy="9" r="4.2" fill="#cfe3e0" stroke="#0e5a52" strokeWidth="1.8" />
+                <path d="M4.5 23c.8-4.6 4.2-7 8.5-7s7.700 2.400 8.500 7" fill="none" stroke="#0e5a52" strokeWidth="1.800" strokeLinecap="round" />
+                <path d="M13 17.500v4M11 19.500h4" stroke="#0e5a52" strokeWidth="1.600" strokeLinecap="round" />
+              </svg>
+              <span>
+                <strong>Her answers</strong> reach a nurse
+              </span>
+            </li>
+          </ol>
+          <p className="pz-hide mt-2 text-[0.9rem] leading-snug text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
+            For the weeks after birth, on the band she already wears, before she feels sick enough to call. Below: a ward on Sensor Bio bands, four simulated mothers and eight real bands from this
+            hackathon, every one labeled.
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-1 sm:w-[19rem]">
