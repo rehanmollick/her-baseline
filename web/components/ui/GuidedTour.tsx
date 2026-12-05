@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { pause, resetAllLive, setT, useClock } from "@/lib/clock";
 import { latestNight } from "@/lib/derive";
 import { fmtShortDate } from "@/lib/format";
@@ -205,6 +206,8 @@ function waitFor(find: () => boolean, tries = 24, everyMs = 180): () => void {
 export function GuidedTour() {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
+  const overApp = pathname.startsWith("/mother") || pathname.startsWith("/partner");
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia("(max-width: 639px)").matches, () => false);
   const search = useSearchParams();
   const clock = useClock();
   const { data: index } = useIndex();
@@ -352,8 +355,8 @@ export function GuidedTour() {
   };
   const linkT = link ? momentTime(link.moment, index) : null;
 
-  return (
-    <aside className="border-t-2 border-ink bg-surface shadow-[0_-8px_26px_rgba(20,33,30,0.14)]" aria-label="Guided demo" data-testid="tour" data-step={i + 1}>
+  const strip = (
+    <aside className={`border-t-2 border-ink bg-surface shadow-[0_-8px_26px_rgba(20,33,30,0.14)] ${overApp ? "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-[70]" : ""}`} aria-label="Guided demo" data-testid="tour" data-step={i + 1}>
       <div className="mx-auto flex max-w-[1500px] flex-col gap-x-5 gap-y-2 px-3 py-2 sm:px-6 lg:flex-row lg:items-center">
         <div className="shrink-0 lg:w-[15.5rem]">
           <div className="eyebrow">
@@ -380,23 +383,32 @@ export function GuidedTour() {
           ) : null}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" className="btn btn-sm" disabled={i === 0} onClick={() => go(i - 1)} data-testid="tour-back">
+          <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" disabled={i === 0} onClick={() => go(i - 1)} data-testid="tour-back">
             Back
           </button>
           {i < STEPS.length - 1 ? (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => go(i + 1)} data-testid="tour-next">
+            <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-5" onClick={() => go(i + 1)} data-testid="tour-next">
               Next
             </button>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => go(null)} data-testid="tour-done">
+            <button type="button" className="btn btn-primary btn-sm max-sm:!min-h-[44px] max-sm:!px-5" onClick={() => go(null)} data-testid="tour-done">
               Done
             </button>
           )}
-          <button type="button" className="ml-1 text-[0.86rem] font-bold text-muted underline" onClick={() => go(null)} data-testid="tour-exit">
+          <button type="button" className="ml-1 inline-flex items-center text-[0.86rem] font-bold text-muted underline max-sm:min-h-[44px] max-sm:px-2" onClick={() => go(null)} data-testid="tour-exit">
             Exit
           </button>
         </div>
       </div>
     </aside>
   );
+  // On a phone her app fills the screen above the bottom bar, so the strip is lifted out of that
+  // stacking context; otherwise Back and Next would sit underneath it.
+  return overApp && narrow ? createPortal(strip, document.body) : strip;
+}
+
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }

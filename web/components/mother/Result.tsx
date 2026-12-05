@@ -78,7 +78,7 @@ export function Result({
         <p className="text-[0.86rem] font-bold uppercase tracking-[0.07em] text-accent-strong">Your care team is involved</p>
         <h1 className="font-title mt-1.5 text-[1.85rem] font-medium leading-[1.15]">Your care team is on this</h1>
         <p className="mt-2.5 text-[1.08rem] leading-snug text-ink-2">
-          They saw your check-in at {fmtTime(state.acknowledged_t as number)} and are in touch with you. Follow the plan they gave you.
+          A nurse saw your check-in at {fmtTime(state.acknowledged_t as number)} and will call you. If you have not heard from them in 30 minutes, or you feel worse, call them.
         </p>
       </div>
     );
@@ -222,7 +222,7 @@ export function Result({
               <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">Keep your phone close. Your care team may ring you back.</p>
             </div>
           ) : partnerHref ? (
-            <Link href={partnerHref} className="mt-2 block text-center text-[0.95rem] font-semibold text-accent-strong underline" data-testid="open-partner">
+            <Link href={partnerHref} className="mt-1 flex min-h-[48px] items-center justify-center text-[0.98rem] font-semibold text-accent-strong underline" data-testid="open-partner">
               See the page they open
             </Link>
           ) : null}
@@ -260,7 +260,7 @@ export function Result({
 
       <Card testId="shared">
         <p className="text-[1.08rem] font-bold leading-snug text-ink">
-          {acked ? "What your care team can see" : "Your care team has already been notified."}
+          {acked ? "What your care team can see" : "Your care team has been sent this. Please still call."}
         </p>
         {!acked ? <p className="mt-1 text-[1rem] text-ink-2">They can see:</p> : null}
         <ul className="mt-2 space-y-1.5">

@@ -215,7 +215,14 @@ async function run(vp) {
 
   async function answer(list) {
     for (const yes of list) {
-      await tid(yes ? "answer-yes" : "answer-no").click();
+      // A red-flag yes ends the questions at once, so later answers may have nothing to tap.
+      const btn = tid(yes ? "answer-yes" : "answer-no");
+      try {
+        await btn.waitFor({ timeout: 1500 });
+      } catch {
+        break;
+      }
+      await btn.click();
     }
   }
 
@@ -575,7 +582,6 @@ async function run(vp) {
   await open("S-01", moment("S-01", /check-in sent/i));
   await tid("checkin-start").click();
   await answer([false, false, true, true, false, false, true]);
-  await tid("temperature-skip").click();
   await tid("result").waitFor();
   check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} S-01: very unwell should route now`);
   check((await tid("result").getAttribute("data-emergency-first")) === "0", `${vp.name} S-01: very unwell is care team first`);

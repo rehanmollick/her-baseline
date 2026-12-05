@@ -94,7 +94,7 @@ const SYMPTOM_WORDS: Record<string, string> = {
   fever_chills: "fever or chills",
   aches: "flu-like aches",
   uterine: "lower belly pain that is getting worse, or unusual bleeding or discharge",
-  very_unwell: "feeling very unwell, confused or short of breath",
+  very_unwell: "a feeling of being very unwell, confused or short of breath",
   wound: "a wound that looks or feels worse",
   headache: "a headache that will not go away",
   vision: "changes in my vision",

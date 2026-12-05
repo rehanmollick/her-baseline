@@ -195,7 +195,7 @@ function Header({ patient, state, care, t, line }: { patient: Patient; state: Pa
           <DataTag tag={patient.tag} className="self-center" />
           <p className="basis-full text-[0.86rem] leading-snug text-muted">{patient.tag_detail}</p>
         </div>
-        <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+        <div className="flex min-w-0 max-w-full flex-col items-start gap-1 sm:shrink-0 sm:items-end">
           <div className="flex flex-wrap items-center gap-2">
             {care.inCare ? <InCareBadge className="!px-3 !py-1 !text-[0.95rem]" /> : null}
             <LevelChip level={state.level} urgency={state.urgency} size="lg" showNumber subdued={care.inCare} className="max-sm:!gap-1.5 max-sm:!px-2.5 max-sm:!text-[0.8rem]" />

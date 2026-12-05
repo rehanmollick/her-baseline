@@ -43,7 +43,7 @@ export function useFrameHeight(): number {
   return useSyncExternalStore(
     subscribePhone,
     // Top bar (57px) + page padding + frame bezel + caption above; demo clock and footer (about 110px) below.
-    () => Math.max(520, Math.min(780, window.innerHeight - 236)),
+    () => Math.max(440, Math.min(780, window.innerHeight - 236)),
     () => 700,
   );
 }

@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sat Dec 5, 4:40 AM CT
+**Cycle 6: phone-size and small-laptop critique, plus regression.** File: `qa/critique-20261205-0500-phone.md` (390x844 and 1280x720, mother's seat and designer's seat).
+- Fixed: the guided demo's Back/Next strip was hidden under her full-screen app on a phone (steps 3, 4, 7); it now sits above it and the buttons are 44 px. Her phone no longer claims contact that has not happened after a nurse only acknowledges ("A nurse saw your check-in at 8:11 AM and will call you. If you have not heard in 30 minutes, or you feel worse, call them."). A broken call script ("I have feeling very unwell") is repaired. The patient header status no longer clips at 390. The phone frame and the ward pitch fit a 1280x720 laptop. "Your care team has already been notified" now says "has been sent this. Please still call."
+- New: hand-off page (`/partner`), reached from "Send this to someone" on her result screen.
+- Regression: 73 Python tests, 17 web unit tests, 5 end-to-end walks, the full mother's-app walk script (updated for the red-flag early exit), no console errors, CI green. No API key, email or name in tracked files; member names are never written to disk. One local path in the spec made home-relative.
+- Left for later (logged in BACKLOG): two stacked 911 lines after "No one picked up" on a same-day result; question wording "bleeding or discharge that smells unusual"; guided demo steps 8 to 14 not yet walked at phone width by a critic.
+
 ## Sat Dec 5, 4:00 AM CT
 **Cycle 5: first-impression test.** A "naive judge" (told nothing, no docs, 8 minutes, browser only) scored **81/100**: creativity 27, SDK and data 23, working demo 17, polish 14. File: `qa/naive-judge-20261205-0345.md`. Lower than the informed critics (91) because the home page did not say what the product is, the best moment took three minutes to reach, and pages are dense. That gap is the most useful finding of the night.
 - Fixed: the ward now opens with the one-sentence pitch and a filled "Start the guided demo" button. Pressing play on the clock now pauses at the moment someone is routed, with a pinned note, so the red "not yet acknowledged" row is seen. Guided demo cut from 16 to 14 steps, Sensor Bio proof moved to right after the real-band step, and it ends back on the ward with the result in numbers.

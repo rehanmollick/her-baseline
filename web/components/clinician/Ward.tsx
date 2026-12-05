@@ -94,15 +94,15 @@ export function Ward() {
         </svg>
       </Link>
       <section
-        className="mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        className="mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 [@media(max-height:780px)_and_(min-width:640px)]:mb-3 [@media(max-height:780px)_and_(min-width:640px)]:py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
         data-testid="pitch"
       >
         <div className="min-w-0">
-          <p className="font-title text-[1.32rem] leading-snug sm:text-[1.5rem]">
+          <p className="font-title text-[1.32rem] leading-snug sm:text-[1.5rem] [@media(max-height:780px)_and_(min-width:640px)]:text-[1.2rem]">
             It learns a new mother&apos;s own baseline from the band she already wears, stays quiet unless several signals drift
             together, asks her the right question, and puts her in front of her care team before she feels sick enough to call.
           </p>
-          <p className="mt-1 text-[0.92rem] text-muted">
+          <p className="mt-1 text-[0.92rem] text-muted [@media(max-height:780px)_and_(min-width:640px)]:hidden">
             Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.
           </p>
         </div>
