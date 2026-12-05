@@ -4,7 +4,7 @@
 
 ## The 3 minutes
 
-Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the timing follows your voice. The Guided demo button is the fallback: it walks the same story in 15 captioned steps.
+Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the timing follows your voice. The "Start the guided demo" button on the ward is the fallback: it walks the same story in 14 captioned steps and ends back on the ward with the result in numbers. Do not press play on the clock mid-pitch unless you mean to: it pauses by itself the moment someone is routed.
 
 | Time | Click | Say |
 |---|---|---|
@@ -17,6 +17,8 @@ Run at 1440 wide or more with "Presentation size" on. Drive it by hand so the ti
 | 2:10 to 2:35 | Quiet by design. Move the dial from 1.5 to 1 and back. Scroll to the injected-change table. | "On 106 real nights during a hackathon: 3 check-ins. One signal moving alone never asks her anything, and every ignored night is listed. We also injected the infection pattern onto the real nights: at full size the engine asks her by the third night in 11 of 11 runs; at half size, 5 of 11. Small numbers, and we say so." |
 | 2:35 to 2:50 | Model card, top three numbers. | "The honest result: pulse shape alone scores 0.70, the same as age and BMI. On the wrist the classifier abstains on every night. So we use change against herself, and it can only ever ask for a cuff." |
 | 2:50 to 3:00 | Back to the ward at Dec 1, 8:10 AM. | "It flags and routes. It does not diagnose. Built on your API and your raw signal." |
+
+If there are 15 spare seconds: on S-01's "Call your care team today" screen tap "See the page they open". That is the hand-off page for whoever is awake with her: the number, her words in the third person, and "I've called them", which shows on her phone and in the clinician's timeline.
 
 Rehearse the cuff entry; it is the only typing. If you scrub past Dec 3, tell the R-01 story: after two rough nights in a row during hackathon week the engine raised a real check-in on our own teammate.
 
