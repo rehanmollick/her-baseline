@@ -45,6 +45,12 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
+## Sat Dec 5, 10:07 AM CT
+**Cycle 19: one new piece of evidence for the core claim.** Several first-time judges asked for "a case a threshold product gets wrong and this one gets right". Built from data the app already ships, on **Quiet by design**: the published awake alarm limits (heart rate over 120, breathing over 30, oxygen under 95%) run over the same nights.
+- Too quiet: they never fire on any of the four simulated mothers (the bleeding patient's daytime peak is 118 bpm, and the panel says so). Her Baseline had asked each of them. The simulated change sizes are our parameters, so the panel says it shows the mechanism, not a detection rate.
+- Too loud: an oxygen limit on the band's estimate would have alarmed on 23 of 106 real nights from healthy volunteers; Her Baseline asked on 3.
+- It is guided-demo step 7, a shot in the video (now about 1 min 40 s), an answer in the pitch Q&A, a line in the Devpost draft, and its numbers are covered by the number guard and an end-to-end test.
+
 ## Sat Dec 5, 9:53 AM CT
 **Cycle 18: seventh first-time judge, 80/100** (27, 21, 17, 15). File: `qa/naive-judge-20261205-0945.md`. Seven judges told nothing: 81, 81, 82, 82, 81, 82, 80. Both paths ran to the end with nothing broken.
 - **Decision: stop reshuffling the guided demo.** The first-time judges now contradict each other on order (three asked for the real-band block last; this one wants raw PPG at step 2) and on length (15, 12, 10, 8, 7). The scores have not moved with any reorder. The tour stays at 12 steps in the current order; further changes are bug fixes only.
