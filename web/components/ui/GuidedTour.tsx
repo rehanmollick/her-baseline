@@ -74,7 +74,7 @@ function nightsOffBaseline(p: { timeline: TimelineEntry[] } | undefined, t: numb
   return n >= 2 ? n : null;
 }
 
-type AutoAction = { click: string } | { fill: string; value: string };
+type AutoAction = { click: string; hold?: number } | { fill: string; value: string };
 
 const yes: AutoAction = { click: "answer-yes" };
 const no: AutoAction = { click: "answer-no" };
@@ -134,8 +134,10 @@ const STEPS: Step[] = [
     path: "/quiet",
     title: "How often does it ask her?",
     text: "On 106 real nights the phone asked 3 times. One signal moving alone never asks her anything, and every ignored night is listed with its reason. The dial re-scores the whole engine.",
-    tryIt: "Move the dial to 1 and back.",
-    focus: "sensitivity-dial",
+    focus: "quiet-headline",
+    auto: [{ click: "sens-chip-1", hold: 1800 }, { click: "sens-chip-1_5" }],
+    autoLabel: "Turn the dial to 1 and back",
+    after: "At the most sensitive setting the same real nights raise about twice as many check-ins. The app ships at 1.5.",
   },
   {
     path: "/mother?patient=S-02",
@@ -183,8 +185,10 @@ const STEPS: Step[] = [
       const agree = wa ? `three wavelengths agree on ${wa.agree} of ${wa.checked} bursts` : "each burst is read once per wavelength";
       return `Raw 50 Hz PPG in three colours from our own wearer, with the beats our own code found: ${agree} that night, and the pulse shape crossed our threshold on this night only. One night, one person: an anecdote.`;
     },
-    tryIt: "Toggle a wavelength off and on. Then jump to Hackathon week: the same engine sent our own wearer a real check-in.",
+    tryIt: "Then jump to Hackathon week: the same engine sent our own wearer a real check-in.",
     focus: "ppg-panel",
+    auto: [{ click: "ppg-channel-green", hold: 1400 }, { click: "ppg-channel-green" }],
+    autoLabel: "Toggle green off and on",
   },
   {
     path: "/sensor-bio",
@@ -418,7 +422,7 @@ export function GuidedTour() {
         el.style.outlineOffset = offset;
         if (stop) return;
         el.click();
-        timer = setTimeout(tick, AUTO_PACE_MS);
+        timer = setTimeout(tick, AUTO_PACE_MS + (a.hold ?? 0));
       }, 330);
     };
     timer = setTimeout(tick, 250);

@@ -100,7 +100,7 @@ export function SensitivityDial() {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {rows.map((r, k) => (
-            <button key={r.z_clear} type="button" className="btn btn-sm" aria-pressed={k === i} onClick={() => setI(k)}>
+            <button key={r.z_clear} type="button" className="btn btn-sm" aria-pressed={k === i} onClick={() => setI(k)} data-testid={`sens-chip-${String(r.z_clear).replace(".", "_")}`}>
               <span className="tnum">{r.z_clear}</span>
             </button>
           ))}
