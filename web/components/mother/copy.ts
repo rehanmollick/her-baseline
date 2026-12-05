@@ -43,38 +43,49 @@ export function nightIsStale(night: Night, t: number): boolean {
   return t - night.t > 36 * 3600 * 1000;
 }
 
-export interface NightWords {
-  sleep: string;
-  body: string;
+/** Midnight to 5 am on the demo clock: the hour of the night feed. The app goes dim and brief. */
+export function isNightHour(t: number): boolean {
+  return localHour(t) < 5;
 }
 
 /**
- * Last night in plain words. Level 0 and level 1 nights read equally calm: a watch is for the
- * care team only. Only when she has already been asked to check in do we say readings differed.
+ * Her sleep the way she lived it: total, how many stretches, and the longest one. Simulated mothers
+ * carry stretch counts; real bands may only have total sleep and a fragmentation share, so the
+ * wording falls back to that. Describes, never judges.
  */
-export function nightWords(night: Night, state: PatientState, postpartum: boolean): NightWords {
+export function sleepWords(night: Night): { total: string; longest: string | null } {
   const asleep = night.asleep_hours ?? night.hours;
-  const frag = night.fragmentation ?? 0;
-  let how = "";
-  if (frag >= 0.2) how = ", with a lot of waking up";
-  else if (frag >= 0.07) how = ", with a few wake-ups";
-  else how = ", mostly in one stretch";
-  let sleep = `You slept ${hoursInWords(asleep)}${how}.`;
-  if (asleep < 5 && postpartum) sleep += " Short nights are normal with a newborn.";
-
-  const asked = state.status === "checkin" || state.status === "routed" || state.status === "reassured";
-  let body: string;
-  if (night.result.level >= 2 && asked) {
-    body = "Some of your readings were a little different from your usual.";
-  } else if (night.result.level === 0 && night.result.grade === "none") {
-    body = "Your heart rate, breathing and temperature looked like your usual.";
-  } else if (night.result.level === 0) {
-    body = "Your heart rate, breathing and temperature stayed close to your usual.";
-  } else {
-    body = "Your band kept track of your heart rate, breathing and temperature all night.";
+  const amount = hoursInWords(asleep);
+  const stretches = night.sleep_stretches ?? null;
+  const longest = night.longest_stretch_hours ?? null;
+  if (stretches && stretches > 1) {
+    return {
+      total: `${amount} of sleep in ${stretches} stretches`,
+      longest: longest ? `${hoursInWords(longest)}` : null,
+    };
   }
-  return { sleep, body };
+  if (stretches === 1) return { total: `${amount} of sleep in one stretch`, longest: null };
+  const frag = night.fragmentation ?? 0;
+  if (frag >= 0.2) return { total: `${amount} of sleep, with many wake-ups`, longest: null };
+  if (frag >= 0.07) return { total: `${amount} of sleep, with a few wake-ups`, longest: null };
+  return { total: `${amount} of sleep, mostly in one stretch`, longest: null };
 }
+
+function sentence(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "About 5 and a half hours of sleep in 4 stretches. Your longest stretch was about 2 hours." */
+export function sleepSentence(night: Night): string {
+  const w = sleepWords(night);
+  return `${sentence(w.total)}.${w.longest ? ` Your longest stretch was ${w.longest}.` : ""}`;
+}
+
+/**
+ * The one line under her sleep. It is the same on every night, whatever the engine made of it:
+ * a watch is for the care team only, so nothing here may hint at one.
+ */
+export const NIGHT_LINE = "Your band kept track of your heart rate, breathing and temperature while you slept.";
 
 // What she said yes to, as words she can read out on the phone. Symptoms only, no conclusions.
 const SYMPTOM_WORDS: Record<string, string> = {
@@ -82,15 +93,17 @@ const SYMPTOM_WORDS: Record<string, string> = {
   breast_red: "a red, hard or warm spot on my breast",
   fever_chills: "fever or chills",
   aches: "flu-like aches",
-  uterine: "lower belly pain or unusual bleeding or discharge",
+  uterine: "lower belly pain that is getting worse, or unusual bleeding or discharge",
+  very_unwell: "feeling very unwell, confused or short of breath",
   wound: "a wound that looks or feels worse",
   headache: "a headache that will not go away",
   vision: "changes in my vision",
   swelling: "new swelling in my face or hands",
-  upper_pain: "pain under my ribs or nausea",
+  upper_pain: "pain high in my belly or under my ribs",
   bleeding_heavy: "heavy bleeding or large clots",
   dizzy: "dizziness when I stand",
   racing: "a racing heart",
+  chest_pain_rest: "chest pain or shortness of breath while resting",
   orthopnea: "shortness of breath lying flat",
   swelling_legs: "new swelling in my legs or feet",
   weight_gain: "sudden weight gain",
@@ -116,7 +129,7 @@ export function readingsInWords(cuff: CuffResponse[]): string {
 }
 
 /** One or two sentences she can read out when the care team picks up. Built only from her data. */
-export function whatToSay(state: PatientState, day: number | null): string {
+export function whatToSay(state: PatientState, day: number | null, temperature: string | null = null): string {
   const parts: string[] = [];
   if (day !== null && day >= 0) parts.push(`I am ${day} days after giving birth.`);
   const symptoms = symptomList(state.answers);
@@ -129,6 +142,7 @@ export function whatToSay(state: PatientState, day: number | null): string {
   if (state.cuff.length > 1) parts.push(`My blood pressure readings were ${readingsInWords(state.cuff)}.`);
   const pulse = [...state.cuff].reverse().find((c) => c.heart_rate)?.heart_rate;
   if (pulse && state.episode?.kind === "hemorrhage") parts.push(`My pulse was ${pulse}.`);
+  if (temperature) parts.push(`My temperature was ${temperature}.`);
   return parts.join(" ");
 }
 
@@ -140,7 +154,7 @@ export function routedReason(state: PatientState): string {
     return "Your blood pressure reading is in a range that needs to be checked right away.";
   }
   if (route.startsWith("low blood pressure")) {
-    return "Your blood pressure reading is lower than expected. This needs to be checked right away.";
+    return "Both of your blood pressure readings were lower than expected. This needs to be checked right away.";
   }
   if (route.startsWith("blood pressure above range")) {
     return "Both of your blood pressure readings were above the usual range. Your care team should check this today.";
@@ -151,7 +165,16 @@ export function routedReason(state: PatientState): string {
       : "Your pulse is fast compared with your blood pressure. Your care team should check this today.";
   }
   if (route.startsWith("heavy bleeding")) {
-    return "Heavy bleeding together with a fast heart rate needs to be checked right away.";
+    return "Heavy bleeding together with a fast heart rate needs emergency help right away.";
+  }
+  if (route.startsWith("chest pain")) {
+    return "Chest pain or trouble breathing while you are resting needs emergency help right away.";
+  }
+  if (route.startsWith("feels very unwell with signs")) {
+    return "Feeling this unwell, together with your band's readings, needs to be checked right away.";
+  }
+  if (route.startsWith("headache, vision")) {
+    return "What you told us should be checked by your care team today, whatever your cuff shows.";
   }
   return now
     ? "Your answers and your band's readings fit a pattern your care team should check right away."
@@ -206,14 +229,10 @@ export function nextStep(state: PatientState, title: string, why: string, needsC
   }
   return {
     title: "Please repeat your reading",
-    body: "One of your two readings was high. Rest for 15 minutes, then take one more.",
+    body: route.startsWith("one of two readings was low")
+      ? "One of your two readings was lower than the other. Rest for 15 minutes, then take one more."
+      : "One of your two readings was high. Rest for 15 minutes, then take one more.",
     action: "cuff_entry",
     button: "Add a reading",
   };
-}
-
-/** Wake-up wording for a past night in the history list: calm, no numbers beyond hours. */
-export function historyWord(night: Night): { calm: boolean; label: string } {
-  if (night.result.level >= 2) return { calm: false, label: "A little different from your usual" };
-  return { calm: true, label: "Like your usual" };
 }

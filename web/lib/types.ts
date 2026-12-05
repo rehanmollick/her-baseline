@@ -53,6 +53,21 @@ export interface CuffResponse {
 
 export type Response = CheckinResponse | CuffResponse;
 
+/** A care-team event entered live in the clinician view (e.g. the Acknowledge button). Stored in
+ * the same live list as responses so it syncs across tabs; stateAt separates them. */
+export interface LiveCareEvent {
+  t: number;
+  type: "care_ack" | "care_resolved";
+  text: string;
+}
+
+/** What the live list may contain: her responses plus live care events. */
+export type LiveEvent = Response | LiveCareEvent;
+
+export function isCareEvent(r: { type: string }): r is LiveCareEvent {
+  return r.type.startsWith("care_");
+}
+
 export interface CareEvent {
   t: number;
   type: "care_ack" | "care_note" | "care_resolved";
@@ -70,6 +85,7 @@ export interface Vignette {
   feeding: string;
   risk_factors: string[];
   summary: string;
+  next_scheduled_contact?: { date: string; what: string } | null;
 }
 
 export interface PatientIndex {
@@ -145,6 +161,10 @@ export interface Night {
   hours: number;
   asleep_hours: number;
   fragmentation: number;
+  /** Separate sleep stretches in the night (fragmented postpartum sleep). */
+  sleep_stretches?: number | null;
+  /** Length of the longest unbroken stretch, hours. This is the stretch the engine scores. */
+  longest_stretch_hours?: number | null;
   hr: number | null;
   resting_hr?: number | null;
   hrv: number | null;
@@ -239,6 +259,8 @@ export interface CheckinRoutingRule {
   urgency: Urgency;
   route: string;
   criterion: string;
+  /** Emergency services come first on her phone (911 before the care-team line). */
+  emergency_first?: boolean;
 }
 
 export interface CheckinSpec {
@@ -277,6 +299,7 @@ export interface RuleOutcome {
   criterion: string | null;
   value?: number;
   positive?: string[];
+  emergency_first?: boolean;
 }
 
 export interface ResponseOutcome {
@@ -287,6 +310,7 @@ export interface ResponseOutcome {
   status: "none" | "waiting" | "routed" | "reassured";
   value?: number;
   positive?: string[];
+  emergency_first?: boolean;
 }
 
 export interface CuffReading {
@@ -309,6 +333,8 @@ export interface PatientState {
   answers: Answers | null;
   cuff: CuffResponse[];
   acknowledged_t: number | null;
+  /** True only when routed and the matched rule says emergency services come first. */
+  emergency_first: boolean;
 }
 
 export interface StateVector {

@@ -1,7 +1,8 @@
 import { fmtDay } from "@/lib/format";
 import type { Patient } from "@/lib/types";
-import { historyWord, hoursInWords } from "./copy";
+import { sleepWords } from "./copy";
 import { BackBar, Card } from "./parts";
+import { useSharing } from "./store";
 
 function Item({ children, yes }: { children: React.ReactNode; yes: boolean }) {
   return (
@@ -20,6 +21,7 @@ function Item({ children, yes }: { children: React.ReactNode; yes: boolean }) {
 
 /** Consent and data sharing: what goes to the care team on its own, and what does not. */
 export function Consent({ onBack }: { onBack: () => void }) {
+  const [sharing, setSharing] = useSharing();
   return (
     <div className="flex flex-1 flex-col px-5 pb-5" data-testid="consent">
       <BackBar onBack={onBack} />
@@ -28,8 +30,47 @@ export function Consent({ onBack }: { onBack: () => void }) {
         You agreed to share your band&apos;s readings with your care team when you set up the band. Here is exactly what that means.
       </p>
 
-      <Card className="mt-4">
-        <h2 className="text-[1.1rem] font-bold">Sent to your care team automatically</h2>
+      <Card className="mt-4 !p-0" testId="sharing-card">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={sharing}
+          onClick={() => setSharing(!sharing)}
+          data-testid="sharing-switch"
+          className="flex min-h-[72px] w-full cursor-pointer items-center justify-between gap-4 rounded-[20px] px-5 py-3 text-left"
+        >
+          <span>
+            <span className="block text-[1.1rem] font-bold leading-tight text-ink">Share with my care team</span>
+            <span className="mt-0.5 block text-[1rem] leading-snug text-ink-2" data-testid="sharing-state">
+              {sharing ? "On. Your care team can see what is listed below." : "Off. Nothing new is sent until you turn this back on."}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-[34px] w-[60px] shrink-0 rounded-full border-2 transition-colors ${
+              sharing ? "border-accent bg-accent" : "border-hairline-strong bg-surface-2"
+            }`}
+          >
+            <span
+              className={`absolute top-[3px] h-[24px] w-[24px] rounded-full transition-all ${
+                sharing ? "left-[29px] bg-[var(--on-accent,#fff)]" : "left-[3px] bg-muted"
+              }`}
+            />
+          </span>
+        </button>
+        <p className="border-t border-dashed border-hairline-strong px-5 py-2.5 text-[0.9rem] leading-snug text-muted">
+          Demo: this switch does not change what the demo shows.
+        </p>
+      </Card>
+
+      {!sharing ? (
+        <p className="mt-3 px-1 text-[1.02rem] leading-snug text-ink-2" data-testid="sharing-off-note">
+          While sharing is off, this app cannot let your care team know about a change. You can still call them any time.
+        </p>
+      ) : null}
+
+      <Card className="mt-3">
+        <h2 className="text-[1.1rem] font-bold">{sharing ? "Sent to your care team automatically" : "Sent to your care team when sharing is on"}</h2>
         <ul className="mt-2.5 space-y-2">
           <Item yes>When your patterns change from your usual, and when they settle again</Item>
           <Item yes>The readings behind a change: heart rate, breathing, temperature, sleep and pulse shape</Item>
@@ -63,12 +104,16 @@ export function Consent({ onBack }: { onBack: () => void }) {
         </p>
       </Card>
 
-      <p className="mt-4 text-[0.98rem] leading-snug text-muted">You can stop sharing at any time by telling your care team.</p>
+      <p className="mt-4 text-[0.98rem] leading-snug text-muted">You can turn sharing off or on at the top of this screen at any time.</p>
     </div>
   );
 }
 
-/** The last week as calm dots. No scores, no numbers beyond hours of sleep. */
+/**
+ * The last week of sleep, and only sleep. This screen deliberately shows nothing about how a night
+ * compared with her usual: a watch is for the care team only, so no dot, ring or word here may
+ * give one away. Every row looks the same whatever the engine made of the night.
+ */
 export function History({ patient, t, onBack }: { patient: Patient; t: number; onBack: () => void }) {
   const nights = (patient.nights ?? [])
     .filter((n) => n.t <= t)
@@ -78,26 +123,23 @@ export function History({ patient, t, onBack }: { patient: Patient; t: number; o
     <div className="flex flex-1 flex-col px-5 pb-5" data-testid="history">
       <BackBar onBack={onBack} />
       <h1 className="font-title mt-2 text-[1.85rem] font-medium leading-[1.15]">How I&apos;ve been</h1>
-      <p className="mt-2 text-[1.05rem] leading-snug text-ink-2">Your last {nights.length || "few"} nights, compared with what is normal for you.</p>
+      <p className="mt-2 text-[1.05rem] leading-snug text-ink-2" data-testid="history-intro">
+        Your sleep on recent nights, as your band saw it.
+      </p>
       {nights.length === 0 ? (
         <Card className="mt-4">
           <p className="text-[1.05rem] text-ink-2">Your band is still learning your usual. Check back after a few nights.</p>
         </Card>
       ) : (
-        <ul className="mt-4 overflow-hidden rounded-[20px] border border-hairline bg-surface">
+        <ul className="mt-4 overflow-hidden rounded-[20px] border border-hairline bg-surface" data-testid="history-list">
           {nights.map((n, i) => {
-            const w = historyWord(n);
+            const w = sleepWords(n);
             return (
-              <li key={n.date} className={`flex min-h-[64px] items-center gap-3.5 px-5 py-2.5 ${i ? "border-t border-hairline" : ""}`}>
-                <span
-                  aria-hidden
-                  className={`h-4 w-4 shrink-0 rounded-full ${w.calm ? "bg-accent" : "border-[3px] border-accent bg-surface"}`}
-                />
-                <span className="min-w-0">
-                  <span className="block text-[1.05rem] font-bold leading-tight text-ink">{fmtDay(n.t)}</span>
-                  <span className="block text-[0.98rem] leading-snug text-ink-2">
-                    {w.label} · {hoursInWords(n.asleep_hours ?? n.hours)} asleep
-                  </span>
+              <li key={n.date} data-testid="history-row" className={`min-h-[64px] px-5 py-3 ${i ? "border-t border-hairline" : ""}`}>
+                <span className="block text-[1.05rem] font-bold leading-tight text-ink">{fmtDay(n.t)}</span>
+                <span className="mt-0.5 block text-[1rem] leading-snug text-ink-2">
+                  {w.total.charAt(0).toUpperCase() + w.total.slice(1)}
+                  {w.longest ? `. Longest stretch ${w.longest}.` : "."}
                 </span>
               </li>
             );
@@ -105,7 +147,7 @@ export function History({ patient, t, onBack }: { patient: Patient; t: number; o
         </ul>
       )}
       <p className="mt-4 text-[0.98rem] leading-snug text-muted">
-        A filled dot means the night looked like your usual. A ring means it looked a little different. Your care team can see these too.
+        This screen shows sleep only, and it is not a score. Your care team looks at the rest of your band&apos;s readings.
       </p>
     </div>
   );

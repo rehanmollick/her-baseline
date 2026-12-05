@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { Mark } from "@/components/ui/AppShell";
 import type { Live } from "@/lib/clock";
@@ -12,8 +12,36 @@ import { CheckinFlow } from "./CheckinFlow";
 import { CuffFlow, type CuffStage } from "./CuffFlow";
 import { Consent, History } from "./Info";
 import { Result } from "./Result";
-import { CARE_LINE_TEL, greeting, latestNight, nextStep, nightIsStale, nightWords } from "./copy";
-import { BigButton, Card, DemoAction, PhoneIcon, RowLink } from "./parts";
+import { CARE_LINE_TEL, NIGHT_LINE, greeting, isNightHour, latestNight, nextStep, nightIsStale, sleepSentence } from "./copy";
+import { BigButton, Card, DemoAction, PhoneIcon, RowLink, TextAction } from "./parts";
+import { clearTemperatures, fmtTemperature, setTemperature, useTemperature } from "./store";
+
+/**
+ * Night-feed palette (midnight to 5 am on the demo clock): dark, low glare, nothing pure white.
+ * Both the raw tokens and the Tailwind color tokens are set, so every utility inside follows.
+ */
+const NIGHT_TOKENS: Record<string, string> = {
+  paper: "#111917",
+  surface: "#18221f",
+  "surface-2": "#1d2825",
+  ink: "#dde5e2",
+  "ink-2": "#bcc7c3",
+  muted: "#8d9c97",
+  hairline: "#2a3733",
+  "hairline-strong": "#42514c",
+  accent: "#86c9bf",
+  "accent-strong": "#a9dcd4",
+  "accent-soft": "#1c3330",
+};
+const NIGHT_STYLE = Object.fromEntries([
+  ...Object.entries(NIGHT_TOKENS).flatMap(([k, v]) => [
+    [`--${k}`, v],
+    [`--color-${k}`, v],
+  ]),
+  ["--on-accent", "#0d1614"],
+  ["--color-white", "#0d1614"],
+  ["colorScheme", "dark"],
+]) as CSSProperties;
 
 type Screen = { name: "home" } | { name: "checkin" } | { name: "cuff"; stage: CuffStage } | { name: "consent" } | { name: "history" };
 
@@ -34,7 +62,6 @@ export function MotherApp({
   live,
   setT,
   fullBleed = false,
-  demoExtra,
 }: {
   patient: Patient;
   state: PatientState;
@@ -43,10 +70,10 @@ export function MotherApp({
   setT: (t: number) => void;
   /** True on a real phone: the document scrolls, not a frame. */
   fullBleed?: boolean;
-  /** Presenter controls shown under the footer when there is no desktop side panel. */
-  demoExtra?: ReactNode;
 }) {
   const [screen, setScreenRaw] = useState<Screen>({ name: "home" });
+  // At night the home screen is one line and one button; "Show more" opens the usual home.
+  const [nightOpen, setNightOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // Every screen starts at its top, in the frame and on a real phone.
   const setScreen = (next: Screen) => {
@@ -73,9 +100,14 @@ export function MotherApp({
   const hasLive = episodeStart !== null && live.responses.some((r) => r.t >= episodeStart && r.t <= t);
   const answered = Boolean(state.answers) || state.cuff.length > 0;
   const canRedo = episodeStart !== null && answered;
+  // The thermometer reading stays on this device. It only counts while her own answers are in play.
+  const storedTemp = useTemperature(patient.id, episodeStart);
+  const temperature = storedTemp && hasLive ? fmtTemperature(storedTemp) : null;
+  const night = isNightHour(t);
   const redo = () => {
     if (episodeStart === null) return;
     live.reset();
+    clearTemperatures(patient.id);
     setT(episodeStart + 60 * 1000);
     home();
   };
@@ -86,13 +118,17 @@ export function MotherApp({
       <CheckinFlow
         key={`${kind}:${episodeStart}`}
         spec={spec}
+        askTemperature={kind === "infection"}
         onCancel={home}
-        onDone={(answers) => {
+        onDone={(answers, temp) => {
           live.addCheckin(kind, answers);
-          // If the answers alone already route her, show that first. The cuff can wait.
+          if (episodeStart !== null) setTemperature(patient.id, episodeStart, temp);
+          // Answers that need help now go straight to the result. Otherwise the cuff comes next,
+          // even when her answers already mean a same-day call: the reading still helps the care team.
           const cuffs = state.cuff.map((c) => ({ systolic: c.systolic, diastolic: c.diastolic }));
-          const routed = applyResponses(2, kind, answers, cuffs.length ? cuffs : null, null).status === "routed";
-          setScreen(needsCuff && !routed ? { name: "cuff", stage: "intro" } : { name: "home" });
+          const after = applyResponses(2, kind, answers, cuffs.length ? cuffs : null, null);
+          const callNow = after.status === "routed" && after.urgency === "now";
+          setScreen(needsCuff && !callNow ? { name: "cuff", stage: "intro" } : { name: "home" });
         }}
       />
     );
@@ -106,6 +142,8 @@ export function MotherApp({
         onCancel={home}
         onDone={home}
         onSave={(s, d, p) => live.addCuff(s, d, p)}
+        // Readings are stamped with the demo clock, so skipping the wait moves the clock on by the wait.
+        onSkipWait={() => setT(t + RULES.blood_pressure.minutes_between * 60 * 1000)}
       />
     );
   } else if (view.name === "consent") {
@@ -119,6 +157,7 @@ export function MotherApp({
         <Result
           state={state}
           day={postpartum ? day : null}
+          temperature={temperature}
           canAddReading={canAdd}
           onAddReading={() => setScreen({ name: "cuff", stage: state.cuff.length ? "entry" : "intro" })}
         />
@@ -126,18 +165,16 @@ export function MotherApp({
           <RowLink onClick={() => setScreen({ name: "consent" })} testId="open-consent">
             What is shared
           </RowLink>
-          {canRedo ? (
-            <DemoAction onClick={redo} testId="demo-redo">
-              {hasLive ? "Demo: start over" : "Demo: answer it yourself"}
-            </DemoAction>
-          ) : null}
         </div>
       </>
     );
   } else {
     const step = spec ? nextStep(state, spec.title, spec.why, needsCuff) : null;
-    const night = latestNight(patient, t);
-    const words = night && !nightIsStale(night, t) ? nightWords(night, state, postpartum) : null;
+    // At night a first, non-urgent ask can wait. The bleeding check and follow-up readings cannot.
+    const firstAsk = Boolean(step && step.action === "questions" && !state.answers && state.cuff.length === 0);
+    const canWait = night && firstAsk && kind !== "hemorrhage";
+    const lastNight = latestNight(patient, t);
+    const sleep = lastNight && !nightIsStale(lastNight, t) ? sleepSentence(lastNight) : null;
     const who = postpartum
       ? `Day ${day}`
       : patient.id === "R-01"
@@ -218,11 +255,18 @@ export function MotherApp({
             <p className="mt-2 text-[1.08rem] leading-snug text-ink-2" data-testid="checkin-why">
               {step.body}
             </p>
+            {canWait ? (
+              <p className="mt-2 text-[1.05rem] font-semibold leading-snug text-ink" data-testid="can-wait">
+                This can wait until morning. Or do it now: about a minute.
+              </p>
+            ) : null}
             {step.action === "questions" ? (
               <p className="mt-2 text-[1.02rem] leading-snug text-ink-2">
                 {kind === "hemorrhage"
                   ? "It takes less than a minute. Your answers go straight to your care team."
-                  : "This is a check, not an alarm. It takes about a minute, and your answers go to your care team."}
+                  : canWait
+                    ? "This is a check, not an alarm. Your answers go to your care team."
+                    : "This is a check, not an alarm. It takes about a minute, and your answers go to your care team."}
               </p>
             ) : null}
             <BigButton
@@ -243,11 +287,15 @@ export function MotherApp({
 
         {status}
 
-        {words ? (
+        {sleep ? (
           <Card testId="last-night">
             <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-muted">Last night</p>
-            <p className="mt-1.5 text-[1.1rem] leading-snug text-ink">{words.sleep}</p>
-            <p className="mt-1.5 text-[1.05rem] leading-snug text-ink-2">{words.body}</p>
+            <p className="mt-1.5 text-[1.1rem] leading-snug text-ink" data-testid="night-sleep">
+              {sleep}
+            </p>
+            <p className="mt-1.5 text-[1.05rem] leading-snug text-ink-2" data-testid="night-line">
+              {NIGHT_LINE}
+            </p>
           </Card>
         ) : (
           <Card testId="last-night">
@@ -280,18 +328,79 @@ export function MotherApp({
             need to wait for this app.
           </span>
         </a>
-
-        {canRedo ? (
-          <DemoAction onClick={redo} testId="demo-redo">
-            {hasLive ? "Demo: start over" : "Demo: answer it yourself"}
-          </DemoAction>
-        ) : null}
       </div>
     );
+
+    // Night-feed mode: one line, one button. Nothing is removed, only folded behind "Show more".
+    // A check-in that is not urgent says so; the bleeding check and any follow-up reading stay as they are.
+    if (night && !nightOpen && (!step || canWait)) {
+      const line = step
+        ? "This can wait until morning. Or do it now: about a minute."
+        : state.status === "reassured"
+          ? "Thank you. Nothing more to do right now."
+          : state.status === "under_care"
+            ? "All steady. Your care team is looking after this."
+            : "All steady. Nothing needs your attention right now.";
+      body = (
+        <div className="flex flex-1 flex-col px-5 pb-4 pt-1" data-testid="home" data-status={state.status} data-night-brief="1">
+          <p className="text-[1.02rem] text-ink-2">{greeting(t)}</p>
+          <div className="my-auto py-8">
+            {step ? (
+              <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-accent-strong" data-testid="checkin-card" data-step={step.action}>
+                A quick check-in
+              </p>
+            ) : null}
+            <p className="font-title mt-1 text-[1.75rem] font-medium leading-[1.25] text-ink" data-testid="night-brief-line">
+              {line}
+            </p>
+            {step ? (
+              <BigButton className="mt-6" testId="checkin-start" onClick={() => setScreen({ name: "checkin" })}>
+                Start now
+              </BigButton>
+            ) : (
+              <BigButton className="mt-6" variant="secondary" testId="night-more" onClick={() => setNightOpen(true)}>
+                Show more
+              </BigButton>
+            )}
+            {step ? (
+              <div className="mt-1 flex justify-center">
+                <TextAction testId="night-more" onClick={() => setNightOpen(true)} className="w-full">
+                  Why am I being asked?
+                </TextAction>
+              </div>
+            ) : null}
+          </div>
+          <a href={CARE_LINE_TEL} data-testid="call-any-time" className="flex min-h-[48px] items-center gap-3 text-[1rem] leading-snug text-ink-2 no-underline">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline-strong text-accent">
+              <PhoneIcon size={20} />
+            </span>
+            <span>
+              Not feeling right? <span className="font-bold text-accent underline underline-offset-4">Call your care team</span> any time.
+            </span>
+          </a>
+        </div>
+      );
+    }
   }
 
+  const redoAction = canRedo ? (
+    <DemoAction onClick={redo} testId="demo-redo">
+      {hasLive ? "Demo: start over" : "Demo: answer it yourself"}
+    </DemoAction>
+  ) : null;
+  // Urgent results are never dimmed or shortened.
+  const dim = night && !(view.name === "home" && state.status === "routed");
+
   return (
-    <div ref={rootRef} className="flex min-h-full flex-col bg-paper text-ink" data-testid="mother-app" data-screen={view.name} data-level={state.level}>
+    <div
+      ref={rootRef}
+      className="flex min-h-full flex-col bg-paper text-ink"
+      style={dim ? NIGHT_STYLE : undefined}
+      data-testid="mother-app"
+      data-screen={view.name}
+      data-level={state.level}
+      data-night={dim ? "1" : "0"}
+    >
       {/* Sticky so content never slides under the frame's notch (the frame pads its scroller by 44px). */}
       <header
         className={`sticky z-10 flex items-center justify-between gap-2 bg-paper px-5 pb-2 ${
@@ -308,7 +417,7 @@ export function MotherApp({
       <footer className="px-5 pb-4 pt-2 text-center text-[0.8rem] font-semibold text-muted" data-testid="phone-footer">
         {DISCLAIMER}
       </footer>
-      {demoExtra}
+      {redoAction}
     </div>
   );
 }

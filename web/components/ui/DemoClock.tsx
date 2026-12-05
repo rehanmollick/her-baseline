@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { resetAllLive, useClock } from "@/lib/clock";
 import { CLOCK_SPEEDS, DAY_MS } from "@/lib/config";
 import { fmtDay, fmtShortDate, fmtTime, startOfLocalDay } from "@/lib/format";
@@ -11,6 +11,8 @@ const STEP_MS = 5 * 60 * 1000;
 export function DemoClock({ className = "" }: { className?: string }) {
   const clock = useClock();
   const { t, range, ready, playing, speed } = clock;
+  // Phones: one compact line (play, time, speed). The scrubber and reset open on demand.
+  const [open, setOpen] = useState(false);
 
   const ticks = useMemo(() => {
     if (!range) return [];
@@ -25,6 +27,9 @@ export function DemoClock({ className = "" }: { className?: string }) {
 
   const pct = range && ready ? ((t - range.start) / (range.end - range.start)) * 100 : 0;
 
+  const speedIdx = Math.max(0, CLOCK_SPEEDS.findIndex((s) => s.msPerSec === speed));
+  const nextSpeed = CLOCK_SPEEDS[(speedIdx + 1) % CLOCK_SPEEDS.length];
+
   const onReset = () => {
     resetAllLive();
     clock.reset();
@@ -34,10 +39,17 @@ export function DemoClock({ className = "" }: { className?: string }) {
     <section
       aria-label="Demo clock"
       data-testid="demo-clock"
-      className={`border-t-2 border-accent bg-surface shadow-[0_-6px_24px_rgba(20,33,30,0.10)] ${className}`}
+      data-open={open ? "true" : "false"}
+      className={`relative border-t-2 border-accent bg-surface shadow-[0_-6px_24px_rgba(20,33,30,0.10)] ${className}`}
     >
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 sm:px-6 lg:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* phones, collapsed: a thin line shows where the clock is in the range */}
+      {!open ? (
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-hairline sm:hidden">
+          <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+      ) : null}
+      <div className={`mx-auto flex max-w-[1500px] items-center gap-x-2 gap-y-1 px-3 py-1.5 sm:flex-wrap sm:gap-x-4 sm:px-6 sm:py-2 lg:flex-nowrap ${open ? "flex-wrap" : "flex-nowrap"}`}>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => (playing ? clock.pause() : clock.play())}
@@ -58,12 +70,12 @@ export function DemoClock({ className = "" }: { className?: string }) {
             )}
           </button>
           <div className="min-w-0 leading-tight">
-            <div className="eyebrow !text-accent">Demo clock</div>
-            <div className="tnum whitespace-nowrap text-[1.12rem] font-bold" data-testid="clock-time">
+            <div className="eyebrow hidden !text-accent sm:block">Demo clock</div>
+            <div className="tnum whitespace-nowrap text-[0.95rem] font-bold sm:text-[1.12rem]" data-testid="clock-time">
               {ready ? (
                 <>
                   {fmtDay(t)} <span className="font-normal text-muted">·</span> {fmtTime(t)}{" "}
-                  <span className="text-[0.72rem] font-normal text-muted">Central</span>
+                  <span className="hidden text-[0.72rem] font-normal text-muted sm:inline">Central</span>
                 </>
               ) : (
                 <span className="text-muted">Loading…</span>
@@ -72,7 +84,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
           </div>
         </div>
 
-        <div className="order-last w-full min-w-0 lg:order-none lg:flex-1">
+        <div className={`order-last w-full min-w-0 sm:block lg:order-none lg:flex-1 ${open ? "block" : "hidden"}`} id="demo-clock-scrubber">
           <input
             type="range"
             className="clock-range"
@@ -101,14 +113,28 @@ export function DemoClock({ className = "" }: { className?: string }) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div role="group" aria-label="Clock speed" className="flex overflow-hidden rounded-full border-[1.5px] border-hairline-strong">
+          {/* phones, collapsed: one large button that steps through the speeds */}
+          <button
+            type="button"
+            onClick={() => clock.setSpeed(nextSpeed.msPerSec)}
+            aria-label={`Clock speed ${CLOCK_SPEEDS[speedIdx].label}. Tap for ${nextSpeed.label}`}
+            data-testid="clock-speed-cycle"
+            className={`btn tnum h-11 min-w-[3.9rem] !px-2.5 text-[0.84rem] font-bold sm:hidden ${open ? "hidden" : ""}`}
+          >
+            {CLOCK_SPEEDS[speedIdx].label}
+          </button>
+          <div
+            role="group"
+            aria-label="Clock speed"
+            className={`overflow-hidden rounded-full border-[1.5px] border-hairline-strong sm:flex ${open ? "flex" : "hidden"}`}
+          >
             {CLOCK_SPEEDS.map((s) => (
               <button
                 key={s.label}
                 type="button"
                 aria-pressed={speed === s.msPerSec}
                 onClick={() => clock.setSpeed(s.msPerSec)}
-                className={`tnum px-2.5 py-1.5 text-[0.76rem] font-bold leading-none ${
+                className={`tnum min-h-11 px-3 text-[0.82rem] font-bold leading-none sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-[0.76rem] ${
                   speed === s.msPerSec ? "bg-accent text-white" : "bg-surface text-ink-2 hover:bg-accent-soft"
                 }`}
               >
@@ -116,8 +142,27 @@ export function DemoClock({ className = "" }: { className?: string }) {
               </button>
             ))}
           </div>
-          <button type="button" onClick={onReset} className="btn btn-sm" data-testid="clock-reset" title="Back to the default demo time and clear answers entered during the demo">
+          <button
+            type="button"
+            onClick={onReset}
+            className={`btn btn-sm min-h-11 sm:inline-flex sm:min-h-8 ${open ? "inline-flex" : "hidden"}`}
+            data-testid="clock-reset"
+            title="Back to the start of the story and clear answers entered during the demo"
+          >
             Reset demo
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="demo-clock-scrubber"
+            aria-label={open ? "Hide the clock scrubber" : "Show the clock scrubber and reset"}
+            data-testid="clock-expand"
+            className="btn h-11 w-11 shrink-0 !p-0 sm:hidden"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className={open ? "" : "rotate-180"}>
+              <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </div>
       </div>

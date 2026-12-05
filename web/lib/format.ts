@@ -161,3 +161,91 @@ export const SIGNAL_META: Record<string, { label: string; short: string; unit: s
   temp: { label: "Skin temperature", short: "Skin temp", unit: "°C", digits: 1 },
   spo2: { label: "Blood oxygen estimate", short: "Oxygen est.", unit: "%", digits: 0 },
 };
+
+// ---- numbers ----
+
+/** Hours as "8 h 20 min" (rounded to 5 minutes by default). 0.5 -> "30 min", 8 -> "8 h". */
+export function fmtDuration(hours: number | null | undefined, stepMin = 5): string {
+  if (hours === null || hours === undefined || !Number.isFinite(hours)) return "n/a";
+  const step = Math.max(1, stepMin);
+  const total = Math.round((Math.abs(hours) * 60) / step) * step;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** A signed number that never prints "-0.0": "+2.5", "-1.2", "0.0". Uses a true minus sign only
+ * when `minus` is given; the default is the plain hyphen so it matches the engine's strings. */
+export function fmtSigned(n: number | null | undefined, digits = 1, minus = "-"): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
+  const r = Number(n.toFixed(digits));
+  if (r === 0) return (0).toFixed(digits);
+  return `${r > 0 ? "+" : minus}${Math.abs(r).toFixed(digits)}`;
+}
+
+/** Fixed decimals without a negative zero: fmtFixed(-0.04, 1) -> "0.0". */
+export function fmtFixed(n: number | null | undefined, digits = 0): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
+  const r = Number(n.toFixed(digits));
+  return (r === 0 ? 0 : r).toFixed(digits);
+}
+
+/** The fewest decimals (starting from `digits`, up to `maxDigits`) at which the printed value does
+ * not land on or inside the printed range when the real value is outside it, and the reverse. So a
+ * value and its usual range are always printed with the same decimals and never contradict the
+ * flag ("95 %, usually 96.5 to 97.2" cannot happen). */
+export function rangeDigits(value: number, low: number, high: number, digits = 0, maxDigits = 3): number {
+  const below = value < low;
+  const above = value > high;
+  for (let d = Math.max(0, digits); d <= maxDigits; d++) {
+    const v = Number(value.toFixed(d));
+    const lo = Number(low.toFixed(d));
+    const hi = Number(high.toFixed(d));
+    if (below ? v < lo : above ? v > hi : v >= lo && v <= hi) return d;
+  }
+  return maxDigits;
+}
+
+export interface ValueRange {
+  value: string;
+  low: string;
+  high: string;
+  digits: number;
+  /** "66 bpm, usually 59 to 62" */
+  text: string;
+}
+
+/** A value and its usual range with the same number of decimals. Prefer the engine's own
+ * `signals[].text`, which is already formatted this way; use this where only numbers exist. */
+export function fmtValueRange(
+  value: number,
+  low: number,
+  high: number,
+  opts: { digits?: number; unit?: string; maxDigits?: number } = {},
+): ValueRange {
+  const d = rangeDigits(value, low, high, opts.digits ?? 0, opts.maxDigits ?? 3);
+  const v = fmtFixed(value, d);
+  const lo = fmtFixed(low, d);
+  const hi = fmtFixed(high, d);
+  const unit = opts.unit ? ` ${opts.unit}` : "";
+  return { value: v, low: lo, high: hi, digits: d, text: `${v}${unit}, usually ${lo} to ${hi}` };
+}
+
+/** "1 night", "3 nights". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "1 night in a row" never reads well: one night is "one night", two or more are "n nights in a row". */
+export function fmtStreak(nights: number): string {
+  if (nights <= 0) return "no nights";
+  if (nights === 1) return "one night";
+  return `${nights} nights in a row`;
+}
+
+/** Lower-case the first letter, for joining an engine sentence after a colon. */
+export function lowerFirst(s: string | null | undefined): string {
+  if (!s) return "";
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}

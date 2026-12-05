@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { PRODUCT_NAME } from "@/lib/config";
 import { DemoClock } from "./DemoClock";
 import { Footer } from "./Footer";
@@ -49,46 +50,116 @@ export function Mark({ size = 26 }: { size?: number }) {
 
 export function TopNav() {
   const pathname = usePathname() ?? "/";
+  const navRef = useRef<HTMLElement | null>(null);
+  // Which edges have more links hidden behind them (the nav scrolls sideways on narrow screens).
+  const [more, setMore] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const update = () => {
+      const left = el.scrollLeft > 4;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, []);
+
+  // Keep the current page's link in view when the nav overflows.
+  useEffect(() => {
+    const el = navRef.current;
+    const cur = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !cur) return;
+    const l = cur.offsetLeft - el.offsetLeft;
+    if (l < el.scrollLeft || l + cur.offsetWidth > el.scrollLeft + el.clientWidth) {
+      el.scrollLeft = Math.max(0, l - 40);
+    }
+  }, [pathname]);
+
+  const scrollBy = (dir: 1 | -1) => navRef.current?.scrollBy({ left: dir * 180, behavior: "smooth" });
+
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1500px] items-center gap-4 px-3 sm:px-6">
+      <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-3 sm:gap-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2.5 py-2.5 no-underline" aria-label={`${PRODUCT_NAME} home`}>
           <Mark />
           <span className="font-title text-[1.3rem] font-semibold leading-none">{PRODUCT_NAME}</span>
         </Link>
-        <nav aria-label="Main" className="no-scrollbar -mr-3 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-2 pr-3 sm:mr-0 sm:pr-0">
-          {NAV_PRIMARY.map((n) => {
-            const active = isActive(pathname, n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.92rem] font-bold no-underline transition-colors ${
-                  active ? "bg-accent text-white" : "text-ink hover:bg-accent-soft"
-                }`}
-              >
-                {n.label}
-              </Link>
-            );
-          })}
-          <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 bg-hairline-strong" />
-          {NAV_SECONDARY.map((n) => {
-            const active = isActive(pathname, n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-full px-2.5 py-1.5 text-[0.86rem] no-underline transition-colors ${
-                  active ? "bg-accent-soft font-bold text-accent-strong" : "text-muted hover:bg-accent-soft hover:text-ink"
-                }`}
-              >
-                {n.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="relative -mr-3 min-w-0 flex-1 sm:mr-0">
+          <nav
+            ref={navRef}
+            aria-label="Main"
+            data-testid="top-nav"
+            className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto py-2 pr-3 sm:pr-0"
+          >
+            {NAV_PRIMARY.map((n) => {
+              const active = isActive(pathname, n.href);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-10 shrink-0 items-center rounded-full px-3.5 py-1.5 text-[0.92rem] font-bold no-underline transition-colors sm:min-h-0 ${
+                    active ? "bg-accent text-white" : "text-ink hover:bg-accent-soft"
+                  }`}
+                >
+                  {n.label}
+                </Link>
+              );
+            })}
+            <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 bg-hairline-strong" />
+            {NAV_SECONDARY.map((n) => {
+              const active = isActive(pathname, n.href);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-10 shrink-0 items-center rounded-full px-2.5 py-1.5 text-[0.86rem] no-underline transition-colors sm:min-h-0 ${
+                    active ? "bg-accent-soft font-bold text-accent-strong" : "text-muted hover:bg-accent-soft hover:text-ink"
+                  }`}
+                >
+                  {n.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {/* Edge fades with a chevron: the hint that the nav scrolls sideways. */}
+          {more.left ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={() => scrollBy(-1)}
+              className="nav-fade nav-fade-left absolute inset-y-0 left-0 flex w-11 items-center justify-start text-ink-2"
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14">
+                <path d="M9 2L4 7l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ) : null}
+          {more.right ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={() => scrollBy(1)}
+              data-testid="nav-more"
+              className="nav-fade nav-fade-right absolute inset-y-0 right-0 flex w-12 items-center justify-end pr-1.5 text-ink-2"
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14">
+                <path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ) : null}
+        </div>
       </div>
     </header>
   );

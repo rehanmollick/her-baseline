@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { useAllLive, useClock } from "@/lib/clock";
-import { buildWardRows, type WardRow } from "@/lib/derive";
-import { fmtDaysPostpartum, fmtRelative, levelName } from "@/lib/format";
+import { buildWardRows, splitWard, type WardRow } from "@/lib/derive";
+import { daysPostpartum, fmtRelative, levelName } from "@/lib/format";
 import { useAllPatients, useIndex } from "@/lib/hooks";
 import { useFlip } from "@/lib/useFlip";
 import type { Patient } from "@/lib/types";
@@ -33,29 +33,32 @@ export function Ward() {
     [index, clock.ready, clock.t, live, full],
   );
   const shown = useMemo(() => rows.filter((r) => filter === "all" || r.patient.source === filter), [rows, filter]);
+  const groups = useMemo(() => splitWard(shown), [shown]);
   const counts = useMemo(() => {
     const c = [0, 0, 0, 0];
     for (const r of shown) c[r.state.level]++;
     return c;
   }, [shown]);
+  const unacked = shown.filter((r) => r.kind === "routed").length;
   const nSim = rows.filter((r) => r.patient.source === "simulated").length;
   const nReal = rows.length - nSim;
 
-  const listRef = useFlip<HTMLOListElement>(shown.map((r) => r.patient.id).join(","));
+  const listRef = useFlip<HTMLDivElement>(shown.map((r) => r.patient.id).join(","));
 
   if (error) return <LoadError message={error} />;
+  const ready = Boolean(index && clock.ready);
 
   return (
-    <main className="mx-auto max-w-[1500px] px-3 pb-10 pt-6 sm:px-6 sm:pt-8">
-      <div className="grid grid-cols-1 items-end gap-x-8 gap-y-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,44rem)]">
+    <main className="mx-auto max-w-[1500px] px-3 pb-10 pt-5 sm:px-6 sm:pt-6">
+      <div className="grid grid-cols-1 items-end gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)]">
         <div>
           <div className="eyebrow">Clinician triage</div>
           <h1 className="page-title mt-1">Postpartum ward</h1>
-          <p className="mt-1.5 max-w-[60ch] text-[0.95rem] text-muted">
-            Ranked by level, then urgency, then score. Each row leads with the reason, measured against her own
-            baseline. Move the demo clock and the list re-ranks.
+          <p className="mt-1 max-w-[76ch] text-[0.9rem] leading-snug text-muted">
+            Ranked by who is still waiting on someone: not yet acknowledged first, then check-ins, then patients
+            already in care. One reason per row, measured against her own baseline.
           </p>
-          <div role="group" aria-label="Filter by data source" className="mt-3 flex flex-wrap gap-2">
+          <div role="group" aria-label="Filter by data source" className="mt-2.5 flex flex-wrap gap-2">
             {(
               [
                 ["all", `All ${rows.length || ""}`],
@@ -69,78 +72,222 @@ export function Ward() {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-testid="level-counts">
+        <div className="grid grid-cols-4 gap-2 sm:gap-2.5" data-testid="level-counts">
           {[3, 2, 1, 0].map((lv) => (
-            <div key={lv} className="card flex flex-col justify-between gap-1.5 px-3.5 py-3" data-count-level={lv}>
-              <div className="tnum font-title text-[2.6rem] font-medium leading-none" aria-label={`${counts[lv]} at ${levelName(lv)}`}>
-                {clock.ready && index ? counts[lv] : "–"}
+            <div key={lv} className="card flex flex-col justify-between gap-1 px-2.5 py-2 sm:px-3.5 sm:py-2.5" data-count-level={lv}>
+              <div className="tnum font-title text-[1.9rem] font-medium leading-none sm:text-[2.2rem]" aria-label={`${counts[lv]} at ${levelName(lv)}`}>
+                {ready ? counts[lv] : "–"}
               </div>
-              <div>
+              <div className="hidden sm:block">
                 <LevelChip level={lv} size="sm" className="!text-[0.72rem]" />
-                <div className="mt-1 text-[0.76rem] leading-tight text-muted">
-                  {lv === 3 ? "Both sides notified" : lv === 2 ? "Her phone is asking" : lv === 1 ? "Clinician only" : "Within her usual range"}
-                </div>
+              </div>
+              <div className="text-[0.7rem] font-bold leading-tight sm:hidden">{levelName(lv)}</div>
+              <div className="hidden text-[0.76rem] leading-tight text-muted sm:block">
+                {lv === 3 ? (
+                  !ready || counts[3] === 0 ? (
+                    "Both sides notified"
+                  ) : unacked > 0 ? (
+                    <strong className="text-l3" data-testid="unacked-count">
+                      {unacked} not yet acknowledged
+                    </strong>
+                  ) : (
+                    "All acknowledged, in care"
+                  )
+                ) : lv === 2 ? (
+                  "Her phone is asking"
+                ) : lv === 1 ? (
+                  "Clinician only"
+                ) : (
+                  "Within her usual range"
+                )}
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      <ol ref={listRef} className="mt-4 flex flex-col gap-2" data-testid="ward-list">
-        {shown.map((r, i) => (
-          <WardRowCard key={r.patient.id} row={r} rank={i + 1} t={clock.t} />
-        ))}
-      </ol>
-      {!index || !clock.ready ? <div className="card mt-5 p-8 text-muted">Loading the ward…</div> : null}
-      {index && clock.ready && shown.length === 0 ? <div className="card mt-5 p-8 text-muted">No patients match this filter.</div> : null}
+      <div ref={listRef} className="relative mt-4 flex flex-col gap-5" data-testid="ward-list">
+        {groups.postpartum.length ? (
+          <WardGroup
+            id="postpartum"
+            title="Postpartum patients"
+            sub="Each has a written clinical vignette. The day shown is days since birth."
+            rows={groups.postpartum}
+            t={clock.t}
+          />
+        ) : null}
+        {groups.background.length ? (
+          <WardGroup
+            id="background"
+            title="Background: real bands, not postpartum patients"
+            sub="Sensor Bio bands worn by hackathon volunteers, under pseudonyms. They show how the same engine behaves on real nights."
+            rows={groups.background}
+            t={clock.t}
+          />
+        ) : null}
+      </div>
+      {!ready ? <div className="card mt-5 p-8 text-muted">Loading the ward…</div> : null}
+      {ready && shown.length === 0 ? <div className="card mt-5 p-8 text-muted">No patients match this filter.</div> : null}
 
       <p className="mt-6 max-w-[80ch] text-[0.86rem] text-muted">
         Simulated patients carry a written clinical vignette and an injected condition trajectory. Real band data
-        comes from Sensor Bio bands worn by hackathon volunteers, shown under pseudonyms. They are not postpartum
-        patients, so days postpartum reads n/a.
+        comes from Sensor Bio bands worn by hackathon volunteers, shown under pseudonyms.
       </p>
     </main>
   );
 }
 
-function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }) {
-  const { patient: p, state, reason, syncT } = row;
+function WardGroup({ id, title, sub, rows, t }: { id: string; title: string; sub: string; rows: WardRow[]; t: number }) {
   return (
-    <li data-flip-id={p.id} data-testid={`ward-row-${p.id}`} data-level={state.level} className="relative">
+    <section aria-labelledby={`ward-group-${id}`} data-testid={`ward-group-${id}`}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-1">
+        <h2 id={`ward-group-${id}`} className="font-title text-[1.3rem] font-medium leading-tight">
+          {title} <span className="tnum font-sans text-[0.86rem] font-normal text-muted">{rows.length}</span>
+        </h2>
+        <p className="text-[0.84rem] text-muted">{sub}</p>
+      </div>
+      <ol className="mt-2 flex flex-col gap-1.5">
+        {rows.map((r, i) => (
+          <WardRowCard key={r.patient.id} row={r} rank={i + 1} t={t} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** "Day 8" for postpartum patients; nothing for background bands (the group header says why). */
+function DayBadge({ row, t }: { row: WardRow; t: number }) {
+  const d = daysPostpartum(row.patient.delivered, t);
+  if (d === null) return null;
+  return (
+    <span className="tnum whitespace-nowrap text-[0.86rem] text-muted">
+      {d < 0 ? (
+        "Before birth"
+      ) : (
+        <span title={`${d} days postpartum`}>
+          Day <span className="font-bold text-ink-2">{d}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Simulated rows: when the last night was scored. Real bands: the real last sync. */
+function Freshness({ row, t, compact }: { row: WardRow; t: number; compact: boolean }) {
+  const real = row.patient.source === "real";
+  const at = real ? row.syncT : row.scoredT;
+  if (compact) {
+    return (
+      <span className="whitespace-nowrap" title={real ? "Last band sync" : "When the last night was scored"}>
+        {real ? "Synced" : "Scored"} <span className="font-bold text-ink-2">{at === null ? "no data yet" : fmtRelative(at, t)}</span>
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="lg:block">{real ? "Last sync" : "Last night scored"}</span>{" "}
+      <span className="font-bold text-ink-2 lg:block">{at === null ? "no data yet" : fmtRelative(at, t)}</span>
+    </>
+  );
+}
+
+function CareMarker({ row, t }: { row: WardRow; t: number }) {
+  if (row.kind === "routed") {
+    return (
+      <div className="mt-1 flex items-center gap-2 text-[0.9rem] font-bold text-l3" data-testid="not-acknowledged">
+        <span aria-hidden className="relative inline-flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--l3-solid)] opacity-60" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--l3-solid)]" />
+        </span>
+        Not yet acknowledged{row.routedT !== null ? ` · routed ${fmtRelative(row.routedT, t)}` : ""}
+      </div>
+    );
+  }
+  if (row.kind === "in_care") {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-[1.5px] border-ink-2 bg-surface px-2 py-[1px] align-[0.08em] text-[0.78rem] font-bold text-ink-2" data-testid="in-care">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+          <path d="M2 6.4l2.6 2.6L10 3.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span className="tnum">
+          In care{row.care ? ` · ${row.care.how} ${fmtRelative(row.care.sinceT, t)}` : ""}
+        </span>
+      </span>
+    );
+  }
+  return null;
+}
+
+function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }) {
+  const { patient: p, state, reason, kind } = row;
+  const loud = kind === "routed";
+  const inCare = kind === "in_care";
+  const compact = state.level === 0 && !inCare;
+  const edge = inCare ? "border-l-ink-2" : EDGE[state.level];
+  const tone = loud
+    ? "!border-y-[var(--l3-solid)] !border-r-[var(--l3-solid)] bg-l3-bg/60 shadow-[0_4px_20px_rgba(163,18,42,0.18)]"
+    : "";
+  return (
+    <li data-flip-id={p.id} data-testid={`ward-row-${p.id}`} data-level={state.level} data-kind={kind} className="relative">
       <Link
         href={`/patient/${p.id}`}
-        className={`card group grid grid-cols-[1fr_auto] items-start gap-x-5 gap-y-2 border-l-[6px] px-4 py-3.5 no-underline transition-shadow hover:shadow-[0_6px_24px_rgba(20,33,30,0.12)] lg:grid-cols-[16.5rem_15.5rem_minmax(0,1fr)_6.5rem_1rem] lg:items-center lg:gap-y-0 lg:px-5 lg:py-3 ${EDGE[state.level]}`}
+        className={`card group grid grid-cols-[1fr_auto] items-start gap-x-5 gap-y-1.5 border-l-[6px] px-4 no-underline transition-shadow hover:shadow-[0_6px_24px_rgba(20,33,30,0.12)] lg:grid-cols-[17rem_14.5rem_minmax(0,1fr)_7.5rem] lg:items-center lg:gap-x-4 lg:gap-y-0 lg:px-5 ${
+          compact ? "py-2 lg:py-1.5" : loud ? "py-3.5 lg:py-3.5" : inCare ? "py-2.5 lg:py-2" : "py-3 lg:py-2.5"
+        } ${edge} ${tone}`}
       >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="tnum w-5 text-[0.8rem] text-muted" aria-label={`Rank ${rank}`}>
-              {rank}
-            </span>
-            <span className="text-[1.15rem] font-bold leading-tight">{p.display}</span>
-            <DataTag tag={p.tag} size="sm" />
-          </div>
-          <div className="tnum ml-[1.9rem] mt-0.5 text-[0.86rem] text-muted">
-            Days postpartum: <span className="font-bold text-ink-2">{fmtDaysPostpartum(p.delivered, t).replace("Day ", "")}</span>
-          </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 lg:flex-nowrap">
+          <span className="tnum w-4 shrink-0 text-[0.8rem] text-muted" aria-label={`Rank ${rank}`}>
+            {rank}
+          </span>
+          <span className={`whitespace-nowrap font-bold leading-tight ${compact ? "text-[1.02rem]" : "text-[1.1rem]"}`}>{p.display}</span>
+          <DataTag tag={p.tag} size="sm" />
+          <DayBadge row={row} t={t} />
         </div>
 
         <div className="col-start-2 row-start-1 justify-self-end lg:col-start-auto lg:row-start-auto lg:justify-self-start">
-          <LevelChip level={state.level} urgency={state.urgency} size="sm" className="lg:!px-3 lg:!py-1 lg:!text-[0.88rem]" />
+          <LevelChip
+            level={state.level}
+            urgency={state.urgency}
+            size="sm"
+            subdued={inCare}
+            className={compact || inCare ? "" : "lg:!px-3 lg:!py-1 lg:!text-[0.88rem]"}
+          />
+          {inCare ? (
+            <div className="mt-1 hidden lg:block">
+              <CareMarker row={row} t={t} />
+            </div>
+          ) : null}
         </div>
 
         <div className="col-span-2 min-w-0 lg:col-span-1">
-          <div className="text-[1.08rem] font-bold leading-snug">{reason.title}</div>
-          {reason.detail ? <div className="tnum mt-0.5 text-[0.92rem] leading-snug text-ink-2">{reason.detail}</div> : null}
-          {reason.note ? <div className="mt-0.5 text-[0.88rem] leading-snug text-muted">{reason.note}</div> : null}
+          {compact ? (
+            <div className="tnum text-[0.88rem] leading-snug">
+              <span className="font-bold text-ink-2">{reason.title}</span>
+              {reason.detail ? <span className="text-muted"> {reason.detail}</span> : null}
+            </div>
+          ) : (
+            <>
+              <div className={`leading-snug ${loud ? "text-[1.22rem] font-bold" : inCare ? "text-[0.98rem] font-semibold text-ink-2" : "text-[1.06rem] font-bold"}`}>
+                {inCare ? (
+                  <span className="mb-1 block lg:hidden">
+                    <CareMarker row={row} t={t} />
+                  </span>
+                ) : null}
+                {reason.title}
+              </div>
+              {reason.detail ? (
+                <div className={`tnum mt-0.5 leading-snug ${inCare ? "text-[0.86rem] text-muted lg:truncate" : "text-[0.92rem] text-ink-2"}`} title={inCare ? reason.detail : undefined}>
+                  {reason.detail}
+                </div>
+              ) : null}
+              {loud ? <CareMarker row={row} t={t} /> : null}
+            </>
+          )}
         </div>
 
-        <div className="tnum col-span-2 text-[0.86rem] leading-tight text-muted lg:col-span-1 lg:text-right">
-          <span className="lg:block">Last sync</span>{" "}
-          <span className="font-bold text-ink-2 lg:block">{syncT === null ? "no data yet" : fmtRelative(syncT, t)}</span>
+        <div className="tnum col-span-2 text-[0.84rem] leading-tight text-muted lg:col-span-1 lg:text-right">
+          <Freshness row={row} t={t} compact={compact} />
         </div>
-        <span aria-hidden className="hidden text-[1.3rem] text-hairline-strong transition-colors group-hover:text-accent lg:block">
-          ›
-        </span>
       </Link>
     </li>
   );

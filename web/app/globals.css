@@ -3,6 +3,38 @@
 /* Her Baseline design system. Calm, clinical, warm. Light theme only.
    Level colors are used ONLY for levels and always with a text label. */
 
+/* Plain zeros. Atkinson Hyperlegible draws every zero with a slash and has no feature to turn it
+   off, which gives numbers ("Patient S-01", "8:10 AM", "160") a code-editor look. These faces take
+   only the ten digits from a plain system face (no network font) and sit first in the UI stack, so
+   letters stay Atkinson. If no local face matches, the digits fall back to Atkinson. */
+@font-face {
+  font-family: "HB Digits";
+  src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("Roboto"), local("Segoe UI");
+  font-weight: 100 500;
+  font-style: normal;
+  unicode-range: U+0030-0039;
+  size-adjust: 97%;
+}
+@font-face {
+  font-family: "HB Digits";
+  src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Arial Bold"), local("Arial-BoldMT"),
+    local("Liberation Sans Bold"), local("Roboto Bold"), local("Segoe UI Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  unicode-range: U+0030-0039;
+  size-adjust: 97%;
+}
+@font-face {
+  font-family: "HB Digits";
+  src: local("Helvetica Neue Italic"), local("HelveticaNeue-Italic"), local("Arial Italic"), local("Arial-ItalicMT"),
+    local("Liberation Sans Italic");
+  font-weight: 100 900;
+  font-style: italic;
+  unicode-range: U+0030-0039;
+  size-adjust: 97%;
+}
+
 :root {
   --paper: #f3f5f3;
   --surface: #ffffff;
@@ -29,7 +61,7 @@
   --l3-bg: #ffdce0;
   --l3-solid: #a3122a;
 
-  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: "HB Digits", "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-title: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
 
   --bottom-bar: 34px;
@@ -255,6 +287,18 @@ a {
   background: var(--accent);
   border: 3px solid #fff;
   box-shadow: 0 1px 4px rgba(20, 33, 30, 0.35);
+}
+
+/* Top nav: fade at the edge where more links are hidden */
+.nav-fade {
+  border: 0;
+  cursor: pointer;
+}
+.nav-fade-right {
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--surface) 62%);
+}
+.nav-fade-left {
+  background: linear-gradient(to left, rgba(255, 255, 255, 0), var(--surface) 62%);
 }
 
 .no-scrollbar {

@@ -1,7 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
+import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { useEngineStats } from "@/lib/hooks";
+import { countNights } from "@/lib/derive";
+import { useAllPatients, useEngineStats } from "@/lib/hooks";
 
 function pct(v: number | undefined): string {
   return v === undefined ? "n/a" : `${(v * 100).toFixed(1)}%`;
@@ -14,8 +17,13 @@ export function HealthySimPanel() {
   if (error || (data && !h)) return null;
   return (
     <section className="card p-4 sm:p-6" data-testid="healthy-sim">
-      <div className="eyebrow">Measured on healthy simulations</div>
-      <h2 className="section-title mt-1">How often does it bother someone who is well?</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="eyebrow">Second, a simulation: healthy patients only</div>
+          <h2 className="section-title mt-1">How often does it bother a simulated patient who is well?</h2>
+        </div>
+        <DataTag tag="Simulated" size="sm" />
+      </div>
       {h ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -29,6 +37,76 @@ export function HealthySimPanel() {
       ) : (
         <p className="mt-3 text-muted">Loading…</p>
       )}
+    </section>
+  );
+}
+
+/** Real bands against healthy simulations, side by side: the simulated false-alarm rate is lower
+ * than real life, and this says so with both numbers. Real counts come from the nightly results in
+ * the patient files; simulated ones from engine_stats.json. */
+export function FalseAlarmComparison() {
+  const { data: stats } = useEngineStats();
+  const { data: patients } = useAllPatients();
+  const real = useMemo(() => (patients ? countNights(patients.filter((p) => p.source === "real")) : null), [patients]);
+  const h = stats?.healthy_simulated;
+  const realRate = real && real.nights ? real.checkin / real.nights : undefined;
+  const realWatch = real && real.nights ? real.watch / real.nights : undefined;
+  const times = realRate !== undefined && h?.checkin_rate_per_night ? Math.round(realRate / h.checkin_rate_per_night) : null;
+  return (
+    <section className="card p-4 sm:p-6" data-testid="false-alarm-comparison">
+      <h2 className="section-title">Simulated false-alarm rates are lower than real life</h2>
+      <p className="mt-1 max-w-[80ch] text-[0.92rem] text-muted">
+        Share of nights that ended in a check-in or a watch, on the real bands and on healthy simulated patients.
+        Quote the real one.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="table-hb tnum min-w-[560px]">
+          <thead>
+            <tr>
+              <th>Where</th>
+              <th>Nights scored</th>
+              <th>Ended in a check-in</th>
+              <th>Were a watch (clinician only)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <DataTag tag="Real band data" size="sm" />
+                <div className="mt-1 text-[0.86rem] text-muted">{real ? `${real.people} people in a hackathon fortnight` : "Loading…"}</div>
+              </td>
+              <td className="text-[1.05rem] font-bold">{real?.nights ?? "–"}</td>
+              <td>
+                <span className="text-[1.05rem] font-bold">{pct(realRate)}</span>
+                <span className="text-muted"> · {real ? `${real.checkin} nights` : ""}</span>
+              </td>
+              <td>
+                <span className="text-[1.05rem] font-bold">{pct(realWatch)}</span>
+                <span className="text-muted"> · {real ? `${real.watch} nights` : ""}</span>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <DataTag tag="Simulated" size="sm" />
+                <div className="mt-1 text-[0.86rem] text-muted">{h ? `${h.simulated_healthy_patients} healthy simulated patients` : "Loading…"}</div>
+              </td>
+              <td className="text-[1.05rem] font-bold">{h?.nights_scored?.toLocaleString("en-US") ?? "–"}</td>
+              <td>
+                <span className="text-[1.05rem] font-bold">{pct(h?.checkin_rate_per_night)}</span>
+                <span className="text-muted"> · {h ? `${h.checkin_nights} nights` : ""}</span>
+              </td>
+              <td>
+                <span className="text-[1.05rem] font-bold">{pct(h?.watch_rate_per_night)}</span>
+                <span className="text-muted"> · {h ? `${h.watch_nights} nights` : ""}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 max-w-[90ch] text-[0.88rem] text-muted">
+        {times && times > 1 ? `On the real bands the check-in rate is about ${times} times the simulated one. ` : ""}
+        {h?.note ?? ""} The real wearers are not postpartum patients, so neither number is a postpartum false-alarm rate.
+      </p>
     </section>
   );
 }

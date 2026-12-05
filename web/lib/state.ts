@@ -5,12 +5,15 @@
 // cuff readings) and care-team events.
 
 import { applyResponses } from "./rules";
+import { isCareEvent } from "./types";
 import type {
   Answers,
   CareEvent,
   CheckinKind,
   CuffResponse,
   Level,
+  LiveCareEvent,
+  LiveEvent,
   PatientState,
   Response,
   ResponseOutcome,
@@ -38,6 +41,7 @@ interface Outcome {
   cuff: CuffResponse[];
   answered_t: number | null;
   source: "live" | "scripted" | null;
+  emergency_first: boolean;
 }
 
 export interface StatePatient {
@@ -50,11 +54,14 @@ function byT<T extends { t: number }>(a: T, b: T): number {
   return a.t - b.t;
 }
 
-export function stateAt(patient: StatePatient, t: number, live?: Response[] | null): PatientState {
+export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | null): PatientState {
   const entries = patient.timeline.filter((e) => e.t <= t);
   const responsesAll = [...(patient.scripted ?? [])].sort(byT);
-  const care = (patient.care ?? []).filter((c) => c.t <= t).sort(byT);
-  const liveSorted = [...(live ?? [])].sort(byT);
+  const liveAll = [...(live ?? [])].sort(byT);
+  // care-team events: scripted ones, plus an acknowledgement clicked live in the clinician view
+  const liveCare: CareEvent[] = liveAll.filter((c): c is LiveCareEvent => isCareEvent(c) && c.t <= t);
+  const liveSorted = liveAll.filter((r): r is Response => !isCareEvent(r));
+  const care = [...(patient.care ?? []).filter((c) => c.t <= t), ...liveCare].sort(byT);
 
   const cur = entries.length ? entries[entries.length - 1] : null;
   let episode: Episode | null = null;
@@ -94,6 +101,7 @@ export function stateAt(patient: StatePatient, t: number, live?: Response[] | nu
       cuff: cuffs,
       answered_t: src.length ? Math.max(...src.map((r) => r.t)) : null,
       source: lv.length ? "live" : src.length ? "scripted" : null,
+      emergency_first: Boolean(o.emergency_first),
     };
   };
 
@@ -160,6 +168,7 @@ export function stateAt(patient: StatePatient, t: number, live?: Response[] | nu
         cuff: [],
         answered_t: null,
         source: null,
+        emergency_first: false,
       };
     }
     level = outcome.level;
@@ -202,5 +211,6 @@ export function stateAt(patient: StatePatient, t: number, live?: Response[] | nu
     answers: outcome ? outcome.answers : null,
     cuff: outcome ? outcome.cuff : [],
     acknowledged_t: ackT,
+    emergency_first: status === "routed" && outcome ? outcome.emergency_first : false,
   };
 }

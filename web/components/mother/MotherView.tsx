@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PhoneFrame } from "@/components/ui/PhoneFrame";
@@ -12,6 +12,7 @@ import { useIndex, usePatient } from "@/lib/hooks";
 import { stateAt } from "@/lib/state";
 import type { KeyMoment, PatientIndex, PatientState } from "@/lib/types";
 import { MotherApp } from "./MotherApp";
+import { DemoSlotContext } from "./parts";
 
 const DEFAULT_PATIENT = "S-01";
 const PHONE_QUERY = "(max-width: 480px)";
@@ -41,7 +42,8 @@ function useIsPhone(): boolean {
 function useFrameHeight(): number {
   return useSyncExternalStore(
     subscribePhone,
-    () => Math.max(520, Math.min(780, window.innerHeight - 262)),
+    // Top bar (57px) + page padding + frame bezel + caption above; demo clock and footer (about 110px) below.
+    () => Math.max(520, Math.min(780, window.innerHeight - 236)),
     () => 700,
   );
 }
@@ -116,6 +118,7 @@ function CareTeamPanel({
   setT,
   liveCount,
   onClearLive,
+  setSlot,
 }: {
   patient: PatientIndex;
   state: PatientState;
@@ -124,6 +127,7 @@ function CareTeamPanel({
   setT: (t: number) => void;
   liveCount: number;
   onClearLive: () => void;
+  setSlot: (el: HTMLElement | null) => void;
 }) {
   return (
     <aside className="space-y-4" data-testid="care-panel">
@@ -142,12 +146,18 @@ function CareTeamPanel({
         ) : null}
         {state.status === "watch" ? (
           <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-[0.88rem] leading-snug text-ink-2">
-            A watch is for the care team only. Her phone looks exactly as it does on a quiet day.
+            A watch is for the care team only. Her phone says the same thing as on a quiet day: only the date and her sleep summary change.
           </p>
         ) : null}
         <Link href={`/patient/${patient.id}`} className="link mt-3 inline-block text-[0.95rem] font-semibold" data-testid="care-link">
           Open {patient.display} in the clinician view
         </Link>
+      </section>
+
+      <section className="card border-dashed p-4" data-testid="presenter-controls">
+        <div className="eyebrow">Presenter controls · not part of her app</div>
+        <div ref={setSlot} className="peer mt-2.5 space-y-2 empty:hidden" data-testid="demo-slot" />
+        <p className="mt-1.5 hidden text-[0.88rem] leading-snug text-muted peer-empty:block">No shortcut for this screen.</p>
       </section>
 
       {moments.length ? (
@@ -201,6 +211,8 @@ export function MotherView() {
   const live = useLive(id);
   const isPhone = useIsPhone();
   const frameHeight = useFrameHeight();
+  // Presenter shortcuts from inside the app are drawn here, outside her screen.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   const patient = loaded.data;
   const state = useMemo(
@@ -230,11 +242,12 @@ export function MotherView() {
   if (isPhone) {
     // A real phone: the app is the whole screen. Presenter controls sit under the footer.
     const demo = (
-      <details className="border-t border-hairline bg-surface px-5 py-2 text-[0.9rem]" data-testid="phone-demo">
+      <details className="!flex-none border-t border-hairline bg-surface px-5 py-2 text-[0.9rem]" data-testid="phone-demo">
         <summary className="flex min-h-[48px] cursor-pointer items-center font-semibold text-muted">
           Demo controls · {patient.display} · {fmtDateTime(clock.t)}
         </summary>
         <div className="space-y-3 pb-4">
+          <div ref={setSlot} className="space-y-2 empty:hidden" data-testid="demo-slot" />
           <div className="flex flex-wrap gap-2">
             {index.data.patients.map((p) => (
               <Link
@@ -261,7 +274,10 @@ export function MotherView() {
     );
     return (
       <div className="absolute inset-x-0 top-0 z-50 flex min-h-dvh flex-col bg-paper [&>*]:flex-1" data-testid="mother-fullbleed">
-        <MotherApp key={patient.id} patient={patient} state={state} t={clock.t} live={live} setT={clock.setT} fullBleed demoExtra={demo} />
+        <DemoSlotContext.Provider value={slot}>
+          <MotherApp key={patient.id} patient={patient} state={state} t={clock.t} live={live} setT={clock.setT} fullBleed />
+        </DemoSlotContext.Provider>
+        {demo}
       </div>
     );
   }
@@ -277,7 +293,9 @@ export function MotherView() {
       </div>
       <div className="order-1 flex justify-center md:col-span-2 lg:order-2 lg:col-span-1">
         <PhoneFrame height={frameHeight} label={`${patient.display} · her phone`}>
-          <MotherApp key={patient.id} patient={patient} state={state} t={clock.t} live={live} setT={clock.setT} />
+          <DemoSlotContext.Provider value={slot}>
+            <MotherApp key={patient.id} patient={patient} state={state} t={clock.t} live={live} setT={clock.setT} />
+          </DemoSlotContext.Provider>
         </PhoneFrame>
       </div>
       <div className="order-3">
@@ -289,6 +307,7 @@ export function MotherView() {
           setT={clock.setT}
           liveCount={live.responses.length}
           onClearLive={live.reset}
+          setSlot={setSlot}
         />
       </div>
     </div>

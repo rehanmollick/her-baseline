@@ -4,7 +4,8 @@ import Link from "next/link";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { DocPage, Section } from "@/components/ui/DocPage";
-import { fmtDateKey } from "@/lib/format";
+import { usePulseDriftFact } from "@/components/pages/PulseDriftFact";
+import { fmtDateKey, fmtFixed } from "@/lib/format";
 import { useIndex, usePulseModel, useUsage } from "@/lib/hooks";
 import type { RawValidation } from "@/lib/types";
 
@@ -24,7 +25,7 @@ const SIGNALS = [
   ["Breathing rate", "/v1/sleep", "Baseline signal"],
   ["Blood oxygen", "/v1/sleep", "Baseline signal, shown as an estimate"],
   ["Skin temperature", "Raw export, one value a minute", "Baseline signal (team wearer only)"],
-  ["Raw PPG: green, red, infrared at 50 Hz", "Raw export", "Beat detection, pulse shape, relative oxygen index, pulse amplitude"],
+  ["Raw PPG: green, red, infrared at 50 Hz", "Raw export", "Beat detection, personal pulse-shape drift (the blood pressure check prompt), relative oxygen index, pulse amplitude"],
   ["Accelerometer at 50 Hz", "Raw export", "Finds still periods so only clean PPG is used"],
   ["Heart rate and breathing through the day", "/v1/biometrics", "Continuous trace, fast daytime pattern"],
   ["Steps", "/v1/steps", "Activity trend"],
@@ -43,20 +44,20 @@ function Scatter({ rv }: { rv: RawValidation }) {
   const all = pairs.flatMap((p) => [p.raw_hr, p.api_hr]);
   const lo = Math.floor(Math.min(...all) - 1);
   const hi = Math.ceil(Math.max(...all) + 1);
-  const S = 300;
-  const pad = 44;
+  const S = 420;
+  const pad = 52;
   const sc = (v: number) => pad + ((v - lo) / (hi - lo)) * (S - pad - 12);
   const ticks = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((v) => (hi - lo > 8 ? v % 2 === 0 : true));
   return (
-    <svg viewBox={`0 0 ${S} ${S}`} className="block w-full max-w-[340px]" role="img" aria-label="Our heart rate from raw PPG against Sensor Bio's nightly heart rate">
+    <svg viewBox={`0 0 ${S} ${S}`} className="block w-full max-w-[560px]" role="img" aria-label="Our heart rate from raw PPG against Sensor Bio's nightly heart rate">
       <line x1={sc(lo)} y1={S - sc(lo)} x2={sc(hi)} y2={S - sc(hi)} stroke="#b9c3bf" strokeDasharray="4 4" />
       {ticks.map((v) => (
         <g key={v}>
           <line x1={sc(v)} x2={sc(v)} y1={S - pad + 2} y2={S - pad + 6} stroke="#b9c3bf" />
-          <text x={sc(v)} y={S - pad + 18} fontSize="10.5" textAnchor="middle" fill="#55635f">
+          <text x={sc(v)} y={S - pad + 21} fontSize="12" textAnchor="middle" fill="#55635f">
             {v}
           </text>
-          <text x={pad - 8} y={S - sc(v) + 3.5} fontSize="10.5" textAnchor="end" fill="#55635f">
+          <text x={pad - 8} y={S - sc(v) + 3.5} fontSize="12" textAnchor="end" fill="#55635f">
             {v}
           </text>
         </g>
@@ -64,14 +65,14 @@ function Scatter({ rv }: { rv: RawValidation }) {
       <line x1={pad} x2={S - 12} y1={S - pad + 2} y2={S - pad + 2} stroke="#b9c3bf" />
       <line x1={pad - 2} x2={pad - 2} y1={12} y2={S - pad + 2} stroke="#b9c3bf" />
       {pairs.map((p) => (
-        <circle key={p.date} cx={sc(p.api_hr)} cy={S - sc(p.raw_hr)} r={5} fill="#0e5a54" fillOpacity={0.85} stroke="#fff" strokeWidth={1.5}>
+        <circle key={p.date} cx={sc(p.api_hr)} cy={S - sc(p.raw_hr)} r={6.5} fill="#0e5a54" fillOpacity={0.85} stroke="#fff" strokeWidth={1.5}>
           <title>{`${p.date}: raw ${p.raw_hr}, API ${p.api_hr}`}</title>
         </circle>
       ))}
-      <text x={(pad + S - 12) / 2} y={S - 6} fontSize="11" textAnchor="middle" fill="#14211e" fontWeight={700}>
+      <text x={(pad + S - 12) / 2} y={S - 8} fontSize="13" textAnchor="middle" fill="#14211e" fontWeight={700}>
         Sensor Bio /v1/sleep heart rate (bpm)
       </text>
-      <text transform={`translate(11 ${(S - pad) / 2 + 6}) rotate(-90)`} fontSize="11" textAnchor="middle" fill="#14211e" fontWeight={700}>
+      <text transform={`translate(14 ${(S - pad) / 2 + 6}) rotate(-90)`} fontSize="13" textAnchor="middle" fill="#14211e" fontWeight={700}>
         Ours, from raw PPG (bpm)
       </text>
       <text x={sc(hi) - 4} y={S - sc(hi) + 16} fontSize="10" textAnchor="end" fill="#55635f">
@@ -95,6 +96,24 @@ export function SensorBio() {
     ...(Array.isArray(model?.band_application?.method) ? (model.band_application.method as string[]) : []),
   ];
   const pre: string[] = Array.isArray(model?.preprocessing) ? (model.preprocessing as string[]).slice(1, 7) : [];
+  const drift = usePulseDriftFact();
+  const ba = model?.band_application;
+  // The classifier steps from the model card, minus its "positive night" rule: the app does not use
+  // the classifier's probability on the wrist. The last steps say what it uses instead.
+  const classifierSteps = steps.slice(3).filter((x) => !/^A positive night/i.test(x));
+  const driftSteps: string[] = model
+    ? [
+        typeof ba?.n_ood_nights === "number"
+          ? `Result of that classifier on the wrist: it abstained on ${ba.n_ood_nights} of ${ba.n_nights} real nights (outside its fingertip training data), so its probability is not used`
+          : "On the wrist the fingertip-trained classifier abstains, so its probability is not used",
+        "Personal pulse-shape drift instead: each night's features against her own pulse-shape baseline, combined along the direction the classifier learned",
+        `A positive night = drift at or above ${drift.threshold ?? "the threshold"}${
+          drift.ready && drift.n
+            ? `. On the real wearer: ${drift.positives.length} of ${drift.n} nights${drift.positives.length ? ` (${drift.positives.map((x) => fmtDateKey(x.date)).join(", ")})` : ""}`
+            : ""
+        }. One positive night is a watch; two prompt a cuff reading`,
+      ]
+    : [];
 
   return (
     <DocPage
@@ -106,7 +125,7 @@ export function SensorBio() {
       {error ? <div className="card p-6 text-muted">The usage file has not been written yet. Run the sync to create it.</div> : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat big={usage ? totalCalls.toLocaleString("en-US") : "–"} label="API calls in the last sync" sub={`${endpoints.length} endpoints, over ${usage?.http_version ?? "HTTP/2"}`} />
+        <Stat big={usage ? totalCalls.toLocaleString("en-US") : "–"} label="API calls so far, across every sync" sub={`cumulative; ${endpoints.length} endpoints, over ${usage?.http_version ?? "HTTP/2"}`} />
         <Stat big={cov?.members !== undefined ? String(cov.members) : "–"} label="bands in the organization" sub={cov?.members_with_5_plus_nights !== undefined ? `${cov.members_with_5_plus_nights} with 5 or more nights` : ""} />
         <Stat big={index ? String(index.patients.filter((p) => p.source === "real").length) : "–"} label="real bands in the ward" sub="best covered, shown under pseudonyms" />
         <Stat big={usage?.last_sync ? new Date(usage.last_sync).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–"} label="last sync, Central time" sub="cached locally; the demo runs offline" />
@@ -172,7 +191,7 @@ export function SensorBio() {
           <h2 className="section-title">Raw PPG pipeline</h2>
           <p className="mt-1 text-[0.92rem] text-muted">What happens to the 50 Hz signal from the band, step by step.</p>
           <ol className="mt-3 space-y-2">
-            {[...steps.slice(0, 2), ...pre, ...steps.slice(3)].map((s, i) => (
+            {[...steps.slice(0, 2), ...pre, ...classifierSteps, ...driftSteps].map((s, i) => (
               <li key={i} className="flex gap-3 text-[0.93rem]">
                 <span className="tnum mt-[1px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[0.78rem] font-bold text-accent-strong">{i + 1}</span>
                 <span>{s}</span>
@@ -198,14 +217,28 @@ export function SensorBio() {
             </div>
             <DataTag tag="Real band data" size="sm" />
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
-            <Scatter rv={rv} />
+          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
             <div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Stat big={rv.heart_rate?.mean_abs_diff_bpm !== undefined ? `${rv.heart_rate.mean_abs_diff_bpm} bpm` : "–"} label="mean absolute difference, heart rate" sub={`over ${rv.heart_rate?.n ?? "n/a"} nights`} />
-                <Stat big={rv.heart_rate?.spearman !== undefined ? String(rv.heart_rate.spearman) : "–"} label="rank correlation, heart rate" sub="Spearman" />
-                <Stat big={rv.oxygen?.spearman !== undefined ? String(rv.oxygen.spearman) : "–"} label="rank correlation, oxygen index" sub={`Spearman, ${rv.oxygen?.n ?? "n/a"} nights`} />
+              <Scatter rv={rv} />
+              <p className="mt-1 text-[0.86rem] text-muted">
+                Points on the dashed line would be equal.
+                {(rv.pairs ?? []).every((p) => typeof p.raw_hr !== "number" || typeof p.api_hr !== "number" || p.raw_hr > p.api_hr)
+                  ? " Ours sits above it on every night."
+                  : ""}
+              </p>
+            </div>
+            <div>
+              <div className="grid grid-cols-3 gap-2">
+                <MiniStat big={rv.heart_rate?.mean_diff_bpm !== undefined ? `${rv.heart_rate.mean_diff_bpm > 0 ? "+" : ""}${rv.heart_rate.mean_diff_bpm} bpm` : "–"} label="mean difference, ours minus Sensor Bio" sub={`heart rate, ${rv.heart_rate?.n ?? "n/a"} nights`} />
+                <MiniStat big={rv.heart_rate?.spearman !== undefined ? String(rv.heart_rate.spearman) : "–"} label="rank correlation, heart rate" sub="Spearman" />
+                <MiniStat big={rv.oxygen?.spearman !== undefined ? String(rv.oxygen.spearman) : "–"} label="rank correlation, oxygen index" sub={`Spearman, ${rv.oxygen?.n ?? "n/a"} nights`} />
               </div>
+              {rv.heart_rate?.mean_diff_bpm !== undefined && rv.heart_rate.mean_diff_bpm === rv.heart_rate.mean_abs_diff_bpm ? (
+                <p className="mt-3 text-[0.92rem]">
+                  The mean difference equals the mean absolute difference ({rv.heart_rate.mean_abs_diff_bpm} bpm), so this is a
+                  consistent offset, not scatter: ours uses still bursts only and reads slightly higher on every night.
+                </p>
+              ) : null}
               <p className="mt-3 text-[0.88rem] text-muted">{rv.heart_rate?.note}</p>
               <p className="mt-1 text-[0.88rem] text-muted">{rv.oxygen?.note}</p>
               <div className="mt-3 max-h-[15rem] overflow-auto">
@@ -223,10 +256,10 @@ export function SensorBio() {
                     {(rv.pairs ?? []).map((p) => (
                       <tr key={p.date}>
                         <td>{fmtDateKey(p.date)}</td>
-                        <td>{p.raw_hr ?? "n/a"}</td>
-                        <td>{p.api_hr ?? "n/a"}</td>
-                        <td>{p.raw_oxygen_index ?? "n/a"}</td>
-                        <td>{p.api_spo2 ?? "n/a"}</td>
+                        <td>{fmtFixed(p.raw_hr, 1)}</td>
+                        <td>{fmtFixed(p.api_hr, 1)}</td>
+                        <td>{fmtFixed(p.raw_oxygen_index, 1)}</td>
+                        <td>{fmtFixed(p.api_spo2, 1)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -322,6 +355,16 @@ function Stat({ big, label, sub }: { big: string; label: string; sub?: string })
       <div className="tnum font-title text-[2rem] font-medium leading-none">{big}</div>
       <div className="mt-1.5 text-[0.92rem] font-bold leading-tight">{label}</div>
       {sub ? <div className="tnum text-[0.8rem] leading-tight text-muted">{sub}</div> : null}
+    </div>
+  );
+}
+
+function MiniStat({ big, label, sub }: { big: string; label: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-hairline bg-surface-2 p-2.5">
+      <div className="tnum text-[1.25rem] font-bold leading-none">{big}</div>
+      <div className="mt-1 text-[0.8rem] font-bold leading-tight">{label}</div>
+      {sub ? <div className="tnum text-[0.74rem] leading-tight text-muted">{sub}</div> : null}
     </div>
   );
 }

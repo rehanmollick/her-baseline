@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { HOUR_MS } from "@/lib/config";
 import { fmtDateKey, fmtDay, fmtShortDate, levelColors, levelName, SIGNAL_META } from "@/lib/format";
 import type { Night, Patient } from "@/lib/types";
-import { CHART, extent, fmtRange, linePath, scale, useWidth } from "./util";
+import { fmtSignal } from "@/components/clinician/patient/fmt";
+import { CHART, extent, linePath, niceTicks, scale, tickDigits, useWidth } from "./util";
 
-const ROW_H = 92;
 const LANE_H = 30;
 const AXIS_H = 26;
 const SIGNALS = ["hr", "hrv", "resp", "temp", "spo2"] as const;
@@ -16,61 +16,113 @@ type RowDef = {
   label: string;
   unit: string;
   digits: number;
+  h: number;
+  kind: "line" | "bars";
   value: (n: Night) => number | null;
-  band: (n: Night) => { low: number; high: number; median: number } | null;
+  band: (n: Night) => { low: number; high: number } | null;
   threshold?: number;
   note?: string;
-  available: boolean;
+  domain?: [number, number];
 };
+
+function fmtSignedZero(v: number, digits: number): string {
+  const s = v.toFixed(digits);
+  return Number(s) === 0 ? s.replace("-", "") : s;
+}
 
 /** Nightly values against her personal baseline band. One row per signal, shared x axis.
  * Nights after the demo clock are hidden. */
-export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; t: number; pulseThreshold?: number }) {
+export function SignalChart({
+  patient,
+  t,
+  pulseThreshold,
+  rowHeight = 74,
+}: {
+  patient: Patient;
+  t: number;
+  pulseThreshold?: number;
+  rowHeight?: number;
+}) {
   const [ref, width] = useWidth<HTMLDivElement>(1000);
   const [hover, setHover] = useState<number | null>(null);
   const nights = patient.nights;
   const narrow = width < 640;
-  const gutterL = narrow ? 0 : 190;
-  const gutterR = 44;
+  const gutterL = narrow ? 0 : 176;
+  const gutterR = 40;
   const plotW = Math.max(120, width - gutterL - gutterR);
 
-  const rows: RowDef[] = useMemo(() => {
-    const base: RowDef[] = SIGNALS.map((k) => {
+  const { rows, missing } = useMemo(() => {
+    const base: RowDef[] = [];
+    const missing: string[] = [];
+    for (const k of SIGNALS) {
       const meta = SIGNAL_META[k];
-      return {
+      const available = patient.signals_available.includes(k) && nights.some((n) => n[k] !== null && n[k] !== undefined);
+      if (!available) {
+        missing.push(meta.label.toLowerCase());
+        continue;
+      }
+      base.push({
         key: k,
         label: meta.label,
         unit: meta.unit,
         digits: meta.digits,
+        h: rowHeight,
+        kind: "line",
         value: (n: Night) => (n[k] ?? null) as number | null,
-        band: (n: Night) => n.result?.baseline?.[k] ?? null,
-        available: patient.signals_available.includes(k) && nights.some((n) => n[k] !== null && n[k] !== undefined),
-      };
-    });
+        band: (n: Night) => {
+          const sig = n.result?.signals?.find((s) => s.key === k);
+          if (sig) return { low: sig.usual_low, high: sig.usual_high };
+          const b = n.result?.baseline?.[k];
+          return b ? { low: b.low, high: b.high } : null;
+        },
+      });
+    }
     if (nights.some((n) => n.pulse_drift !== null && n.pulse_drift !== undefined)) {
       base.push({
         key: "pulse",
         label: "Pulse-shape drift",
         unit: "vs her own pulse shape",
         digits: 1,
+        h: rowHeight,
+        kind: "line",
         value: (n: Night) => n.pulse_drift ?? null,
         band: () => null,
         threshold: pulseThreshold,
         note: patient.source === "simulated" ? "simulated drift" : "from raw band PPG",
-        available: true,
       });
     }
-    return base;
-  }, [nights, patient.signals_available, patient.source, pulseThreshold]);
+    if (patient.source === "real" && nights.some((n) => n.sensorbio_scores?.recovery !== undefined && n.sensorbio_scores?.recovery !== null)) {
+      base.push({
+        key: "recovery",
+        label: "Sensor Bio recovery score",
+        unit: "of 100",
+        digits: 0,
+        h: Math.max(46, Math.round(rowHeight * 0.72)),
+        kind: "bars",
+        value: (n: Night) => n.sensorbio_scores?.recovery ?? null,
+        band: () => null,
+        note: "/v1/scores",
+        domain: [0, 100],
+      });
+    }
+    return { rows: base, missing };
+  }, [nights, patient.signals_available, patient.source, pulseThreshold, rowHeight]);
 
   if (!nights.length) return <div className="p-6 text-muted">No nights recorded yet.</div>;
 
+  const tops: number[] = [];
+  let acc = LANE_H;
+  for (const r of rows) {
+    tops.push(acc);
+    acc += r.h;
+  }
+  const plotBottom = acc;
   const t0 = nights[0].t - 14 * HOUR_MS;
   const t1 = nights[nights.length - 1].t + 14 * HOUR_MS;
   const x = scale(t0, t1, gutterL, gutterL + plotW);
   const visible = nights.filter((n) => n.t <= t);
   const clockX = Math.max(gutterL, Math.min(gutterL + plotW, x(t)));
-  const height = LANE_H + rows.length * ROW_H + AXIS_H;
+  const height = plotBottom + AXIS_H;
   const hovered = hover !== null ? nights[hover] : null;
   const focus = hovered && hovered.t <= t ? hovered : visible[visible.length - 1] ?? null;
 
@@ -86,8 +138,6 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
       } else runs.push({ from: n, to: n, level: lv, n: 1 });
     }
   }
-
-  // One label per run, nudged apart so neighbours never overlap.
   const labels = runs.map((r) => {
     const text = levelName(r.level) + (r.n > 1 ? ` · ${r.n} nights` : "");
     const w = text.length * 6.3 + 16;
@@ -103,6 +153,11 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
   }
 
   const labelEvery = Math.max(1, Math.ceil(nights.length / Math.max(2, Math.floor(plotW / 62))));
+  const barW = Math.max(3, Math.min(14, (plotW / Math.max(1, nights.length)) * 0.5));
+
+  // where the personal baseline band begins (the engine needs a few nights first)
+  const firstBandIdx = nights.findIndex((n) => rows.some((r) => r.kind === "line" && r.band(n)));
+  const bandStartNote = firstBandIdx > 0 && nights[firstBandIdx].t <= t ? firstBandIdx : -1;
 
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -125,8 +180,8 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
         <div className="tnum mb-1 text-[0.8rem] text-muted">
           Night of {fmtDateKey(focus.date)}:{" "}
           {rows
-            .filter((r) => r.available && r.value(focus) !== null)
-            .map((r) => `${r.label.toLowerCase()} ${(r.value(focus) as number).toFixed(r.digits)}`)
+            .filter((r) => r.value(focus) !== null)
+            .map((r) => `${r.label.toLowerCase()} ${fmtSignedZero(r.value(focus) as number, r.digits)}`)
             .join(", ")}
         </div>
       ) : null}
@@ -139,10 +194,9 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
         onMouseLeave={() => setHover(null)}
         className="block select-none"
       >
-        {/* flagged-night lane */}
         {!narrow ? (
           <text x={0} y={19} fontSize="11.5" fontWeight={700} fill={CHART.muted} letterSpacing="0.07em">
-            FLAGGED NIGHTS
+            FLAGGED BY SIGNALS
           </text>
         ) : null}
         {runs.map((r, i) => {
@@ -152,7 +206,7 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
           const lab = labels[i];
           return (
             <g key={i}>
-              <rect x={xa} y={LANE_H - 5} width={Math.max(xb - xa, 18)} height={rows.length * ROW_H + 5} fill={c.bg} opacity={0.55} rx={4} />
+              <rect x={xa} y={LANE_H - 5} width={Math.max(xb - xa, 18)} height={plotBottom - LANE_H + 5} fill={c.bg} opacity={0.6} rx={4} />
               <rect x={lab.x} y={4} width={lab.w} height={19} rx={9.5} fill={c.bg} stroke={c.border} />
               <text x={lab.x + lab.w / 2} y={17.5} fontSize="11" fontWeight={700} fill={c.fg} textAnchor="middle">
                 {lab.text}
@@ -162,89 +216,106 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
         })}
 
         {rows.map((row, ri) => {
-          const top = LANE_H + ri * ROW_H;
-          const padT = 12;
-          const padB = 12;
+          const top = tops[ri];
+          const padT = 11;
+          const padB = 9;
           const vals = nights.map((n) => row.value(n));
           const bands = nights.map((n) => row.band(n));
-          const [lo, hi] = extent(
-            [...vals, ...bands.map((b) => b?.low), ...bands.map((b) => b?.high), row.threshold],
-            0.14,
-          );
-          const y = scale(lo, hi, top + ROW_H - padB, top + padT);
+          const [lo, hi] = row.domain ?? extent([...vals, ...bands.map((b) => b?.low), ...bands.map((b) => b?.high), row.threshold], 0.12);
+          const y = scale(lo, hi, top + row.h - padB, top + padT);
           const visIdx = nights.map((n, i) => (n.t <= t ? i : -1)).filter((i) => i >= 0);
           const bandPts = visIdx.filter((i) => bands[i]);
-          const bandPath =
-            bandPts.length > 1
-              ? `M${bandPts.map((i) => `${x(nights[i].t).toFixed(1)},${y(bands[i]!.high).toFixed(1)}`).join("L")}L${[...bandPts]
-                  .reverse()
-                  .map((i) => `${x(nights[i].t).toFixed(1)},${y(bands[i]!.low).toFixed(1)}`)
-                  .join("L")}Z`
-              : "";
+          const hiPts = bandPts.map((i) => `${x(nights[i].t).toFixed(1)},${y(bands[i]!.high).toFixed(1)}`);
+          const loPts = bandPts.map((i) => `${x(nights[i].t).toFixed(1)},${y(bands[i]!.low).toFixed(1)}`);
+          const bandPath = bandPts.length > 1 ? `M${hiPts.join("L")}L${[...loPts].reverse().join("L")}Z` : "";
           const line = linePath(visIdx.map((i) => (vals[i] === null ? null : [x(nights[i].t), y(vals[i] as number)])));
           const fv = focus ? row.value(focus) : null;
           const fb = focus ? row.band(focus) : null;
+          const ff = fv !== null && fv !== undefined && fb ? fmtSignal({ key: row.key, value: fv, usual_low: fb.low, usual_high: fb.high }) : null;
+          const ticks = row.kind === "bars" ? [0, 50, 100] : niceTicks(lo, hi, row.h < 70 ? 2 : 3).filter((v) => y(v) > top + 7 && y(v) < top + row.h - 3);
+          const td = Math.max(tickDigits(ticks), 0);
           return (
             <g key={row.key}>
-              <line x1={gutterL} x2={gutterL + plotW} y1={top + 0.5} y2={top + 0.5} stroke={CHART.grid} />
-              {!narrow ? (
-                <>
-                  <text x={0} y={top + 24} fontSize="14" fontWeight={700} fill={CHART.ink}>
-                    {row.label}
+              <line x1={gutterL} x2={gutterL + plotW} y1={top + 0.5} y2={top + 0.5} stroke={CHART.hairline} />
+              {ticks.map((v) => (
+                <g key={v}>
+                  <line x1={gutterL} x2={gutterL + plotW} y1={y(v)} y2={y(v)} stroke={CHART.grid} />
+                  <text x={gutterL + plotW + 6} y={y(v) + 3.8} fontSize="11" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
+                    {v.toFixed(td)}
                   </text>
-                  {row.available ? (
-                    <>
-                      <text x={0} y={top + 52} fontSize="24" fontWeight={700} fill={CHART.ink} style={{ fontVariantNumeric: "tabular-nums" }}>
-                        {fv !== null && fv !== undefined ? fv.toFixed(row.digits) : "–"}
-                        <tspan fontSize="12" fontWeight={400} fill={CHART.muted} dx="5">
-                          {row.unit}
-                        </tspan>
-                      </text>
-                      <text x={0} y={top + 71} fontSize="12" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
-                        {fb
-                          ? `usually ${fmtRange(fb.low, fb.high, row.digits)}`
-                          : row.threshold !== undefined
-                            ? `asks for a cuff at ${row.threshold} on 2 nights`
-                            : "baseline still forming"}
-                      </text>
-                      {row.note ? (
-                        <text x={0} y={top + 85} fontSize="11" fill={CHART.muted} fontStyle="italic">
-                          {row.note}
-                        </text>
-                      ) : null}
-                    </>
-                  ) : (
-                    <text x={0} y={top + 46} fontSize="12.5" fill={CHART.muted}>
-                      not available for this band
+                </g>
+              ))}
+              {!narrow ? (
+                row.kind === "bars" ? (
+                  <>
+                    <text x={0} y={top + 18} fontSize="12.5" fontWeight={700} fill={CHART.muted}>
+                      {row.label}
                     </text>
-                  )}
-                </>
+                    <text x={0} y={top + 37} fontSize="16" fontWeight={700} fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {fv !== null && fv !== undefined ? fv.toFixed(0) : "–"}
+                      <tspan fontSize="11.5" fontWeight={400} dx="5">
+                        of 100 · {row.note}
+                      </tspan>
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <text x={0} y={top + 18} fontSize="13" fontWeight={700} fill={CHART.ink}>
+                      {row.label}
+                    </text>
+                    <text x={0} y={top + 39} fontSize="19" fontWeight={700} fill={CHART.ink} style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {ff ? ff.value : fv !== null && fv !== undefined ? (row.key === "pulse" && fv > 0 ? "+" : "") + fmtSignedZero(fv, row.digits) : "–"}
+                      <tspan fontSize="11.5" fontWeight={400} fill={CHART.muted} dx="5">
+                        {row.unit}
+                      </tspan>
+                    </text>
+                    <text x={0} y={top + 54} fontSize="11.5" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {ff ? `usually ${ff.range}` : row.threshold !== undefined ? row.note : "baseline still forming"}
+                    </text>
+                  </>
+                )
               ) : (
-                <text x={4} y={top + 13} fontSize="11.5" fontWeight={700} fill={CHART.ink}>
+                <text x={4} y={top + 12} fontSize="11.5" fontWeight={700} fill={CHART.ink}>
                   {row.label}
-                  <tspan fontWeight={400} fill={CHART.muted}>
-                    {row.available ? ` (${row.unit})` : ": not available for this band"}
-                  </tspan>
+                  <tspan fontWeight={400} fill={CHART.muted}>{` (${row.unit}${row.note ? `; ${row.note}` : ""})`}</tspan>
                 </text>
               )}
-              {row.available ? (
+              {bandPath ? (
                 <>
-                  {bandPath ? <path d={bandPath} fill={CHART.band} opacity={0.75} /> : null}
-                  {row.threshold !== undefined ? (
-                    <>
-                      <line x1={gutterL} x2={gutterL + plotW} y1={y(row.threshold)} y2={y(row.threshold)} stroke={CHART.muted} strokeDasharray="5 4" />
-                      <text x={gutterL + 4} y={y(row.threshold) - 4} fontSize="10.5" fill={CHART.muted}>
-                        screen threshold {row.threshold}
-                      </text>
-                    </>
-                  ) : null}
-                  <path d={line} fill="none" stroke={CHART.ink} strokeWidth={1.8} strokeLinejoin="round" />
+                  <path d={bandPath} fill={CHART.band} opacity={0.9} />
+                  <path d={`M${hiPts.join("L")}`} fill="none" stroke={CHART.bandEdge} strokeWidth={1.2} />
+                  <path d={`M${loPts.join("L")}`} fill="none" stroke={CHART.bandEdge} strokeWidth={1.2} />
+                </>
+              ) : null}
+              {ri === 0 && bandStartNote >= 0 ? (
+                <text x={x(nights[bandStartNote].t) - 5} y={top + 12} fontSize="10.5" fill={CHART.accent} textAnchor="end">
+                  baseline needs 5 nights ›
+                </text>
+              ) : null}
+              {row.threshold !== undefined ? (
+                <>
+                  <line x1={gutterL} x2={gutterL + plotW} y1={y(row.threshold)} y2={y(row.threshold)} stroke={CHART.ink} strokeWidth={1.2} strokeDasharray="5 4" />
+                  <text x={gutterL + plotW - 4} y={y(row.threshold) - 4} fontSize="10.5" fontWeight={700} fill={CHART.ink} textAnchor="end" stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                    screen threshold +{row.threshold}
+                  </text>
+                </>
+              ) : null}
+              {row.kind === "bars" ? (
+                visIdx.map((i) => {
+                  const v = vals[i];
+                  if (v === null) return null;
+                  return <rect key={i} x={x(nights[i].t) - barW / 2} y={y(v)} width={barW} height={Math.max(0, y(0) - y(v))} fill="#aab5b1" rx={1.5} />;
+                })
+              ) : (
+                <>
+                  <path d={line} fill="none" stroke={CHART.ink} strokeWidth={2} strokeLinejoin="round" />
                   {visIdx.map((i) => {
                     const v = vals[i];
                     if (v === null) return null;
                     const n = nights[i];
                     const lv = n.result.level;
-                    const moved = row.key === "pulse" ? Boolean(n.pulse_screen_positive) : n.result.moved?.includes(row.key);
+                    const moved =
+                      row.key === "pulse" ? Boolean(n.pulse_screen_positive) : n.result.signals?.find((s) => s.key === row.key)?.direction === "worse";
                     const c = levelColors(lv);
                     const flagged = lv >= 1 && moved;
                     return (
@@ -259,24 +330,17 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
                       />
                     );
                   })}
-                  <text x={gutterL + plotW + 6} y={top + padT + 4} fontSize="10.5" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
-                    {hi.toFixed(row.digits)}
-                  </text>
-                  <text x={gutterL + plotW + 6} y={top + ROW_H - padB + 4} fontSize="10.5" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
-                    {lo.toFixed(row.digits)}
-                  </text>
                 </>
-              ) : null}
+              )}
             </g>
           );
         })}
-        <line x1={gutterL} x2={gutterL + plotW} y1={LANE_H + rows.length * ROW_H + 0.5} y2={LANE_H + rows.length * ROW_H + 0.5} stroke={CHART.hairline} />
+        <line x1={gutterL} x2={gutterL + plotW} y1={plotBottom + 0.5} y2={plotBottom + 0.5} stroke={CHART.hairline} />
 
-        {/* x axis */}
         {nights.map((n, i) =>
           i % labelEvery === 0 ? (
             <g key={n.date}>
-              <line x1={x(n.t)} x2={x(n.t)} y1={LANE_H + rows.length * ROW_H} y2={LANE_H + rows.length * ROW_H + 4} stroke={CHART.hairline} />
+              <line x1={x(n.t)} x2={x(n.t)} y1={plotBottom} y2={plotBottom + 4} stroke={CHART.hairline} />
               <text x={x(n.t)} y={height - 7} fontSize="11" textAnchor="middle" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
                 {fmtDateKey(n.date)}
               </text>
@@ -284,22 +348,21 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
           ) : null,
         )}
 
-        {/* hover */}
-        {hovered && hovered.t <= t ? (
-          <line x1={x(hovered.t)} x2={x(hovered.t)} y1={LANE_H} y2={LANE_H + rows.length * ROW_H} stroke={CHART.accent} strokeWidth={1} />
-        ) : null}
+        {hovered && hovered.t <= t ? <line x1={x(hovered.t)} x2={x(hovered.t)} y1={LANE_H} y2={plotBottom} stroke={CHART.accent} strokeWidth={1} /> : null}
 
-        {/* demo clock */}
         {t < t1 ? (
           <g>
-            <rect x={clockX} y={LANE_H} width={Math.max(0, gutterL + plotW - clockX)} height={rows.length * ROW_H} fill="#f3f5f3" opacity={0.85} />
-            <line x1={clockX} x2={clockX} y1={LANE_H - 4} y2={LANE_H + rows.length * ROW_H} stroke={CHART.accent} strokeWidth={2} />
+            <rect x={clockX} y={LANE_H} width={Math.max(0, gutterL + plotW - clockX)} height={plotBottom - LANE_H} fill="#f3f5f3" opacity={0.88} />
+            <line x1={clockX} x2={clockX} y1={LANE_H - 4} y2={plotBottom} stroke={CHART.accent} strokeWidth={2} />
             <text
               x={clockX + (clockX > gutterL + plotW - 150 ? -6 : 6)}
-              y={LANE_H + rows.length * ROW_H - 8}
+              y={plotBottom - 8}
               fontSize="11"
               fontWeight={700}
               fill={CHART.accent}
+              stroke="#fff"
+              strokeWidth={3}
+              paintOrder="stroke"
               textAnchor={clockX > gutterL + plotW - 150 ? "end" : "start"}
             >
               Demo clock · {fmtShortDate(t)}
@@ -307,15 +370,15 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
           </g>
         ) : null}
       </svg>
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.8rem] text-muted">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8rem] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-6 rounded-sm" style={{ background: CHART.band }} /> her usual range (personal baseline)
+          <span className="inline-block h-3 w-6 rounded-sm border" style={{ background: CHART.band, borderColor: CHART.bandEdge }} /> her usual range (median ± one robust sigma of her own nights)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="14" height="14" aria-hidden>
             <circle cx="7" cy="7" r="4" fill="#fff" stroke={CHART.ink} strokeWidth="1.8" />
           </svg>
-          signal moved, night not flagged
+          moved, night not flagged
         </span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="14" height="14" aria-hidden>
@@ -331,6 +394,7 @@ export function SignalChart({ patient, t, pulseThreshold }: { patient: Patient; 
         </span>
         {focus && !narrow ? <span className="tnum ml-auto">Values shown: night of {fmtDay(focus.t)}</span> : null}
       </div>
+      {missing.length ? <div className="mt-1 text-[0.8rem] text-muted">Not available for this band: {missing.join(", ")}.</div> : null}
     </div>
   );
 }

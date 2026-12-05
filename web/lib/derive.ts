@@ -1,14 +1,18 @@
 // View-model helpers shared by the clinician pages. Everything here is derived from the artifacts.
 
-import { capitalize, fmtRelative } from "./format";
+import { ENGINE_Z_MILD, ENGINE_Z_STRONG } from "./config";
+import { capitalize, fmtRelative, lowerFirst } from "./format";
 import { RULES } from "./rules";
 import { stateAt } from "./state";
+import { isCareEvent } from "./types";
 import type {
   CareEvent,
   Night,
+  NightResult,
   Patient,
   PatientIndex,
   PatientState,
+  LiveEvent,
   Response,
   TimelineEntry,
   Urgency,
@@ -29,10 +33,15 @@ export function latestNight(p: { nights: Night[] }, t: number): Night | null {
   return cur;
 }
 
-export function latestCare(p: { care: CareEvent[] }, t: number): CareEvent | null {
-  let cur: CareEvent | null = null;
-  for (const c of p.care ?? []) if (c.t <= t && (!cur || c.t >= cur.t)) cur = c;
-  return cur;
+/** Scripted care events plus the ones entered live in the clinician view, sorted, up to the clock. */
+export function careEvents(p: { care?: CareEvent[] | null }, t: number, live?: LiveEvent[] | null): CareEvent[] {
+  const liveCare: CareEvent[] = (live ?? []).filter(isCareEvent);
+  return [...(p.care ?? []), ...liveCare].filter((c) => c.t <= t).sort((a, b) => a.t - b.t);
+}
+
+export function latestCare(p: { care?: CareEvent[] | null }, t: number, live?: LiveEvent[] | null): CareEvent | null {
+  const all = careEvents(p, t, live);
+  return all.length ? all[all.length - 1] : null;
 }
 
 /** Last band data at or before the clock. Uses the trace when the full patient is loaded. */
@@ -59,80 +68,347 @@ export function urgencyRank(u: Urgency): number {
   return u ? (URG[u] ?? 0) : 0;
 }
 
+// ---- criteria: published or our own ----
+
+export type CriterionKind = "published" | "own";
+
+const PUBLISHED_SOURCES: [RegExp, string][] = [
+  [/ACOG/i, "ACOG"],
+  [/AWHONN/i, "AWHONN POST-BIRTH"],
+  [/Maternal Early Warning|Mhyre/i, "Maternal Early Warning Criteria"],
+  [/shock index/i, "Postpartum shock index"],
+];
+
+/** The published source a criterion names in its parentheses, or null when it is the team's own rule. */
+export function criterionSource(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const paren = text.match(/\(([^)]*)\)\s*$/);
+  if (!paren) return null;
+  for (const [re, name] of PUBLISHED_SOURCES) if (re.test(paren[1])) return name;
+  return null;
+}
+
+/** "published" when the criterion text names a published source in parentheses (ACOG, Maternal
+ * Early Warning Criteria, AWHONN POST-BIRTH, shock index); otherwise it is the team's own rule. */
+export function criterionKind(text: string | null | undefined): CriterionKind {
+  return criterionSource(text) ? "published" : "own";
+}
+
+/** "Published criterion" or "Our rule": the honest label to print before a criterion. */
+export function criterionLabel(text: string | null | undefined): string {
+  return criterionKind(text) === "published" ? "Published criterion" : "Our rule";
+}
+
+/** "Published criterion: Systolic 160 or more ... (ACOG ...)" or "Our rule: ...". */
+export function labelCriterion(text: string | null | undefined): string {
+  return text ? `${criterionLabel(text)}: ${text}` : "";
+}
+
+// ---- the ward ----
+
+/** Which single sentence a ward row shows. One per row, chosen by state. */
+export type WardKind =
+  | "routed" // Level 3, the care team has not acknowledged yet: the loudest thing on the page
+  | "in_care" // acknowledged, or the episode is closed and she is under care
+  | "checkin" // her phone is asking; waiting for her
+  | "reassured" // she answered; nothing to route
+  | "watch" // clinician only
+  | "stepped_down" // low-confidence night, stepped down one grade
+  | "single" // one signal moved alone: ignored by design
+  | "quiet"
+  | "nodata";
+
 export interface WardRow {
   patient: PatientIndex;
   state: PatientState;
   entry: TimelineEntry | null;
-  reason: { title: string; detail: string | null; note: string | null };
+  kind: WardKind;
+  /** The one sentence (title) and the evidence that supports it (detail). Never two verdicts. */
+  reason: { title: string; detail: string | null };
+  /** Set when the care team has it: "In care", and since when. */
+  care: { sinceT: number; how: "acknowledged" | "updated" } | null;
+  /** Routed and not acknowledged: when it was routed. */
+  routedT: number | null;
+  /** Ranking tier: unacknowledged Level 3 first, then Level 2, then acknowledged Level 3, then the rest. */
+  attention: number;
+  /** Last band data at or before the clock. */
   syncT: number | null;
+  /** When the latest night was scored (wake + 20 min), at or before the clock. */
+  scoredT: number | null;
 }
 
-/** The reason for the flag, in plain words. This is the star of the ward list. */
-export function topReason(
+/** The latest scored night at or before the clock. */
+export function lastScoredT(p: { timeline: TimelineEntry[] }, t: number): number | null {
+  let cur: number | null = null;
+  for (const e of p.timeline) {
+    if (e.t > t) break;
+    if (e.kind === "night") cur = e.t;
+  }
+  return cur;
+}
+
+/** When the patient first became routed in the current episode (the moment both sides were notified). */
+export function routedSince(p: PatientIndex, state: PatientState, t: number, live?: LiveEvent[] | null): number | null {
+  if (state.status !== "routed" || !state.episode) return null;
+  const start = state.episode.start_t;
+  const { list } = effectiveResponses(p, t, live ?? []);
+  for (const r of list) {
+    if (r.t < start) continue;
+    if (stateAt(p, r.t, live).status === "routed") return r.t;
+  }
+  return null;
+}
+
+/** "short sleep (2.7 h)" -> "short sleep 2.7 h"; "baseline still forming (6 nights)" -> "baseline still forming, 6 nights". */
+function plainReasons(text: string): string {
+  return text.replace(/short sleep \(([^)]*)\)/g, "short sleep $1").replace(/\s*\(([^)]*)\)/g, ", $1");
+}
+
+/** If this timeline entry is a night the engine stepped down one grade for low confidence, the
+ * reasons in plain words ("short sleep 2.7 h"); otherwise null. Uses the night result when the full
+ * patient is loaded, and the engine's own reason string otherwise. */
+export function steppedDown(entry: TimelineEntry | null, night?: Night | null): string | null {
+  if (!entry || entry.kind !== "night") return null;
+  if (night && night.date === entry.date) {
+    if (!night.result?.downgraded_from) return null;
+    const rs = night.result.confidence?.reasons ?? [];
+    return rs.length ? rs.map(plainReasons).join("; ") : "low confidence";
+  }
+  const m = entry.reason.match(/^Low-confidence night \((.*)\), so it is stepped down/);
+  return m ? plainReasons(m[1]) : null;
+}
+
+function hasSignals(e: TimelineEntry): boolean {
+  return e.grade === "single" || e.grade === "mild" || e.grade === "strong";
+}
+
+/** The one sentence for a ward row, in plain words, chosen by state. This is the star of the list. */
+export function wardReason(
   p: PatientIndex,
   state: PatientState,
   entry: TimelineEntry | null,
   t: number,
-): WardRow["reason"] {
-  const care = latestCare(p, t);
-  if (!entry) return { title: "No nights scored yet", detail: null, note: null };
-  const signalDetail = entry.grade !== "none" && entry.grade !== "unscored" ? entry.detail : null;
+  opts: { live?: LiveEvent[] | null; night?: Night | null } = {},
+): Pick<WardRow, "kind" | "reason" | "care" | "routedT"> {
+  const none = { care: null, routedT: null };
+  if (!entry) return { kind: "nodata", reason: { title: "No nights scored yet.", detail: null }, ...none };
+  const care = latestCare(p, t, opts.live);
+  const down = steppedDown(entry, opts.night);
+  const when = entry.kind === "night" ? "Last night" : "Latest";
+
   switch (state.status) {
     case "routed": {
-      const ack = state.acknowledged_t
-        ? `Care team acknowledged ${fmtRelative(state.acknowledged_t, t)}${care ? `. ${care.text}` : ""}`
-        : "Waiting for the care team to acknowledge";
-      return { title: capitalize(state.route), detail: state.criterion ? `Criterion: ${state.criterion}` : signalDetail, note: ack };
+      if (state.acknowledged_t !== null) {
+        return {
+          kind: "in_care",
+          reason: {
+            title: care?.text ?? "Acknowledged by the care team.",
+            detail: `Routed for: ${state.route ?? "her answers"}.`,
+          },
+          care: { sinceT: state.acknowledged_t, how: "acknowledged" },
+          routedT: null,
+        };
+      }
+      return {
+        kind: "routed",
+        reason: { title: `${capitalize(state.route)}.`, detail: state.criterion ? labelCriterion(state.criterion) : null },
+        care: null,
+        routedT: routedSince(p, state, t, opts.live),
+      };
+    }
+    case "under_care": {
+      const still = entry.level >= 1 && hasSignals(entry);
+      return {
+        kind: "in_care",
+        reason: {
+          title: care?.text ?? "Seen by the care team. Monitoring continues.",
+          detail: still ? `${when} still away from her baseline: ${lowerFirst(entry.detail)}` : null,
+        },
+        care: care ? { sinceT: care.t, how: "updated" } : null,
+        routedT: null,
+      };
     }
     case "checkin": {
       const kind = state.prompt?.kind ?? state.episode?.kind;
-      const needsCuff = kind ? RULES.checkins[kind]?.needs_cuff : false;
-      const waiting =
-        state.route && state.route !== "waiting for her answers"
-          ? capitalize(state.route)
-          : needsCuff
-            ? "Check-in and cuff reading requested on her phone; waiting for her"
-            : "Check-in sent to her phone; waiting for her answers";
-      return { title: entry.reason, detail: signalDetail, note: waiting };
+      const needsCuff = kind ? Boolean(RULES.checkins[kind]?.needs_cuff) : false;
+      const since = state.prompt?.since_t ?? state.episode?.start_t ?? entry.t;
+      const ago = fmtRelative(since, t);
+      const sent = ago === "just now" ? "just now" : ago;
+      const route = state.route ?? "";
+      let title: string;
+      if (!route || route.startsWith("waiting for")) {
+        title = needsCuff
+          ? `Check-in and cuff reading requested ${sent}; waiting for her.`
+          : `Check-in sent to her phone ${sent}; waiting for her answers.`;
+      } else {
+        title = `${capitalize(route)}. Check-in opened ${sent}.`;
+      }
+      // why it was sent: the latest flagged entry of this episode, in real units
+      let why: TimelineEntry | null = null;
+      for (const e of p.timeline) {
+        if (e.t > t) break;
+        if (e.t >= since && e.level >= 2) why = e;
+      }
+      const src = why ?? entry;
+      return { kind: "checkin", reason: { title, detail: `Sent because: ${lowerFirst(src.detail)}` }, ...none };
     }
     case "reassured":
-      return { title: capitalize(state.route) || "She answered; nothing to route", detail: signalDetail ?? entry.reason, note: null };
-    case "under_care":
       return {
-        title: care?.text ?? "Seen by the care team. Back to routine monitoring.",
-        detail: entry.level > 0 ? entry.reason : entry.headline,
-        note: null,
+        kind: "reassured",
+        reason: {
+          title: `She answered: ${state.route ?? "nothing to route"}.`,
+          detail: hasSignals(entry) ? `${when}: ${lowerFirst(entry.detail)}` : null,
+        },
+        ...none,
       };
     case "watch":
-      return { title: entry.reason, detail: signalDetail, note: null };
-    default:
-      return {
-        title: entry.resolved ? entry.reason : entry.headline,
-        detail: entry.grade === "single" ? `${entry.detail} Ignored by design.` : entry.grade === "unscored" ? entry.detail : null,
-        note: null,
-      };
+      if (down) {
+        return {
+          kind: "stepped_down",
+          reason: { title: `Low-confidence night (${down}): stepped down one grade to a watch.`, detail: entry.detail },
+          ...none,
+        };
+      }
+      return { kind: "watch", reason: { title: entry.reason, detail: entry.detail || null }, ...none };
+    default: {
+      if (down) {
+        return {
+          kind: "stepped_down",
+          reason: { title: `Low-confidence night (${down}): stepped down one grade, no action.`, detail: entry.detail },
+          ...none,
+        };
+      }
+      if (entry.grade === "single") {
+        return { kind: "single", reason: { title: "Ignored by design (one signal):", detail: lowerFirst(entry.detail) }, ...none };
+      }
+      if (entry.grade === "unscored") {
+        return { kind: "quiet", reason: { title: `${entry.headline}.`, detail: entry.detail }, ...none };
+      }
+      return { kind: "quiet", reason: { title: entry.resolved ? "Back within her usual range." : "Within her usual range.", detail: null }, ...none };
+    }
   }
+}
+
+/** Ranking tier. Unacknowledged "contact care team" is first; a row the care team already has
+ * drops below anything still waiting on someone. */
+export function attentionRank(state: PatientState): number {
+  if (state.status === "routed") return state.acknowledged_t === null ? 5 : 3;
+  if (state.level >= 2) return 4;
+  if (state.status === "under_care") return 1;
+  if (state.level >= 1) return 2;
+  return 0;
 }
 
 export function buildWardRows(
   patients: PatientIndex[],
   t: number,
-  live: Record<string, Response[]>,
+  live: Record<string, LiveEvent[]>,
   full?: Map<string, Patient> | null,
 ): WardRow[] {
-  const rows = patients.map((p) => {
-    const state = stateAt(p, t, live[p.id]);
+  const rows: WardRow[] = patients.map((p) => {
+    const lv = live[p.id];
+    const state = stateAt(p, t, lv);
     const entry = latestEntry(p, t);
-    return { patient: p, state, entry, reason: topReason(p, state, entry, t), syncT: lastSyncT(p, t, full?.get(p.id)) };
+    const fp = full?.get(p.id) ?? null;
+    const night = entry && fp ? (fp.nights.find((n) => n.date === entry.date) ?? null) : null;
+    return {
+      patient: p,
+      state,
+      entry,
+      ...wardReason(p, state, entry, t, { live: lv, night }),
+      attention: attentionRank(state),
+      syncT: lastSyncT(p, t, fp),
+      scoredT: lastScoredT(p, t),
+    };
   });
   rows.sort(
     (a, b) =>
-      b.state.level - a.state.level ||
+      b.attention - a.attention ||
       urgencyRank(b.state.urgency) - urgencyRank(a.state.urgency) ||
+      b.state.level - a.state.level ||
       b.state.score - a.state.score ||
       a.patient.id.localeCompare(b.patient.id),
   );
   return rows;
+}
+
+/** The ward in two labeled groups, each ranked: postpartum patients, and background real bands. */
+export function splitWard(rows: WardRow[]): { postpartum: WardRow[]; background: WardRow[] } {
+  return {
+    postpartum: rows.filter((r) => r.patient.delivered !== null),
+    background: rows.filter((r) => r.patient.delivered === null),
+  };
+}
+
+// ---- night counts (the false-alarm answer) ----
+
+export interface NightCounts {
+  people: number;
+  /** Nights with a formed baseline. */
+  nights: number;
+  /** Nothing moved. */
+  quiet: number;
+  /** One signal moved alone and was ignored (not stepped down). */
+  single: number;
+  /** Stepped down one grade for low confidence, in total and split by where the night ended. */
+  steppedDown: number;
+  steppedDownToQuiet: number;
+  steppedDownToWatch: number;
+  /** Level 1 nights: clinician only. */
+  watch: number;
+  /** Level 2 nights: her phone asks. */
+  checkin: number;
+}
+
+/** Count scored nights by outcome, with the same definitions as engine/herbaseline/stats.py. */
+export function countNights(patients: { nights: Night[] }[]): NightCounts {
+  const c: NightCounts = { people: patients.length, nights: 0, quiet: 0, single: 0, steppedDown: 0, steppedDownToQuiet: 0, steppedDownToWatch: 0, watch: 0, checkin: 0 };
+  for (const p of patients) {
+    for (const n of p.nights) {
+      const r = n.result;
+      if (!r || r.grade === "unscored") continue;
+      c.nights++;
+      if (r.level === 1) c.watch++;
+      if (r.level === 2) c.checkin++;
+      if (r.downgraded_from) {
+        c.steppedDown++;
+        if (r.level === 0) c.steppedDownToQuiet++;
+        else if (r.level === 1) c.steppedDownToWatch++;
+      }
+      if (r.level === 0 && r.grade === "single" && !r.downgraded_from) c.single++;
+      if (r.level === 0 && r.grade === "none") c.quiet++;
+    }
+  }
+  return c;
+}
+
+// ---- "ask the engine why not" ----
+
+/** For a night the engine stayed quiet on (or stepped down), what would have had to be different
+ * for it to count. Derived from the night's own signals and the engine's grading rule:
+ * two signals clearly off is a clear night; three moved, or two with one clearly off, is a mild
+ * one (a watch); anything less is ignored. Returns null when nothing truthful can be said. */
+export function whyNotFlagged(r: NightResult | null | undefined): string | null {
+  if (!r || r.grade === "unscored" || !Array.isArray(r.signals)) return null;
+  const moved = r.signals.filter((s) => s.z >= ENGINE_Z_MILD);
+  const clear = moved.filter((s) => s.z >= ENGINE_Z_STRONG).length;
+  const n = moved.length;
+
+  if (r.downgraded_from) {
+    // the short-sleep penalty halves confidence; without it, would the night still be low confidence?
+    const short = r.confidence.reasons.some((x) => x.startsWith("short sleep"));
+    const onlyShort = short && r.confidence.value / 0.5 >= 0.55;
+    const cond = onlyShort ? "With enough sleep to trust the night" : "On a night the engine could trust";
+    return r.downgraded_from === "strong"
+      ? `${cond}, this would have counted as a clear multi-signal night; two of those in a row prompt a check-in.`
+      : `${cond}, this would have been a watch (clinician only; she is not asked anything).`;
+  }
+  if (r.grade !== "single" && r.grade !== "none") return null;
+  if (n === 0) return "Two signals clearly off, or three outside her usual range on the same night, would have made it a watch.";
+  if (n === 1 && clear === 1) return "One more signal outside her usual range on the same night would have made it a watch.";
+  if (n === 1) return "One more signal clearly off, or two more outside her usual range, would have made it a watch.";
+  if (n === 2 && clear === 0) return "A third signal outside her usual range, or either of these two moving further, would have made it a watch.";
+  return null;
 }
 
 // ---- patient event list ----
@@ -148,13 +424,13 @@ export interface PatientEvent {
 }
 
 /** Responses that count at time t: live ones replace the script once any exist. */
-export function effectiveResponses(p: PatientIndex, t: number, live: Response[]): { list: Response[]; live: boolean } {
-  const lv = live.filter((r) => r.t <= t);
+export function effectiveResponses(p: PatientIndex, t: number, live: LiveEvent[]): { list: Response[]; live: boolean } {
+  const lv = live.filter((r): r is Response => !isCareEvent(r) && r.t <= t);
   if (lv.length) return { list: [...lv].sort((a, b) => a.t - b.t), live: true };
   return { list: (p.scripted ?? []).filter((r) => r.t <= t).sort((a, b) => a.t - b.t), live: false };
 }
 
-export function buildEvents(p: PatientIndex, t: number, live: Response[]): PatientEvent[] {
+export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): PatientEvent[] {
   const out: PatientEvent[] = [];
   const { list: responses, live: isLive } = effectiveResponses(p, t, live);
   type Src =
@@ -164,7 +440,7 @@ export function buildEvents(p: PatientIndex, t: number, live: Response[]): Patie
   const srcs: Src[] = [
     ...p.timeline.filter((e) => e.t <= t).map((e) => ({ t: e.t, order: 0, src: "entry" as const, e })),
     ...responses.map((r) => ({ t: r.t, order: 1, src: "resp" as const, r })),
-    ...(p.care ?? []).filter((c) => c.t <= t).map((c) => ({ t: c.t, order: 2, src: "care" as const, c })),
+    ...careEvents(p, t, live).map((c) => ({ t: c.t, order: 2, src: "care" as const, c })),
   ].sort((a, b) => a.t - b.t || a.order - b.order);
 
   let prev: PatientState | null = null;
@@ -246,7 +522,7 @@ export interface DayCell {
   future: boolean;
 }
 
-export function buildDayCells(p: PatientIndex, t: number, live: Response[]): DayCell[] {
+export function buildDayCells(p: PatientIndex, t: number, live: LiveEvent[]): DayCell[] {
   const byDate = new Map<string, TimelineEntry[]>();
   for (const e of p.timeline) {
     const a = byDate.get(e.date) ?? [];

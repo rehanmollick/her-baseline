@@ -14,6 +14,13 @@ const TONE = [
   "bg-l3-bg text-l3 border-[#efa3ae]",
 ] as const;
 
+const OUTLINE = [
+  "bg-surface text-l0 border-[#c9d3cf]",
+  "bg-surface text-l1 border-[#ebcf8c]",
+  "bg-surface text-l2 border-[#f2b994]",
+  "bg-surface text-l3 border-[#efa3ae]",
+] as const;
+
 const DOT = ["bg-[var(--l0-solid)]", "bg-[var(--l1-solid)]", "bg-[var(--l2-solid)]", "bg-[var(--l3-solid)]"] as const;
 
 /** Level chip: color plus a text label, always. Level 3 states its urgency. */
@@ -22,22 +29,27 @@ export function LevelChip({
   urgency = null,
   size = "md",
   showNumber = false,
+  subdued = false,
   className = "",
 }: {
   level: number;
   urgency?: Urgency;
   size?: keyof typeof SIZE;
   showNumber?: boolean;
+  /** Outline only: the level still reads (color + label) but it no longer shouts. Used once the
+   * care team has acknowledged, so an unacknowledged row stays the loudest thing on the page. */
+  subdued?: boolean;
   className?: string;
 }) {
   const lv = Math.max(0, Math.min(3, Math.round(level)));
-  const urgent = lv === 3 && urgency === "now";
+  const urgent = lv === 3 && urgency === "now" && !subdued;
   const u = lv === 3 ? urgencyLabel(urgency) : null;
-  const tone = urgent ? "bg-[var(--l3-solid)] text-white border-[var(--l3-solid)]" : TONE[lv];
+  const tone = urgent ? "bg-[var(--l3-solid)] text-white border-[var(--l3-solid)]" : subdued ? OUTLINE[lv] : TONE[lv];
   return (
     <span
       data-level={lv}
       data-urgency={urgency ?? ""}
+      data-subdued={subdued ? "true" : undefined}
       className={`inline-flex items-center rounded-full border font-bold leading-tight whitespace-nowrap ${SIZE[size]} ${tone} ${className}`}
     >
       <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${urgent ? "bg-white" : DOT[lv]}`} />

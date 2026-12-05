@@ -8,7 +8,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { CLOCK_SPEEDS } from "./config";
 import { loadIndex } from "./data";
 import { setTzOffsetMin } from "./format";
-import type { Answers, CheckinKind, Response } from "./types";
+import { isCareEvent } from "./types";
+import type { Answers, CheckinKind, LiveEvent, Response } from "./types";
 
 const CLOCK_KEY = "herbaseline:clock:v1";
 const LIVE_KEY = "herbaseline:live:v1";
@@ -31,11 +32,17 @@ interface ClockState {
   range: ClockRange | null;
 }
 
-type LiveMap = Record<string, Response[]>;
+type LiveMap = Record<string, LiveEvent[]>;
 
 const SERVER_CLOCK: ClockState = { t: 0, playing: false, speed: CLOCK_SPEEDS[1].msPerSec, ready: false, range: null };
-const EMPTY: Response[] = [];
+const EMPTY: LiveEvent[] = [];
 const EMPTY_MAP: LiveMap = {};
+export const DEFAULT_ACK_TEXT = "Acknowledged in the clinician view";
+
+/** Only her own responses (check-in answers and cuff readings), without live care events. */
+export function liveResponses(list: LiveEvent[] | null | undefined): Response[] {
+  return (list ?? []).filter((r): r is Response => !isCareEvent(r));
+}
 
 let clock: ClockState = SERVER_CLOCK;
 let liveMap: LiveMap = EMPTY_MAP;
@@ -46,6 +53,8 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let lastTick = 0;
 let lastPersist = 0;
 let started = false;
+/** index.generated_at of the artifacts this clock value belongs to. */
+let artifactStamp: string | null = null;
 
 function emitClock() {
   clockListeners.forEach((l) => l());
@@ -64,7 +73,7 @@ function persistClock(force = false) {
   if (!force && now - lastPersist < 250) return;
   lastPersist = now;
   try {
-    localStorage.setItem(CLOCK_KEY, JSON.stringify({ t: clock.t, speed: clock.speed }));
+    localStorage.setItem(CLOCK_KEY, JSON.stringify({ t: clock.t, speed: clock.speed, gen: artifactStamp }));
   } catch {
     /* private mode: the clock still works in this tab */
   }
@@ -167,14 +176,20 @@ function start() {
   loadIndex()
     .then((ix) => {
       setTzOffsetMin(ix.tz_offset_min);
-      const range: ClockRange = ix.demo;
+      const range: ClockRange = { ...ix.demo, default: clamp(ix.demo.default, ix.demo) };
+      artifactStamp = ix.generated_at ?? null;
       let t = range.default;
       let speed = clock.speed;
       try {
         const raw = localStorage.getItem(CLOCK_KEY);
         if (raw) {
-          const v = JSON.parse(raw) as { t?: number; speed?: number };
-          if (typeof v.t === "number" && Number.isFinite(v.t)) t = v.t;
+          const v = JSON.parse(raw) as { t?: number; speed?: number; gen?: string | null };
+          // A value saved by the app against an older build of the artifacts is stale (the range and
+          // the stories may have moved): start from the default again. A bare {t} (the screenshot
+          // scripts and tests write one) is taken as is. Either way it is clamped to the range.
+          const savedByApp = "gen" in v || "speed" in v;
+          const stale = savedByApp && (v.gen ?? null) !== artifactStamp;
+          if (!stale && typeof v.t === "number" && Number.isFinite(v.t)) t = v.t;
           if (typeof v.speed === "number" && CLOCK_SPEEDS.some((s) => s.msPerSec === v.speed)) speed = v.speed;
         }
       } catch {
@@ -288,8 +303,12 @@ export function useClock(): Clock {
 }
 
 export interface Live {
-  /** Responses entered in the app for this patient, each stamped with the demo clock. */
-  responses: Response[];
+  /** Everything entered in the app for this patient, each stamped with the demo clock: her check-in
+   * answers and cuff readings, plus care-team acknowledgements from the clinician view. Pass this
+   * straight to stateAt, which separates the two. */
+  responses: LiveEvent[];
+  /** The clinician acknowledges the routed patient. Syncs to her phone like any live response. */
+  addCareAck: (text?: string) => void;
   addCheckin: (kind: CheckinKind, answers: Answers) => void;
   addCuff: (systolic: number, diastolic: number, heartRate?: number | null) => void;
   reset: () => void;
@@ -304,7 +323,7 @@ export function useLive(patientId: string | null | undefined): Live {
   const responses = (patientId && map[patientId]) || EMPTY;
 
   const add = useCallback(
-    (r: Response) => {
+    (r: LiveEvent) => {
       if (!patientId) return;
       const cur = readLive();
       writeLive({ ...cur, [patientId]: [...(cur[patientId] ?? []), r] });
@@ -323,6 +342,10 @@ export function useLive(patientId: string | null | undefined): Live {
     },
     [add],
   );
+  const addCareAck = useCallback(
+    (text?: string) => add({ t: Math.round(clock.t), type: "care_ack", text: text ?? DEFAULT_ACK_TEXT }),
+    [add],
+  );
   const reset = useCallback(() => {
     if (!patientId) return;
     const cur = { ...readLive() };
@@ -330,11 +353,14 @@ export function useLive(patientId: string | null | undefined): Live {
     writeLive(cur);
   }, [patientId]);
 
-  return useMemo(() => ({ responses, addCheckin, addCuff, reset }), [responses, addCheckin, addCuff, reset]);
+  return useMemo(
+    () => ({ responses, addCheckin, addCuff, addCareAck, reset }),
+    [responses, addCheckin, addCuff, addCareAck, reset],
+  );
 }
 
 /** Live responses for every patient (the ward list needs all of them). */
-export function useAllLive(): Record<string, Response[]> {
+export function useAllLive(): Record<string, LiveEvent[]> {
   return useSyncExternalStore(
     subscribeLive,
     () => liveMap,

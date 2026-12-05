@@ -1,0 +1,171 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { LevelChip } from "@/components/ui/LevelChip";
+import { fmtRelative, levelColors } from "@/lib/format";
+import type { Night, Patient, PatientState, TimelineEntry } from "@/lib/types";
+import { criterionKind } from "./fmt";
+import { actionCopy, handoverNote, scheduleComparison, scheduleLine, type CareInfo } from "./model";
+import { InCareBadge, LiveBadge } from "./parts";
+
+const PREECLAMPSIA_LINE = "Postpartum preeclampsia can appear days to weeks after birth, often after she has gone home. A raised reading at this stage should not wait for the routine visit.";
+
+export function ActionPanel({
+  patient,
+  state,
+  care,
+  night,
+  entry,
+  t,
+  pulseThreshold,
+  onAcknowledge,
+}: {
+  patient: Patient;
+  state: PatientState;
+  care: CareInfo;
+  night: Night | null;
+  entry: TimelineEntry | null;
+  t: number;
+  pulseThreshold?: number;
+  onAcknowledge: () => void;
+}) {
+  const [handover, setHandover] = useState(false);
+  const kind = state.episode?.kind ?? null;
+  const hypertensive = kind === "hypertensive" || patient.condition === "hypertensive";
+  const c = levelColors(state.level);
+  const { headline, body } = actionCopy(patient, state, care);
+  const sched = scheduleComparison(patient, t);
+  const published = criterionKind(state.criterion) === "published";
+  const routed = state.status === "routed";
+  const acked = routed && state.acknowledged_t !== null;
+
+  return (
+    <section className="card overflow-hidden" data-testid="action-panel" data-acknowledged={acked ? "1" : "0"}>
+      <div className="border-l-[6px] p-4 sm:p-5" style={{ borderColor: care.inCare ? "var(--ink)" : c.solid }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="eyebrow">Suggested action</div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {care.inCare ? <InCareBadge /> : null}
+            <LevelChip level={state.level} urgency={state.urgency} size="sm" />
+          </div>
+        </div>
+        <div className="font-title mt-2 text-[1.5rem] font-medium leading-snug" data-testid="action-headline">
+          {headline}
+        </div>
+        <p className="mt-1.5 text-[0.96rem]">{body}</p>
+
+        {state.criterion ? (
+          <div className="mt-3 rounded-lg border border-hairline-strong bg-surface-2 p-3">
+            <div className="eyebrow">{published ? "Published criterion" : "Our rule (not a published criterion)"}</div>
+            <div className="mt-0.5 text-[0.95rem] font-bold">{state.criterion}</div>
+          </div>
+        ) : null}
+
+        {routed ? (
+          acked ? (
+            <div className="mt-3 rounded-lg border-[1.5px] border-ink bg-surface p-3" data-testid="ack-state">
+              <div className="tnum flex flex-wrap items-center gap-2 text-[0.98rem] font-bold">
+                <InCareBadge>In care</InCareBadge>
+                <span>In care · acknowledged {fmtRelative(state.acknowledged_t as number, t)}</span>
+                {care.latest?.live ? <LiveBadge /> : null}
+              </div>
+              {care.latest ? <p className="mt-1 text-[0.92rem] text-ink-2">{care.latest.text}</p> : null}
+              <p className="mt-1 text-[0.84rem] text-muted">Her phone now says her care team is on this.</p>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-ink-2 p-3">
+              <button type="button" className="btn btn-primary" data-testid="ack-button" onClick={onAcknowledge}>
+                Acknowledge
+              </button>
+              <span className="min-w-0 flex-1 text-[0.9rem] text-ink-2">
+                <strong>Not yet acknowledged by the care team.</strong> Acknowledging tells her phone that someone is on this.
+              </span>
+            </div>
+          )
+        ) : null}
+
+        {sched ? (
+          <div className="mt-3 border-t border-hairline pt-3" data-testid="schedule-comparison">
+            <div className="eyebrow">Schedule comparison (not an outcome)</div>
+            <p className="tnum mt-0.5 text-[0.92rem] text-ink-2">{scheduleLine(sched)}</p>
+          </div>
+        ) : null}
+
+        {hypertensive ? <p className="mt-3 border-t border-hairline pt-3 text-[0.9rem] text-ink-2">{PREECLAMPSIA_LINE}</p> : null}
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-hairline pt-3">
+          <p className="min-w-0 flex-1 text-[0.8rem] text-muted">Flags and routes only. This is not a diagnosis; clinical judgement decides what happens next.</p>
+          <button type="button" className="btn btn-sm shrink-0" data-testid="handover-button" onClick={() => setHandover(true)}>
+            Copy handover note
+          </button>
+        </div>
+      </div>
+      {handover ? (
+        <HandoverModal text={handoverNote({ patient, state, night, entry, care, t, pulseThreshold })} tag={patient.tag} onClose={() => setHandover(false)} />
+      ) : null}
+    </section>
+  );
+}
+
+function HandoverModal({ text, tag, onClose }: { text: string; tag: string; onClose: () => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [copied, setCopied] = useState<"" | "ok" | "manual">("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      // clipboard blocked (permissions or an insecure origin): select the text so Ctrl/Cmd+C works
+      ref.current?.focus();
+      ref.current?.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      setCopied(ok ? "ok" : "manual");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(20,33,30,0.45)] p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Handover note" onClick={onClose}>
+      <div className="card flex max-h-[calc(100vh-7rem)] w-full max-w-[46rem] flex-col p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="section-title">Handover note</h2>
+            <p className="mt-0.5 text-[0.88rem] text-muted">
+              SBAR, written from the same explanation the page shows. {/real/i.test(tag) ? "Real band data." : "Simulated patient."} Plain text, ready to paste.
+            </p>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <textarea
+          ref={ref}
+          readOnly
+          value={text}
+          data-testid="handover-text"
+          className="tnum mt-3 min-h-[18rem] w-full flex-1 resize-none rounded-lg border border-hairline-strong bg-surface-2 p-3 text-[0.84rem] leading-[1.45] text-ink"
+          spellCheck={false}
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-primary" data-testid="handover-copy" onClick={copy}>
+            {copied === "ok" ? "Copied" : "Copy to clipboard"}
+          </button>
+          <span className="text-[0.86rem] text-muted" aria-live="polite">
+            {copied === "ok" ? "The note is on the clipboard." : copied === "manual" ? "The text is selected: press Ctrl or Cmd + C." : "Flag and route only; not a diagnosis."}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

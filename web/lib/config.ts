@@ -16,3 +16,10 @@ export const CLOCK_SPEEDS: { label: string; msPerSec: number }[] = [
 
 // Fallback only; the real value comes from index.json (tz_offset_min).
 export const DEFAULT_TZ_OFFSET_MIN = -360;
+
+// Mirrors engine/herbaseline/engine/signals.py. Used only to explain a night's grade in words
+// ("what would have had to be different"); the grades themselves come from the artifacts.
+/** A signal counts as moved at this many spreads from her median, in the adverse direction. */
+export const ENGINE_Z_MILD = 1.0;
+/** A signal counts as clearly off at this many spreads. */
+export const ENGINE_Z_STRONG = 1.5;

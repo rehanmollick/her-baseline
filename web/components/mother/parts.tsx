@@ -1,4 +1,14 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+/**
+ * Where presenter-only shortcuts are drawn: a node OUTSIDE her phone screen (the side panel on
+ * desktop, the "Demo controls" disclosure on a real phone). Null means there is nowhere to put
+ * them, and they are not drawn at all.
+ */
+export const DemoSlotContext = createContext<HTMLElement | null>(null);
 
 /** Big, calm primitives for the phone. Every tap target is at least 48px tall. */
 
@@ -22,7 +32,7 @@ export function BigButton({
   // Text colors are marked important: the global `a { color: inherit }` rule is unlayered and
   // would otherwise win over utilities when this renders as a link.
   const tone = {
-    primary: "bg-accent !text-white border-accent active:bg-accent-strong",
+    primary: "bg-accent !text-[var(--on-accent,#fff)] border-accent active:bg-accent-strong",
     secondary: "bg-surface !text-ink border-hairline-strong active:bg-accent-soft",
     urgent: "bg-[var(--l3-solid)] !text-white border-[var(--l3-solid)]",
     "urgent-outline": "bg-surface !text-l3 border-[var(--l3-solid)]",
@@ -69,7 +79,10 @@ export function TextAction({
   );
 }
 
-/** Presenter-only shortcut. Clearly marked "Demo" so nobody mistakes it for product. */
+/**
+ * Presenter-only shortcut. It never appears inside her app: it is portalled into the presenter
+ * controls beside (or under) the phone, so a screen recording of the phone shows only product.
+ */
 export function DemoAction({
   children,
   onClick,
@@ -79,15 +92,18 @@ export function DemoAction({
   onClick: () => void;
   testId?: string;
 }) {
-  return (
+  const slot = useContext(DemoSlotContext);
+  if (!slot) return null;
+  return createPortal(
     <button
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className="mx-auto flex min-h-[48px] cursor-pointer items-center justify-center rounded-full border border-dashed border-hairline-strong px-4 text-[0.86rem] font-semibold text-muted"
+      className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-surface px-4 text-[0.92rem] font-semibold text-ink-2 hover:border-accent"
     >
       {children}
-    </button>
+    </button>,
+    slot,
   );
 }
 

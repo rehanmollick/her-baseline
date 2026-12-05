@@ -63,8 +63,8 @@ export const CHART = {
   muted: "#55635f",
   grid: "#e3e8e5",
   hairline: "#b9c3bf",
-  band: "#cfe3e0",
-  bandEdge: "#9cc3be",
+  band: "#a9d3cd",
+  bandEdge: "#4f9a91",
   accent: "#0e5a54",
   sleep: "#eef1f6",
 };
@@ -73,4 +73,30 @@ export const CHART = {
 export function fmtRange(low: number, high: number, digits: number): string {
   const d = low.toFixed(digits) === high.toFixed(digits) && low !== high ? digits + 1 : digits;
   return `${low.toFixed(d)} to ${high.toFixed(d)}`;
+}
+
+/** Two to four round tick values inside [lo, hi]. */
+export function niceTicks(lo: number, hi: number, target = 3): number[] {
+  const span = hi - lo;
+  if (!(span > 0)) return [lo];
+  const raw = span / target;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= target + 0.5) ?? 10 * mag;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Number(v.toFixed(6)));
+  return out;
+}
+
+export function tickDigits(ticks: number[]): number {
+  return ticks.some((v) => Math.abs(v * 10 - Math.round(v * 10)) > 1e-6) ? 2 : ticks.some((v) => Math.abs(v - Math.round(v)) > 1e-6) ? 1 : 0;
+}
+
+/** q-th quantile (0..1) of a list of numbers. */
+export function quantile(values: number[], q: number): number {
+  if (!values.length) return NaN;
+  const s = [...values].sort((a, b) => a - b);
+  const i = (s.length - 1) * q;
+  const a = Math.floor(i);
+  const b = Math.ceil(i);
+  return s[a] + (s[b] - s[a]) * (i - a);
 }

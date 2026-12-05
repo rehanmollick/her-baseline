@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { RULES, applyResponses } from "@/lib/rules";
 import type { CheckinKind, CuffResponse, Patient, PatientState } from "@/lib/types";
-import { BackBar, BigButton, Card, DemoAction } from "./parts";
+import { BackBar, BigButton, Card, DemoAction, TextAction } from "./parts";
 
 export type CuffStage = "intro" | "entry" | "wait";
 
@@ -38,8 +38,8 @@ function NumberField({
   small?: boolean;
 }) {
   const bump = (d: number) => {
-    const cur = parseInt(value, 10);
-    const base = Number.isFinite(cur) ? cur + d : start;
+    const cur = Math.round(Number(value.replace(",", ".")));
+    const base = value !== "" && Number.isFinite(cur) ? cur + d : start;
     onChange(String(Math.max(range[0], Math.min(range[1], base))));
   };
   const stepBtn =
@@ -57,11 +57,11 @@ function NumberField({
           id={testId}
           data-testid={testId}
           inputMode="numeric"
-          pattern="[0-9]*"
           autoComplete="off"
           value={value}
           placeholder="—"
-          onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+          // A decimal point is kept as typed so saving can round it out loud, not silently.
+          onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, "").slice(0, 5))}
           className={`tnum h-[56px] min-w-0 flex-1 rounded-2xl border-2 border-hairline-strong bg-surface text-center font-bold text-ink placeholder:text-hairline-strong focus:border-accent focus:outline-none ${
             small ? "text-[1.5rem]" : "text-[2rem]"
           }`}
@@ -105,6 +105,7 @@ export function CuffFlow({
   onSave,
   onDone,
   onCancel,
+  onSkipWait,
 }: {
   patient: Patient;
   state: PatientState;
@@ -113,12 +114,17 @@ export function CuffFlow({
   onSave: (systolic: number, diastolic: number, pulse: number | null) => void;
   onDone: () => void;
   onCancel: () => void;
+  /** Presenter shortcut: the demo clock jumps ahead by the wait, so the two readings are stamped apart. */
+  onSkipWait: () => void;
 }) {
   const [stage, setStage] = useState<CuffStage>(initialStage);
   const [sys, setSys] = useState("");
   const [dia, setDia] = useState("");
   const [pulse, setPulse] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [canSwap, setCanSwap] = useState(false);
+  // Her answers already sent her to the care team today. The reading still helps them.
+  const alreadyRouted = state.status === "routed";
 
   const required = RULES.blood_pressure.readings_required;
   const waitMinutes = RULES.blood_pressure.minutes_between;
@@ -131,6 +137,7 @@ export function CuffFlow({
   const edit = (set: (v: string) => void) => (v: string) => {
     set(v);
     setError(null);
+    setCanSwap(false);
   };
 
   const fillScript = () => {
@@ -141,19 +148,48 @@ export function CuffFlow({
     setError(null);
   };
 
+  const swap = () => {
+    setSys(dia);
+    setDia(sys);
+    setError(null);
+    setCanSwap(false);
+  };
+
   const save = () => {
-    const s = parseInt(sys, 10);
-    const d = parseInt(dia, 10);
-    const p = pulse === "" ? null : parseInt(pulse, 10);
-    if (!Number.isFinite(s) || !Number.isFinite(d)) {
+    const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")));
+    const rawS = num(sys);
+    const rawD = num(dia);
+    const rawP = pulse.trim() === "" ? null : num(pulse);
+    setCanSwap(false);
+    if (!Number.isFinite(rawS) || !Number.isFinite(rawD)) {
       setError("Please enter both numbers from your cuff.");
       return;
     }
-    if (s < SYS_RANGE[0] || s > SYS_RANGE[1] || d < DIA_RANGE[0] || d > DIA_RANGE[1] || d >= s) {
+    if (rawP !== null && !Number.isFinite(rawP)) {
+      setError("The pulse number looks unusual. Check it, or leave it empty.");
+      return;
+    }
+    // Cuffs show whole numbers. Round a decimal where she can see it, and let her confirm.
+    const s = Math.round(rawS);
+    const d = Math.round(rawD);
+    const p = rawP === null ? null : Math.round(rawP);
+    if (s !== rawS || d !== rawD || (p !== null && p !== rawP)) {
+      setSys(String(s));
+      setDia(String(d));
+      setPulse(p === null ? "" : String(p));
+      setError("Cuffs show whole numbers, so we rounded what you typed. Check that it matches your cuff, then save.");
+      return;
+    }
+    if (d > s) {
+      setError("The top number is usually the bigger one. Are they swapped?");
+      setCanSwap(true);
+      return;
+    }
+    if (s < SYS_RANGE[0] || s > SYS_RANGE[1] || d < DIA_RANGE[0] || d > DIA_RANGE[1] || d === s) {
       setError("Those numbers look unusual. Please check the cuff screen and enter them again.");
       return;
     }
-    if (p !== null && (!Number.isFinite(p) || p < PULSE_RANGE[0] || p > PULSE_RANGE[1])) {
+    if (p !== null && (p < PULSE_RANGE[0] || p > PULSE_RANGE[1])) {
       setError("The pulse number looks unusual. Check it, or leave it empty.");
       return;
     }
@@ -166,7 +202,10 @@ export function CuffFlow({
     setSys("");
     setDia("");
     setPulse("");
-    if (outcome.status === "routed" || next.length >= required) onDone();
+    // Show the result as soon as this reading changes who she should call or how soon. If she was
+    // already sent to her care team today by her answers, keep going to the second reading.
+    const newlyRouted = outcome.status === "routed" && (!alreadyRouted || outcome.urgency === "now");
+    if (newlyRouted || next.length >= required) onDone();
     else setStage("wait");
   };
 
@@ -175,7 +214,14 @@ export function CuffFlow({
       <div className="flex flex-1 flex-col px-5 pb-4" data-testid="cuff-intro">
         <BackBar onBack={onCancel} />
         <p className="mt-3 text-[0.95rem] font-semibold text-muted">Blood pressure</p>
-        <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">Get ready for your reading</h1>
+        <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">
+          {alreadyRouted ? "Let's also get your blood pressure" : "Get ready for your reading"}
+        </h1>
+        {alreadyRouted ? (
+          <p className="mt-3 rounded-2xl border-2 border-hairline-strong bg-surface px-4 py-3 text-[1.05rem] font-semibold leading-snug text-ink" data-testid="cuff-routed-line">
+            Your care team should hear from you today. Let&apos;s also get your blood pressure.
+          </p>
+        ) : null}
         <ol className="mt-5 space-y-3">
           {STEPS.map((s, i) => (
             <li key={i} className="flex items-start gap-3 text-[1.08rem] leading-snug text-ink">
@@ -193,6 +239,13 @@ export function CuffFlow({
           <BigButton onClick={() => setStage("entry")} testId="cuff-start">
             I&apos;m ready
           </BigButton>
+          {alreadyRouted ? (
+            <div className="mt-1 flex justify-center">
+              <TextAction onClick={onCancel} testId="cuff-see-who" className="w-full">
+                See who to call first
+              </TextAction>
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -203,21 +256,30 @@ export function CuffFlow({
       <div className="flex flex-1 flex-col px-5 pb-4" data-testid="cuff-wait">
         <BackBar onBack={onCancel} label="Home" />
         <p className="mt-3 text-[0.95rem] font-semibold text-muted">Blood pressure</p>
-        <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">First reading saved. Now rest for a few minutes.</h1>
+        <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">Now rest for a few minutes</h1>
         {last ? (
-          <p className="tnum mt-3 text-[1.08rem] text-ink-2" data-testid="cuff-last">
-            First reading: <strong>{last.systolic}/{last.diastolic}</strong>
-          </p>
+          <div className="mt-4 rounded-2xl border border-hairline bg-surface px-4 py-3.5" data-testid="cuff-last">
+            <p className="tnum text-[1.08rem] text-ink-2">
+              First reading: <strong className="text-ink">{last.systolic}/{last.diastolic}</strong>
+            </p>
+            <p className="mt-1 text-[1.05rem] leading-snug text-ink">Saved. We will look at both readings together.</p>
+          </div>
         ) : null}
         <p className="mt-3 text-[1.08rem] leading-snug text-ink-2">
-          Stay seated and keep your arm relaxed. A second reading tells your care team more than one on its own.
+          {alreadyRouted
+            ? "Stay seated and keep your arm relaxed. You do not need to wait to call your care team. Tap Home to see the number."
+            : "Stay seated and keep your arm relaxed. If the baby needs you, that comes first."}
         </p>
         <Countdown minutes={waitMinutes} onReady={() => setStage("entry")} />
-        <div className="mt-2">
-          <DemoAction onClick={() => setStage("entry")} testId="cuff-skip-wait">
-            Demo: skip the wait
-          </DemoAction>
-        </div>
+        <DemoAction
+          onClick={() => {
+            onSkipWait();
+            setStage("entry");
+          }}
+          testId="cuff-skip-wait"
+        >
+          Demo: skip the wait
+        </DemoAction>
       </div>
     );
   }
@@ -237,6 +299,16 @@ export function CuffFlow({
           <p role="alert" className="text-[1.02rem] font-semibold leading-snug text-ink">
             {error}
           </p>
+          {canSwap ? (
+            <button
+              type="button"
+              onClick={swap}
+              data-testid="cuff-swap"
+              className="mt-3 flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl border-2 border-accent bg-accent-soft text-[1.08rem] font-bold text-accent-strong"
+            >
+              Swap them
+            </button>
+          ) : null}
         </Card>
       ) : null}
 
@@ -251,11 +323,9 @@ export function CuffFlow({
           Save reading
         </BigButton>
         {script ? (
-          <div className="mt-2">
-            <DemoAction onClick={fillScript} testId="cuff-fill-script">
-              Demo: fill scripted reading
-            </DemoAction>
-          </div>
+          <DemoAction onClick={fillScript} testId="cuff-fill-script">
+            Demo: fill scripted reading
+          </DemoAction>
         ) : null}
       </div>
     </div>

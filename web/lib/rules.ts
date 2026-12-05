@@ -24,8 +24,8 @@ function high(r: CuffReading, th: { systolic: number; diastolic: number }): bool
   return r.systolic >= th.systolic || r.diastolic >= th.diastolic;
 }
 
-/** Route on cuff readings. Uses the last two readings for the same-day threshold (a confirmed
- * elevation) and any single severe reading for urgent. */
+/** Route on cuff readings. Any single severe reading is urgent. Otherwise the last two readings
+ * decide: a low or a high reading is confirmed by a second one before it routes. */
 export function evaluateBp(readings: CuffReading[]): RuleOutcome {
   const bp = RULES.blood_pressure;
   if (!readings || readings.length === 0) {
@@ -37,9 +37,6 @@ export function evaluateBp(readings: CuffReading[]): RuleOutcome {
   if (readings.some((r) => high(r, sev))) {
     return { level: 3, urgency: "now", route: "severe-range blood pressure: call now", criterion: sev.criterion };
   }
-  if (readings.some((r) => r.systolic < low.systolic)) {
-    return { level: 3, urgency: "now", route: "low blood pressure: call now", criterion: low.criterion };
-  }
   if (readings.length < bp.readings_required) {
     const r = readings[readings.length - 1];
     if (high(r, same)) {
@@ -48,6 +45,13 @@ export function evaluateBp(readings: CuffReading[]): RuleOutcome {
     return { level: 2, urgency: null, route: "second reading needed", criterion: null };
   }
   const last2 = readings.slice(-2);
+  // a low reading is confirmed by a second one before it routes (a single odd reading is repeated)
+  if (last2.every((r) => r.systolic < low.systolic)) {
+    return { level: 3, urgency: "now", route: "low blood pressure on two readings: call now", criterion: low.criterion };
+  }
+  if (last2.some((r) => r.systolic < low.systolic)) {
+    return { level: 2, urgency: null, route: "one of two readings was low: repeat in 15 minutes", criterion: null };
+  }
   if (last2.every((r) => high(r, same))) {
     return {
       level: 3,
@@ -80,7 +84,14 @@ export function evaluateCheckin(kind: CheckinKind, answers: Answers): RuleOutcom
     .sort();
   for (const r of spec.routing) {
     if (r.when_any_group.some((g) => groups.has(g))) {
-      return { level: r.level, urgency: r.urgency, route: r.route, criterion: r.criterion, positive };
+      return {
+        level: r.level,
+        urgency: r.urgency,
+        route: r.route,
+        criterion: r.criterion,
+        emergency_first: Boolean(r.emergency_first),
+        positive,
+      };
     }
   }
   return { level: spec.none.level, urgency: null, route: spec.none.route, criterion: null, positive };

@@ -2,19 +2,114 @@
 
 import { useState } from "react";
 import type { Answers, CheckinSpec } from "@/lib/types";
-import { BackBar, Dots } from "./parts";
+import { BackBar, BigButton, Card, Dots, TextAction } from "./parts";
+import type { Temperature } from "./store";
+
+// Plausible thermometer readings. Anything outside is almost always a typing slip.
+const TEMP_RANGE = { F: [93, 109.4], C: [34, 43] } as const;
+
+/** One optional screen: the number a nurse will ask for on the phone. Skipping is always fine. */
+function TemperatureStep({ onBack, onDone }: { onBack: () => void; onDone: (temp: Temperature | null) => void }) {
+  const [unit, setUnit] = useState<"F" | "C">("F");
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    const v = Number(text.replace(",", "."));
+    if (text.trim() === "" || !Number.isFinite(v)) {
+      setError("Enter the number on your thermometer, or tap Skip.");
+      return;
+    }
+    const [lo, hi] = TEMP_RANGE[unit];
+    if (v < lo || v > hi) {
+      const other = unit === "F" ? "C" : "F";
+      const fits = v >= TEMP_RANGE[other][0] && v <= TEMP_RANGE[other][1];
+      setError(
+        fits
+          ? `That looks like a °${other} reading. Tap °${other} above, or check the number.`
+          : "That number looks unusual for a thermometer. Please check it, or tap Skip.",
+      );
+      return;
+    }
+    onDone({ value: Math.round(v * 10) / 10, unit });
+  };
+
+  const unitCls = (u: "F" | "C") =>
+    `flex min-h-[52px] flex-1 cursor-pointer items-center justify-center rounded-xl border-2 text-[1.15rem] font-bold ${
+      unit === u ? "border-accent bg-accent-soft text-accent-strong" : "border-hairline-strong bg-surface text-ink"
+    }`;
+
+  return (
+    <div className="flex flex-1 flex-col px-5 pb-4" data-testid="temperature-step">
+      <BackBar onBack={onBack} />
+      <p className="mt-3 text-[0.95rem] font-semibold text-muted">One last thing · optional</p>
+      <h1 className="font-title mt-2 text-[1.75rem] font-medium leading-[1.2]">If you have a thermometer, what does it read?</h1>
+      <p className="mt-2 text-[1.02rem] leading-snug text-ink-2">
+        Your care team will ask for this number if you call. No thermometer nearby? Skip this.
+      </p>
+
+      {error ? (
+        <Card className="mt-3 !border-2 !border-ink-2 !p-4" testId="temperature-error">
+          <p role="alert" className="text-[1.02rem] font-semibold leading-snug text-ink">
+            {error}
+          </p>
+        </Card>
+      ) : null}
+
+      <div className="mt-4 flex gap-2.5" role="group" aria-label="Thermometer unit">
+        <button type="button" className={unitCls("F")} aria-pressed={unit === "F"} onClick={() => (setUnit("F"), setError(null))} data-testid="temperature-unit-f">
+          °F
+        </button>
+        <button type="button" className={unitCls("C")} aria-pressed={unit === "C"} onClick={() => (setUnit("C"), setError(null))} data-testid="temperature-unit-c">
+          °C
+        </button>
+      </div>
+      <label htmlFor="temperature-input" className="mt-4 block text-[1.05rem] font-bold text-ink">
+        Temperature <span className="font-normal text-muted">(°{unit})</span>
+      </label>
+      <input
+        id="temperature-input"
+        data-testid="temperature-input"
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        placeholder={unit === "F" ? "98.6" : "37.0"}
+        onChange={(e) => {
+          setText(e.target.value.replace(/[^0-9.,]/g, "").slice(0, 5));
+          setError(null);
+        }}
+        className="tnum mt-1.5 h-[64px] w-full rounded-2xl border-2 border-hairline-strong bg-surface text-center text-[2rem] font-bold text-ink placeholder:text-hairline-strong focus:border-accent focus:outline-none"
+      />
+
+      <div className="mt-auto pt-6">
+        <BigButton onClick={save} testId="temperature-save">
+          Save and finish
+        </BigButton>
+        <div className="mt-1 flex justify-center">
+          <TextAction onClick={() => onDone(null)} testId="temperature-skip" className="w-full">
+            Skip
+          </TextAction>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** One question per screen. Tapping Yes or No moves on; Back lets her change an answer. */
 export function CheckinFlow({
   spec,
   onDone,
   onCancel,
+  askTemperature = false,
 }: {
   spec: CheckinSpec;
-  onDone: (answers: Answers) => void;
+  onDone: (answers: Answers, temperature: Temperature | null) => void;
   onCancel: () => void;
+  /** After the questions, offer one optional screen for a thermometer reading. Never changes routing. */
+  askTemperature?: boolean;
 }) {
   const [index, setIndex] = useState(0);
+  const [done, setDone] = useState<Answers | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [whyOpen, setWhyOpen] = useState(false);
   const total = spec.questions.length;
@@ -28,7 +123,8 @@ export function CheckinFlow({
       // Anything skipped counts as "no", so the answer set is always complete.
       const complete: Answers = {};
       for (const item of spec.questions) complete[item.id] = Boolean(next[item.id]);
-      onDone(complete);
+      if (askTemperature) setDone(complete);
+      else onDone(complete, null);
     } else {
       setIndex(index + 1);
       setWhyOpen(false);
@@ -39,6 +135,10 @@ export function CheckinFlow({
     `flex min-h-[72px] w-full cursor-pointer items-center justify-center rounded-2xl border-2 text-[1.35rem] font-bold transition-colors ${
       picked === value ? "border-accent bg-accent-soft text-accent-strong" : "border-hairline-strong bg-surface text-ink"
     }`;
+
+  if (done) {
+    return <TemperatureStep onBack={() => setDone(null)} onDone={(temp) => onDone(done, temp)} />;
+  }
 
   return (
     <div className="flex flex-1 flex-col px-5 pb-4" data-testid="checkin-flow" data-question={q.id}>

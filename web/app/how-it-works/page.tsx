@@ -124,7 +124,7 @@ export default function Page() {
         <Layer n={2} title="Multi-signal deviation and pattern" picture={<DeviationPicture />}>
           <p>
             A night counts only when at least two signals move clearly in the adverse direction, or three move
-            moderately. <strong>One signal alone is ignored.</strong> Short or disturbed nights are down-weighted.
+            moderately. <strong>One signal alone is ignored.</strong> Short or disturbed nights are stepped down one grade.
           </p>
           <p>Simple rules then name the pattern, which decides what to ask her.</p>
         </Layer>
@@ -150,8 +150,10 @@ export default function Page() {
               sources.
             </li>
             <li>
-              <strong>Hypertensive pattern.</strong> Pulse-shape screen positive on two or more nights. Asks for two cuff
-              readings a few minutes apart.
+              <strong>Hypertensive pattern.</strong> Her pulse shape, computed from raw PPG, drifts from her own
+              pulse-shape baseline on two or more nights (personal pulse-shape drift; one night is only a watch). Asks
+              for two cuff readings a few minutes apart, and about headache, vision and upper belly pain, which route the
+              same day whatever the cuff shows.
             </li>
             <li>
               <strong>Blood loss pattern.</strong> Heart rate up within hours while pulse amplitude falls and
