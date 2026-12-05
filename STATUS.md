@@ -45,7 +45,7 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
-## Sat Dec 5, 8:25 AM CT
+## Sat Dec 5, 8:20 AM CT
 **Cycle 16: sixth first-time judge, 82/100** (28, 21, 17, 16). File: `qa/naive-judge-20261205-0815.md`. It took "play the week" first, then the guided demo. Six judges told nothing: 81, 81, 82, 82, 81, 82. Fixed from it:
 - **"Play the week" is now really about a minute:** the pause note has "Acknowledge and carry on" (one click), so the whole week runs in about 35 seconds with five clicks, and ends on the closing banner. The note disappears once she is acknowledged.
 - **The guided demo's clock no longer jumps after the viewer (or the demo) has entered her answers,** so "Acknowledged 45 min after routing" no longer appears on a call-now patient.

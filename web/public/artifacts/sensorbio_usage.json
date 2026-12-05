@@ -1,35 +1,35 @@
 {
  "endpoints": {
   "/v1/organizations/users/ids": {
-   "calls": 2,
-   "bytes": 2355
+   "calls": 3,
+   "bytes": 3545
   },
   "/v1/sleep": {
-   "calls": 1628,
-   "bytes": 15958442
+   "calls": 2474,
+   "bytes": 23955882
   },
   "/v1/scores": {
-   "calls": 420,
-   "bytes": 102217
+   "calls": 636,
+   "bytes": 155001
   },
   "/v1/sleep/details/day": {
-   "calls": 300,
-   "bytes": 1177504
+   "calls": 450,
+   "bytes": 1766256
   },
   "/v1/device-info": {
-   "calls": 24,
-   "bytes": 4628
+   "calls": 36,
+   "bytes": 6941
   },
   "/v1/biometrics": {
-   "calls": 2188,
-   "bytes": 19319571
+   "calls": 3339,
+   "bytes": 29496284
   },
   "/v1/steps": {
-   "calls": 1017,
-   "bytes": 4457082
+   "calls": 1528,
+   "bytes": 6696606
   }
  },
- "last_sync": "2026-12-05T11:59:56+00:00",
+ "last_sync": "2026-12-05T14:26:20+00:00",
  "http_version": "HTTP/2",
  "coverage": {
   "members": 47,
@@ -185,11 +185,11 @@
    },
    {
     "patient": "R-18",
-    "sleep_sessions": 5,
-    "main_nights": 5,
-    "nights_with_hr_hrv_resp": 5,
+    "sleep_sessions": 6,
+    "main_nights": 6,
+    "nights_with_hr_hrv_resp": 6,
     "first_night": "2026-11-30",
-    "last_night": "2026-12-04",
+    "last_night": "2026-12-05",
     "median_hours": 9.27
    },
    {
