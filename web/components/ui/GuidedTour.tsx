@@ -503,7 +503,7 @@ export function GuidedTour() {
                 }}
                 data-testid="tour-finish-together"
               >
-                See all three seats
+                See all three views
               </button>
               <button type="button" className="btn btn-sm max-sm:!min-h-[44px] max-sm:!px-4" onClick={() => go(null)} data-testid="tour-done">
                 Done

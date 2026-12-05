@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MotherApp } from "@/components/mother/MotherApp";
 import { PartnerScreen } from "@/components/mother/PartnerView";
 import { DemoSlotContext } from "@/components/mother/parts";
@@ -119,6 +119,16 @@ export function Together() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const p = loaded.data;
   const state = useMemo(() => (p && clock.ready ? stateAt(p, clock.t, live.responses) : null), [p, clock.ready, clock.t, live.responses]);
+
+  // Opened at a quiet moment, all three seats are blank: start where she has just been routed.
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!p || !state || opened.current === p.id) return;
+    opened.current = p.id;
+    if (state.status === "routed" || state.status === "checkin") return;
+    const k = p.key_moments.find((m) => /routed|call now|severe/i.test(m.label));
+    if (k) clock.setT(k.t);
+  }, [p, state, clock]);
 
   if (loaded.error) return <div className="p-8 text-muted">This patient could not be loaded.</div>;
   if (!p || !state || !index.data) return <div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>;

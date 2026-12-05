@@ -70,7 +70,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
             )}
           </button>
           <div className="min-w-0 leading-tight">
-            <div className="eyebrow hidden !text-accent sm:block">Demo clock</div>
+            <div className="eyebrow hidden !text-accent sm:block">{playing ? "Demo clock · playing" : "Demo clock · press play"}</div>
             <div className="tnum whitespace-nowrap text-[0.95rem] font-bold sm:text-[1.12rem]" data-testid="clock-time">
               {ready ? (
                 <>

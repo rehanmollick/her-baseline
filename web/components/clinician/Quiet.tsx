@@ -96,11 +96,7 @@ export function Quiet() {
         </p>
       </div>
 
-      <SensitivityDial />
-
-      <HybridDetection />
-
-      <section className="card mt-5 border-l-[6px] border-l-ink p-4 sm:p-6" data-testid="quiet-headline">
+      <section className="card mt-5 mb-5 border-l-[6px] border-l-ink p-4 sm:p-6" data-testid="quiet-headline">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="eyebrow">First, the real bands</div>
           <DataTag tag="Real band data" size="sm" />
@@ -136,6 +132,11 @@ export function Quiet() {
           {times && times > 1 && sim ? ` The real check-in rate is about ${times} times the simulated one below: quote the real one.` : ""}
         </p>
       </section>
+
+      <SensitivityDial />
+
+      <HybridDetection />
+
 
       <div className="mt-5">
         <HealthySimPanel />

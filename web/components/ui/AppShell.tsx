@@ -12,7 +12,7 @@ import { GuidedTour } from "./GuidedTour";
 export const NAV_PRIMARY = [
   { href: "/", label: "Clinician ward" },
   { href: "/mother", label: "Mother's app" },
-  { href: "/together", label: "Three seats" },
+  { href: "/together", label: "All three views" },
 ];
 
 export const NAV_SECONDARY = [
