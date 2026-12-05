@@ -65,7 +65,12 @@ test("infection pattern: watch, then check-in, then routed the same day", async 
   await moment(page, /Check-in sent to her phone/);
   await expect(app.getByTestId("checkin-card")).toBeVisible();
   await app.getByTestId("checkin-start").click();
-  await answers(page, [true, true, true, false, false, false]);
+  await answers(page, [true, true, true, false, false, false, false]);
+  // optional thermometer reading: 38.4 C
+  await app.getByTestId("temperature-unit-c").click();
+  await app.getByTestId("temperature-input").fill("38.4");
+  await beat(page);
+  await app.getByTestId("temperature-save").click();
   await expect(app.getByTestId("result")).toContainText(/today/i);
   await expect(app.getByTestId("result")).not.toContainText(/mastitis|you have/i);
   await beat(page, PACE * 2);
@@ -75,6 +80,7 @@ test("infection pattern: watch, then check-in, then routed the same day", async 
   await expect(page.getByTestId("action-headline")).toContainText(/breast infection, same-day call/i);
   await expect(page.getByTestId("action-panel")).toContainText(/criterion/i);
   await expect(page.getByTestId("responses-panel")).toContainText("Yes");
+  await expect(page.getByTestId("responses-panel")).toContainText("38.4");
   await beat(page, PACE * 2);
   await page.goto("/ward");
   await expect(page.getByTestId("ward-row-S-01")).toContainText("Contact care team");
@@ -85,7 +91,7 @@ test("infection pattern: watch, then check-in, then routed the same day", async 
 test("blood pressure pattern: pulse-shape screen, cuff readings, call now", async ({ page }) => {
   await fresh(page);
   await page.getByTestId("ward-row-S-02").click();
-  await moment(page, /Watch: pulse-shape screen positive once/);
+  await moment(page, /Watch: pulse shape drifted on one night/);
   await expect(page.getByTestId("patient-detail")).toContainText("Watch");
   await moment(page, /Cuff reading requested/);
   await expect(page.getByTestId("patient-detail")).toContainText("Check-in");
@@ -93,10 +99,10 @@ test("blood pressure pattern: pulse-shape screen, cuff readings, call now", asyn
   await page.getByTestId("open-phone").click();
   const app = page.getByTestId("mother-app");
   await app.getByTestId("checkin-start").click();
-  await answers(page, [true, false, true, false]);
+  await answers(page, [true, false, false, true]);
   await app.getByTestId("cuff-start").click();
   await cuff(page, 152, 96);
-  await app.getByTestId("cuff-skip-wait").click();
+  await page.getByTestId("cuff-skip-wait").click();
   await cuff(page, 164, 108);
   await expect(app.getByTestId("result")).toContainText(/call your care team now/i);
   await expect(app.getByTestId("result")).toContainText("911");
@@ -126,7 +132,9 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   }
   // every ward row carries its Real / Simulated tag
   await page.goto("/ward");
+  await expect(page.getByTestId("ward-list")).toBeVisible();
   const rows = page.locator('[data-testid^="ward-row-"]');
+  await expect(rows.first()).toBeVisible();
   const n = await rows.count();
   expect(n).toBeGreaterThanOrEqual(10);
   for (let i = 0; i < n; i++) {

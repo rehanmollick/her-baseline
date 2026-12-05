@@ -49,3 +49,14 @@ export function simulatedNote(shapeSource?: string | null, seed?: number | null)
     shapeSource ? ` (${shapeSource})` : ""
   }${seed !== null && seed !== undefined ? `; seed ${seed}` : ""}.`;
 }
+
+/** "38.4 °C (101.1 °F)" */
+export function fmtTempBoth(c: number): string {
+  return `${c.toFixed(1)} °C (${((c * 9) / 5 + 32).toFixed(1)} °F)`;
+}
+
+/** Same-day threshold for a thermometer reading, from clinical_rules.json (null when the rules have none). */
+export function feverThresholdC(rules: unknown): number | null {
+  const t = (rules as { temperature?: { same_day_c?: number } }).temperature?.same_day_c;
+  return typeof t === "number" ? t : null;
+}

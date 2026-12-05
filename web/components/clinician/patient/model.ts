@@ -6,7 +6,7 @@ import { capitalize, dateKeyToMs, daysPostpartum, fmtDateKey, fmtDateTime, fmtRe
 import { RULES, evaluateBp, shockIndex } from "@/lib/rules";
 import { stateAt } from "@/lib/state";
 import type { Answers, CareEvent, CheckinKind, CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response, TimelineEntry, Urgency } from "@/lib/types";
-import { criterionLabel, fmtDuration, fmtSignal, fmtSigned, plural } from "./fmt";
+import { criterionLabel, feverThresholdC, fmtDuration, fmtSignal, fmtSigned, fmtTempBoth, plural } from "./fmt";
 
 const URG: Record<string, number> = { same_day: 1, now: 2 };
 const urgRank = (u: Urgency) => (u ? (URG[u] ?? 0) : 0);
@@ -136,7 +136,14 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
       else if (s.src === "resp") {
         const r = s.r;
         if (r.type === "checkin") {
-          pending.push({ t: r.t, kind: "answers", title: "She answered the check-in", detail: answersSummary(r.kind, r.answers), live: isLive });
+          const temp = r.temperature_c;
+          pending.push({
+            t: r.t,
+            kind: "answers",
+            title: "She answered the check-in",
+            detail: answersSummary(r.kind, r.answers) + (temp !== null && temp !== undefined ? ` · Thermometer reading ${fmtTempBoth(temp)}` : ""),
+            live: isLive,
+          });
         } else {
           const ep = st.episode?.start_t ?? null;
           if (ep !== cuffEpisode) {
@@ -451,6 +458,10 @@ export function handoverNote(args: {
     for (const q of spec.questions) {
       const a = state.answers[q.id];
       L.push(`    ${a ? "YES" : a === false ? "no " : "-  "}  ${q.text}`);
+    }
+    if (state.temperature_c !== null && state.temperature_c !== undefined) {
+      const fever = feverThresholdC(RULES);
+      L.push(`- Thermometer reading: ${fmtTempBoth(state.temperature_c)}${fever !== null && state.temperature_c >= fever ? ` (at or above ${fever.toFixed(1)} °C: routes same-day on its own, published criterion)` : ""}.`);
     }
   } else if (spec && state.prompt) {
     L.push(`- Check-in on her phone since ${fmtDateTime(state.prompt.since_t)}; no answers yet.`);

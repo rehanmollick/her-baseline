@@ -40,7 +40,9 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
         hr = next((c.get("heart_rate") for c in reversed(cuffs) if c.get("heart_rate")), None)
         o = apply_responses(2, ep["kind"], answers=answers,
                             cuff=[{"systolic": c["systolic"], "diastolic": c["diastolic"]} for c in cuffs] or None,
-                            heart_rate=hr)
+                            heart_rate=hr,
+                            temperature_c=answers_r[-1].get("temperature_c") if answers_r else None)
+        o["temperature_c"] = answers_r[-1].get("temperature_c") if answers_r else None
         o["answers"] = answers
         o["cuff"] = cuffs
         o["answered_t"] = max([r["t"] for r in src], default=None)
@@ -104,5 +106,6 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
         "episode": {"kind": episode["kind"], "start_t": episode["start_t"]} if episode else None,
         "prompt": prompt, "answers": (outcome or {}).get("answers"), "cuff": (outcome or {}).get("cuff") or [],
         "acknowledged_t": ack["t"] if ack else None,
+        "temperature_c": (outcome or {}).get("temperature_c"),
         "emergency_first": bool((outcome or {}).get("emergency_first")) if status == "routed" else False,
     }

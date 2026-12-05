@@ -326,5 +326,13 @@
         "route": "no symptoms reported; care team keeps watching"
       }
     }
+  },
+  "temperature": {
+    "same_day_c": 38.0,
+    "level": 3,
+    "urgency": "same_day",
+    "route": "temperature of 38.0 °C or more reported: same-day call recommended",
+    "criterion": "Temperature 38.0 °C (100.4 °F) or more after birth (AWHONN POST-BIRTH warning signs)",
+    "note": "Thermometer reading typed by the mother during the infection check-in. Optional."
   }
 }

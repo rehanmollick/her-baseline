@@ -69,9 +69,9 @@ function BigTile({
         <div className="text-[0.86rem] font-bold leading-tight text-ink-2">{label}</div>
         {badge}
       </div>
-      <div className="tnum mt-1.5 flex items-baseline gap-1.5">
+      <div className="tnum mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
         <span className="text-[2.1rem] font-bold leading-none">{value}</span>
-        {unit ? <span className="text-[0.82rem] text-muted">{unit}</span> : null}
+        {unit ? <span className="min-w-0 text-[0.82rem] text-muted">{unit}</span> : null}
         {arrow ? (
           <span className="ml-auto text-[1.5rem] leading-none" aria-hidden>
             {arrow}
@@ -174,12 +174,19 @@ export function WhyPanel({
   const evidence = trendDriver ? r!.pattern_evidence.map((e) => ({ e, p: parseEvidence(e) })) : [];
   const driverCount = (pulseDriver ? 1 : 0) + evidence.filter((x) => x.p).length;
 
+  // the pulse-shape tile carries a sparkline, so it takes two columns next to other tiles
+  const soloPulse = pulseDriver && driverCount === 1 && moved.length === 0;
+  const tileUnits = driverCount + moved.length + (pulseDriver ? 1 : 0);
+  const tileCols = soloPulse ? "md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:gap-x-6" : tileUnits === 4 ? "md:grid-cols-4" : tileUnits === 5 ? "md:grid-cols-5" : "md:grid-cols-3";
   const nightHeadline = r ? (patternNight ? (settled ? descriptive(r.level_reason) || r.headline : r.level_reason) : settled ? r.headline.replace(/\s*No action\.?$/, "") : r.headline) : "";
   const nightSub = r && !patternNight ? (settled ? descriptive(r.level_reason) : r.level_reason) : "";
   const baselineN = r ? Math.max(0, ...Object.values(r.baseline ?? {}).map((b) => b.n)) : 0;
   const confReasons = r ? r.confidence.reasons : [];
   const workoutSaid = confReasons.some((x) => /workout/i.test(x));
-  const sleepLine = night
+  const pooled = night as (Night & { pooled_sessions?: number | null; pooled_asleep_hours?: number | null }) | null;
+  const sleepLine = pooled?.pooled_sessions && pooled.pooled_asleep_hours
+    ? `${plural(pooled.pooled_sessions, "sleep session")} pooled, ${fmtDuration(pooled.pooled_asleep_hours, 1)} asleep`
+    : night
     ? `${fmtDuration(night.hours)} in bed, ${fmtDuration(night.asleep_hours)} asleep${
         night.sleep_stretches && night.longest_stretch_hours ? `, in ${plural(night.sleep_stretches, "stretch", "stretches")} (longest ${fmtDuration(night.longest_stretch_hours)})` : ""
       }`
@@ -269,10 +276,10 @@ export function WhyPanel({
           {nightSub ? <p className={`mt-0.5 text-ink-2 ${inCare || intraday ? "text-[0.92rem]" : "text-[1rem]"}`}>{nightSub}</p> : null}
 
           {driverCount > 0 || moved.length > 0 ? (
-            <div className={`mt-3 grid grid-cols-2 gap-2.5 ${pulseDriver && driverCount === 1 && moved.length === 0 ? "md:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] md:gap-x-6" : driverCount + moved.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
+            <div className={`mt-3 grid grid-cols-2 gap-2.5 ${tileCols}`}>
               {pulseDriver && night ? (
                 <BigTile
-                  className="col-span-2 md:col-span-1"
+                  className={soloPulse ? "col-span-2 md:col-span-1" : "col-span-2"}
                   label="Pulse-shape drift"
                   value={fmtSigned(night.pulse_drift as number, 1)}
                   arrow={(night.pulse_drift as number) >= thr ? "↑" : undefined}
@@ -357,7 +364,7 @@ export function WhyPanel({
                 <span className="tnum font-normal text-muted"> ({r.confidence.value.toFixed(2)})</span>
               </dd>
               <dd className="tnum text-muted">
-                {confReasons.length ? `${capitalize(confReasons.join("; "))}.` : "Full night."} {capitalize(sleepLine)}.{night.late_workout && !workoutSaid ? " Hard workout late the evening before." : ""}
+                {confReasons.length ? `${capitalize(confReasons.join("; "))}.` : pooled?.pooled_sessions ? "" : "Full night."} {capitalize(sleepLine)}.{night.late_workout && !workoutSaid ? " Hard workout late the evening before." : ""}
               </dd>
             </div>
             <div>

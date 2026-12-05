@@ -140,3 +140,14 @@ def test_no_identifiers_in_artifacts():
             if f.name in ("pulse_model.json",):   # model card has feature names
                 continue
             assert key not in text, (f.name, key)
+
+
+def test_thermometer_reading_routes_on_its_own_and_reaches_the_clinician():
+    p = patient("S-01")
+    live = [{"t": T("2026-11-30T07:25"), "type": "checkin", "kind": "infection", "answers": {}, "temperature_c": 38.6}]
+    s = state_at(p, T("2026-11-30T07:30"), live)
+    assert (s["level"], s["urgency"]) == (3, "same_day") and "38.0" in s["criterion"]
+    assert s["temperature_c"] == 38.6
+    live[0]["temperature_c"] = 37.2
+    assert state_at(p, T("2026-11-30T07:30"), live)["level"] == 1
+    assert state_at(p, T("2026-11-30T09:00"))["temperature_c"] == 38.4      # the scripted answer carries one too

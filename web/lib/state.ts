@@ -42,6 +42,7 @@ interface Outcome {
   answered_t: number | null;
   source: "live" | "scripted" | null;
   emergency_first: boolean;
+  temperature_c: number | null;
 }
 
 export interface StatePatient {
@@ -76,6 +77,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
     const cuffs = src.filter((r): r is CuffResponse => r.type === "cuff");
     const lastAnswers = answersR.length ? answersR[answersR.length - 1] : null;
     const answers = lastAnswers && lastAnswers.type === "checkin" ? lastAnswers.answers : null;
+    const temperatureC = lastAnswers && lastAnswers.type === "checkin" ? (lastAnswers.temperature_c ?? null) : null;
     let hr: number | null = null;
     for (let i = cuffs.length - 1; i >= 0; i--) {
       const h = cuffs[i].heart_rate;
@@ -90,6 +92,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
       answers,
       cuffs.length ? cuffs.map((c) => ({ systolic: c.systolic, diastolic: c.diastolic })) : null,
       hr,
+      temperatureC,
     );
     return {
       level: o.level,
@@ -102,6 +105,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
       answered_t: src.length ? Math.max(...src.map((r) => r.t)) : null,
       source: lv.length ? "live" : src.length ? "scripted" : null,
       emergency_first: Boolean(o.emergency_first),
+      temperature_c: temperatureC,
     };
   };
 
@@ -169,6 +173,7 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
         answered_t: null,
         source: null,
         emergency_first: false,
+        temperature_c: null,
       };
     }
     level = outcome.level;
@@ -212,5 +217,6 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
     cuff: outcome ? outcome.cuff : [],
     acknowledged_t: ackT,
     emergency_first: status === "routed" && outcome ? outcome.emergency_first : false,
+    temperature_c: outcome ? outcome.temperature_c : null,
   };
 }

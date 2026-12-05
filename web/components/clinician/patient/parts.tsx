@@ -60,7 +60,7 @@ export function DisclosureCard({
   return (
     <section className="card mt-5 p-4 sm:px-6 sm:py-4" data-testid={testid} data-open={open ? "1" : "0"}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <button type="button" className="group flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open} onClick={() => setUser(!open)}>
+        <button type="button" className="group flex min-w-0 flex-1 basis-[16rem] items-center gap-3 text-left" aria-expanded={open} onClick={() => setUser(!open)}>
           <span aria-hidden className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-hairline-strong text-[0.9rem] transition-transform group-hover:border-accent ${open ? "rotate-90" : ""}`}>
             ›
           </span>

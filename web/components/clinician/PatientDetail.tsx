@@ -109,7 +109,7 @@ export function PatientDetail({ id }: { id: string }) {
             onAcknowledge={() => live.addCareAck(ACK_TEXT)}
           />
           {ppgFirst ? null : ppgStrip}
-          <div className="card flex items-center justify-between gap-3 p-3.5">
+          <div className="card flex flex-wrap items-center justify-between gap-3 p-3.5">
             <div className="flex items-center gap-3">
               <MiniPhone />
               <div className="leading-tight">

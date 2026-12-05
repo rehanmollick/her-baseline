@@ -295,7 +295,7 @@ export function SignalChart({
               {row.threshold !== undefined ? (
                 <>
                   <line x1={gutterL} x2={gutterL + plotW} y1={y(row.threshold)} y2={y(row.threshold)} stroke={CHART.ink} strokeWidth={1.2} strokeDasharray="5 4" />
-                  <text x={gutterL + plotW - 4} y={y(row.threshold) - 4} fontSize="10.5" fontWeight={700} fill={CHART.ink} textAnchor="end" stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                  <text x={gutterL + 4} y={y(row.threshold) - 4} fontSize="10.5" fontWeight={700} fill={CHART.ink} stroke="#fff" strokeWidth={3} paintOrder="stroke">
                     screen threshold +{row.threshold}
                   </text>
                 </>

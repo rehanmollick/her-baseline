@@ -98,7 +98,8 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
 
 
 def apply_responses(engine_level: int, checkin_kind: str | None, answers: dict[str, bool] | None = None,
-                    cuff: list[dict[str, float]] | None = None, heart_rate: float | None = None) -> dict[str, Any]:
+                    cuff: list[dict[str, float]] | None = None, heart_rate: float | None = None,
+                    temperature_c: float | None = None) -> dict[str, Any]:
     """Combine the signal-based level with what the mother reported. This is the only path to Level 3."""
     if engine_level < 2 or not checkin_kind:
         return {"level": engine_level, "urgency": None, "route": None, "criterion": None, "status": "none"}
@@ -108,6 +109,7 @@ def apply_responses(engine_level: int, checkin_kind: str | None, answers: dict[s
     outcomes = []
     if got_answers:
         outcomes.append(R.evaluate_checkin(checkin_kind, answers))
+        outcomes.append(R.evaluate_temperature(temperature_c))
     bp = None
     if cuff:
         bp = R.evaluate_bp(cuff)

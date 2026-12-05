@@ -122,12 +122,13 @@ export function MotherApp({
         askTemperature={kind === "infection"}
         onCancel={home}
         onDone={(answers, temp) => {
-          live.addCheckin(kind, answers);
+          const tempC = temp ? (temp.unit === "F" ? ((temp.value - 32) * 5) / 9 : temp.value) : null;
+          live.addCheckin(kind, answers, tempC);
           if (episodeStart !== null) setTemperature(patient.id, episodeStart, temp);
           // Answers that need help now go straight to the result. Otherwise the cuff comes next,
           // even when her answers already mean a same-day call: the reading still helps the care team.
           const cuffs = state.cuff.map((c) => ({ systolic: c.systolic, diastolic: c.diastolic }));
-          const after = applyResponses(2, kind, answers, cuffs.length ? cuffs : null, null);
+          const after = applyResponses(2, kind, answers, cuffs.length ? cuffs : null, null, tempC);
           const callNow = after.status === "routed" && after.urgency === "now";
           setScreen(needsCuff && !callNow ? { name: "cuff", stage: "intro" } : { name: "home" });
         }}

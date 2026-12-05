@@ -119,6 +119,14 @@ export function worst(...outcomes: (RuleOutcome | null | undefined)[]): RuleOutc
   return best;
 }
 
+/** A thermometer reading she typed in. 38.0 C or more routes the same day on its own. */
+export function evaluateTemperature(temperatureC?: number | null): RuleOutcome | null {
+  if (temperatureC === null || temperatureC === undefined) return null;
+  const tr = (RULES as unknown as { temperature?: { same_day_c: number; level: number; urgency: Urgency; route: string; criterion: string } }).temperature;
+  if (!tr || temperatureC < tr.same_day_c) return null;
+  return { level: tr.level, urgency: tr.urgency, route: tr.route, criterion: tr.criterion };
+}
+
 /** Combine the signal-based level with what the mother reported. This is the only path to Level 3. */
 export function applyResponses(
   engineLevel: number,
@@ -126,6 +134,7 @@ export function applyResponses(
   answers?: Answers | null,
   cuff?: CuffReading[] | null,
   heartRate?: number | null,
+  temperatureC?: number | null,
 ): ResponseOutcome {
   if (engineLevel < 2 || !checkinKind) {
     return { level: engineLevel, urgency: null, route: null, criterion: null, status: "none" };
@@ -134,7 +143,11 @@ export function applyResponses(
   const needsCuff = Boolean(spec.needs_cuff);
   const gotAnswers = answers !== null && answers !== undefined;
   const outcomes: RuleOutcome[] = [];
-  if (gotAnswers) outcomes.push(evaluateCheckin(checkinKind, answers));
+  if (gotAnswers) {
+    outcomes.push(evaluateCheckin(checkinKind, answers));
+    const temp = evaluateTemperature(temperatureC);
+    if (temp) outcomes.push(temp);
+  }
   let bp: RuleOutcome | null = null;
   const hasCuff = Boolean(cuff && cuff.length > 0);
   if (cuff && hasCuff) {

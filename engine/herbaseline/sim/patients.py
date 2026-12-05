@@ -45,7 +45,7 @@ def build_sim_patients() -> list[dict[str, Any]]:
         },
         "accept": {"quiet": ("2026-11-14", "2026-11-28"), "levels": {"2026-11-29": 1, "2026-11-30": 2}, "pattern": {"2026-11-30": "infection"}},
         "scripted": [
-            {"t": at("2026-11-30", "08:05"), "type": "checkin", "kind": "infection",
+            {"t": at("2026-11-30", "08:05"), "type": "checkin", "kind": "infection", "temperature_c": 38.4,
              "answers": {"breast_pain": True, "breast_red": True, "fever_chills": True, "aches": True, "uterine": False, "wound": False, "very_unwell": False}},
         ],
         "care": [

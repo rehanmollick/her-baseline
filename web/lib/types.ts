@@ -41,6 +41,8 @@ export interface CheckinResponse {
   type: "checkin";
   kind: CheckinKind;
   answers: Answers;
+  /** Optional thermometer reading she typed in, in degrees Celsius. */
+  temperature_c?: number | null;
 }
 
 export interface CuffResponse {
@@ -335,6 +337,8 @@ export interface PatientState {
   acknowledged_t: number | null;
   /** True only when routed and the matched rule says emergency services come first. */
   emergency_first: boolean;
+  /** Thermometer reading she typed in during the check-in, if any (degrees Celsius). */
+  temperature_c?: number | null;
 }
 
 export interface StateVector {
