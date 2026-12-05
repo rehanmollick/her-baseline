@@ -242,7 +242,7 @@ export function MotherView() {
   if (isPhone) {
     // A real phone: the app is the whole screen. Presenter controls sit under the footer.
     const demo = (
-      <details className="!flex-none border-t border-hairline bg-surface px-5 py-2 text-[0.9rem]" data-testid="phone-demo">
+      <details open className="!flex-none border-t border-hairline bg-surface px-5 py-2 text-[0.9rem]" data-testid="phone-demo">
         <summary className="flex min-h-[48px] cursor-pointer items-center font-semibold text-muted">
           Demo controls · {patient.display} · {fmtDateTime(clock.t)}
         </summary>

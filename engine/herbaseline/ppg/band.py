@@ -338,9 +338,9 @@ def run() -> int:
         "threshold": model["threshold"],
         "positive_night_rule": "probability >= threshold and not out of distribution; out of distribution means the screen abstains",
         "relative_oxygen_index_note": (
-            f"Uncalibrated. R = (AC/DC of red) / (AC/DC of IR) in still bursts with a clean IR pulse. The index is "
-            f"{R_INDEX_A:.0f} - {R_INDEX_B:.0f} x R, a textbook linear form with no calibration for this sensor. It is not an "
-            "SpO2 percentage; only night-to-night change in the same person means anything."),
+            "Uncalibrated. R = (AC/DC of red) / (AC/DC of IR) in still bursts with a clean IR pulse. The app reports R itself "
+            "(lower R goes with higher oxygen). It is not an SpO2 percentage; only night-to-night change in the same person "
+            "means anything."),
         "pulse_amplitude_note": "Median beat amplitude divided by the DC light level, in percent (AC/DC, perfusion-style index). Relative, sensor-specific.",
         "nights": night_rows,
         "n_nights": len(scored), "n_positive_nights": n_pos, "n_ood_nights": n_ood,

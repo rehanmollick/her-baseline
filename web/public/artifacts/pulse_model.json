@@ -588,7 +588,7 @@
   }
  },
  "band_application": {
-  "generated_at": "2026-12-05T08:57:13Z",
+  "generated_at": "2026-12-05T09:27:02Z",
   "person": "R-01",
   "channel": "ir",
   "channel_choice": {
@@ -616,7 +616,7 @@
   ],
   "threshold": 0.5,
   "positive_night_rule": "probability >= threshold and not out of distribution; out of distribution means the screen abstains",
-  "relative_oxygen_index_note": "Uncalibrated. R = (AC/DC of red) / (AC/DC of IR) in still bursts with a clean IR pulse. The index is 110 - 25 x R, a textbook linear form with no calibration for this sensor. It is not an SpO2 percentage; only night-to-night change in the same person means anything.",
+  "relative_oxygen_index_note": "Uncalibrated. R = (AC/DC of red) / (AC/DC of IR) in still bursts with a clean IR pulse. The app reports R itself (lower R goes with higher oxygen). It is not an SpO2 percentage; only night-to-night change in the same person means anything.",
   "pulse_amplitude_note": "Median beat amplitude divided by the DC light level, in percent (AC/DC, perfusion-style index). Relative, sensor-specific.",
   "nights": [
    {

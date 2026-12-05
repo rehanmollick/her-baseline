@@ -45,6 +45,9 @@ def state_at(patient: dict[str, Any], t: int, live: list[dict[str, Any]] | None 
         o["temperature_c"] = answers_r[-1].get("temperature_c") if answers_r else None
         # a one-tap answer in her own words ("rough night, I'm fine"): context for the nurse, routes like all-no
         o["quick"] = answers_r[-1].get("quick") if answers_r else None
+        if o["quick"] == "rough_night" and o["level"] < 3:
+            # she was not asked the symptom questions: say so instead of "no symptoms reported"
+            o["route"] = "one-tap answer: rough night, she says she is fine; no symptom questions were answered"
         o["answers"] = answers
         o["cuff"] = cuffs
         o["answered_t"] = max([r["t"] for r in src], default=None)

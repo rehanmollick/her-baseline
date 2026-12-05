@@ -255,7 +255,7 @@ export function ResponsesPanel({
 function BpScale({ cuffs }: { cuffs: CuffResponse[] }) {
   const bp = RULES.blood_pressure;
   const rows = [
-    { label: "Systolic", lo: 70, hi: 190, marks: [{ v: bp.low.systolic, text: `under ${bp.low.systolic}: call now` }, { v: bp.same_day.systolic, text: `${bp.same_day.systolic}: same day` }, { v: bp.urgent.systolic, text: `${bp.urgent.systolic}: call now` }], values: cuffs.map((c) => c.systolic) },
+    { label: "Systolic", lo: 70, hi: 190, marks: [{ v: bp.low.systolic, text: `under ${bp.low.systolic} twice: call now` }, { v: bp.same_day.systolic, text: `${bp.same_day.systolic}: same day` }, { v: bp.urgent.systolic, text: `${bp.urgent.systolic}: call now` }], values: cuffs.map((c) => c.systolic) },
     { label: "Diastolic", lo: 40, hi: 130, marks: [{ v: bp.same_day.diastolic, text: `${bp.same_day.diastolic}: same day` }, { v: bp.urgent.diastolic, text: `${bp.urgent.diastolic}: call now` }], values: cuffs.map((c) => c.diastolic) },
   ];
   const W = 420;

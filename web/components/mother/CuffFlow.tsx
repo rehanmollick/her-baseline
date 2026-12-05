@@ -174,6 +174,11 @@ export function CuffFlow({
       setError("Please enter both numbers from your cuff.");
       return;
     }
+    if (rawP === null && kind === "hemorrhage") {
+      // for a bleeding check the pulse matters as much as the pressure
+      setError("Please also enter the pulse number your cuff shows. It is the small number, often marked with a heart.");
+      return;
+    }
     if (rawP !== null && !Number.isFinite(rawP)) {
       setError("The pulse number looks unusual. Check it, or leave it empty.");
       return;
@@ -341,7 +346,7 @@ export function CuffFlow({
       <div className="mt-4 space-y-4">
         <NumberField label="Top number" hint="(SYS)" value={sys} onChange={edit(setSys)} start={120} range={SYS_RANGE} testId="cuff-sys" />
         <NumberField label="Bottom number" hint="(DIA)" value={dia} onChange={edit(setDia)} start={80} range={DIA_RANGE} testId="cuff-dia" />
-        <NumberField label="Pulse" hint="(optional)" value={pulse} onChange={edit(setPulse)} start={75} range={PULSE_RANGE} testId="cuff-pulse" small />
+        <NumberField label="Pulse" hint={kind === "hemorrhage" ? "(needed for this check)" : "(optional)"} value={pulse} onChange={edit(setPulse)} start={75} range={PULSE_RANGE} testId="cuff-pulse" small />
       </div>
 
       <div className="mt-auto pt-6">

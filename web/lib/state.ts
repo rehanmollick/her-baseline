@@ -100,7 +100,10 @@ export function stateAt(patient: StatePatient, t: number, live?: LiveEvent[] | n
       level: o.level,
       status: o.status,
       urgency: o.urgency,
-      route: o.route,
+      route:
+        quick === "rough_night" && o.level < 3
+          ? "one-tap answer: rough night, she says she is fine; no symptom questions were answered"
+          : o.route,
       criterion: o.criterion,
       answers,
       cuff: cuffs,

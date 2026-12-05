@@ -235,7 +235,11 @@ export function WavelengthAgreement() {
               {untrustedDates.length
                 ? `Together they name ${list(untrustedDates.map(fmtDateKey))} and no other night.`
                 : "No night fails the rule."}
-            </strong>
+            </strong>{" "}
+            <span className="text-muted" data-testid="wl-posthoc">
+              Both cuts were set after seeing these {d.nights.length} nights, with one untrusted night on one side and the rest on the
+              other, so this describes the data. It has not predicted a bad night yet.
+            </span>
           </p>
           <div className="mt-3 overflow-x-auto">
             <table className="table-hb tnum min-w-[760px] [&_td]:!py-1.5 [&_th]:!whitespace-normal" data-testid="wl-nights">

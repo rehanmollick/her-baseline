@@ -163,6 +163,14 @@ export function CheckinFlow({
   const answer = (value: boolean) => {
     const next = { ...answers, [q.id]: value };
     setAnswers(next);
+    // A yes that already means "call now" ends the questions at once: nothing should stand between her and the result.
+    const nowGroups = new Set((spec.routing ?? []).filter((r) => r.urgency === "now").flatMap((r) => r.when_any_group));
+    if (value && nowGroups.has(q.group)) {
+      const early: Answers = {};
+      for (const item of spec.questions) early[item.id] = Boolean(next[item.id]);
+      onDone(early, null);
+      return;
+    }
     if (index + 1 >= total) {
       // Anything skipped counts as "no", so the answer set is always complete.
       const complete: Answers = {};

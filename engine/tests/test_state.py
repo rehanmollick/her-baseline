@@ -169,3 +169,17 @@ def test_care_team_outreach_on_an_unanswered_checkin_is_recorded():
     live = [{"t": end - 3600_000, "type": "care_outreach", "text": "Left a message"}]
     s = state_at(p, end, live)
     assert s["status"] == "checkin" and s["outreach"]["text"] == "Left a message"
+
+
+def test_no_moved_signal_is_printed_inside_its_own_range():
+    import re
+    for f in (ART / "patients").glob("*.json"):
+        p = json.loads(f.read_text())
+        for n in p["nights"]:
+            for s in n["result"]["signals"]:
+                if s["direction"] == "usual":
+                    continue
+                m = re.search(r" ([\d.]+) [^,]*, usually (?:about )?([\d.]+)(?: to ([\d.]+))?", s["text"])
+                assert m, s["text"]
+                v, lo, hi = float(m.group(1)), float(m.group(2)), float(m.group(3) or m.group(2))
+                assert not (lo <= v <= hi), (p["id"], n["date"], s["text"])

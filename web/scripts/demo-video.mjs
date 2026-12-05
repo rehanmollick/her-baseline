@@ -34,7 +34,7 @@ async function caption(text) {
       el = document.createElement("div");
       el.id = "__cap";
       el.style.cssText =
-        "position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:99999;max-width:1040px;width:max-content;" +
+        "position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:99999;max-width:1040px;width:max-content;" +
         "background:#14211e;color:#fff;font:600 23px/1.3 'Atkinson Hyperlegible Next',system-ui,sans-serif;" +
         "padding:14px 26px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.28);text-align:center;pointer-events:none";
       document.body.appendChild(el);
@@ -142,7 +142,7 @@ await wait(5600);
 await page.goto(`${BASE}/sensor-bio`);
 await page.getByTestId("wavelength-agreement").waitFor();
 await scrollTo("wavelength-agreement");
-await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. With pulse size, that named the one night our numbers were off.");
+await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. With pulse size, they name the one night our numbers were off.");
 await wait(6400);
 
 // ---- the climax: pulse-shape drift, cuff, call now, and the loop closes
@@ -192,8 +192,9 @@ await wait(1200);
 await page.keyboard.press("ArrowLeft");
 await wait(1500);
 await page.keyboard.press("ArrowRight");
+await wait(700);
 await page.keyboard.press("ArrowRight");
-await wait(1300);
+await wait(2200);
 await caption("");
 await card(["Her Baseline", "Flags and routes. Never diagnoses. Not a medical device.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);
 
