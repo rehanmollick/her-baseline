@@ -1,5 +1,6 @@
 "use client";
 
+import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { DaytimeAmplitude } from "@/components/pages/DaytimeAmplitude";
 import { WavelengthAgreement } from "@/components/pages/WavelengthAgreement";
@@ -33,6 +34,32 @@ const SIGNALS = [
   ["Heart rate and breathing through the day", "/v1/biometrics", "Continuous trace, fast daytime pattern"],
   ["Steps", "/v1/steps", "Activity trend"],
 ];
+
+/** A lower section, closed until asked for. Opens when its "On this page" link is followed. */
+function Fold({ id, title, sub, children }: { id: string; title: string; sub: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      if (window.location.hash === `#${id}`) setOpen(true);
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, [id]);
+  return (
+    <details id={id} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="group scroll-mt-24" data-testid={`fold-${id}`}>
+      <summary className="card flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="section-title !text-[1.25rem]">{title}</span>
+          <span className="mt-0.5 block text-[0.92rem] text-muted">{sub}</span>
+        </span>
+        <span className="btn btn-sm shrink-0 group-open:hidden">Show</span>
+        <span className="btn btn-sm hidden shrink-0 group-open:inline-flex">Hide</span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-5">{children}</div>
+    </details>
+  );
+}
 
 function fmtBytes(b?: number): string {
   if (!b && b !== 0) return "n/a";
@@ -377,8 +404,9 @@ export function SensorBio() {
         </section>
       ) : null}
 
+      <Fold id="recovery" title="Recovery score check" sub="Our deviation score against Sensor Bio's own recovery score: a sanity check, not a validation.">
       {index?.recovery_agreement ? (
-        <section id="recovery" className="card scroll-mt-24 p-4 sm:p-6" data-testid="recovery-agreement">
+        <section className="card p-4 sm:p-6" data-testid="recovery-agreement">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="eyebrow">A sanity check, not a validation</div>
@@ -425,13 +453,13 @@ export function SensorBio() {
           <RecoveryPair />
         </section>
       ) : null}
+      </Fold>
 
-      <div id="daytime" className="scroll-mt-24">
+      <Fold id="daytime" title="Daytime pulse size" sub="Green pulse amplitude through the day from raw PPG: what the bleeding pattern would watch.">
         <DaytimeAmplitude />
-      </div>
+      </Fold>
 
-      <div id="coverage" className="scroll-mt-24" />
-
+      <Fold id="coverage" title="Coverage per band" sub="Nights and signals synced for each real band in the ward.">
       <Section
         title="Coverage per band"
         sub={
@@ -474,6 +502,7 @@ export function SensorBio() {
           </table>
         </div>
       </Section>
+      </Fold>
     </DocPage>
   );
 }
