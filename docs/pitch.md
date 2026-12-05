@@ -77,5 +77,8 @@ Yes, semi-synthetically: the infection pattern injected onto every run of three 
 **What would you build next?**
 Validate pulse-shape drift against cuff readings, daytime pulse amplitude from the green PPG bursts, the mental health check-in on the roadmap page, and a validation study with a medical center.
 
+**Why not just use standard alarm limits?**
+Because on nightly wearable data they are both too quiet and too loud. The Quiet by design page runs the published awake limits over the same nights: heart rate over 120 and breathing over 30 never fire on any of our four simulated mothers (the bleeding patient peaks at 118), and oxygen under 95% on the band's estimate would have alarmed on 23 of 106 real nights from healthy volunteers. Her own baseline catches the change and asks her 3 times instead. The simulated change sizes are ours, so that half shows the mechanism, not a detection rate.
+
 **Who checked the clinical rules?**
 Nobody with a licence, and we say so. The thresholds are published ones (ACOG 140/90 and 160/110, 38.0 °C, shock index 0.9, AWHONN POST-BIRTH warning signs) and each is labeled published or ours on screen. We ran a review from an obstetric triage nurse's seat against 47 scripted runs: every published threshold routed correctly, and it found four places our own combinations under-triaged, for example a headache with 150/98 reading "call today". Those are fixed and listed on the Limitations page. A real pilot needs a clinical owner for the rules file.

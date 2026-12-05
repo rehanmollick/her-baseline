@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { HybridDetection } from "@/components/pages/HybridDetection";
 import { SensitivityDial } from "@/components/pages/SensitivityDial";
+import { ThresholdComparison } from "@/components/pages/ThresholdComparison";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { countNights, whyNotFlagged } from "@/lib/derive";
@@ -132,6 +133,8 @@ export function Quiet() {
           {times && times > 1 && sim ? ` The real check-in rate is about ${times} times the simulated one below: quote the real one.` : ""}
         </p>
       </section>
+
+      <ThresholdComparison />
 
       <SensitivityDial />
 

@@ -45,7 +45,7 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
-## Sat Dec 5, 10:00 AM CT
+## Sat Dec 5, 9:53 AM CT
 **Cycle 18: seventh first-time judge, 80/100** (27, 21, 17, 15). File: `qa/naive-judge-20261205-0945.md`. Seven judges told nothing: 81, 81, 82, 82, 81, 82, 80. Both paths ran to the end with nothing broken.
 - **Decision: stop reshuffling the guided demo.** The first-time judges now contradict each other on order (three asked for the real-band block last; this one wants raw PPG at step 2) and on length (15, 12, 10, 8, 7). The scores have not moved with any reorder. The tour stays at 12 steps in the current order; further changes are bug fixes only.
 - Fixed from it: four captions that promised something the screen did not show; the dial step holds at the sensitive setting for three seconds with its result cards in view; "All three views" marks the stage she is actually in when her answers were entered early; the real-band section says that "she" and "her" are the product's voice; the home page says "about 5 minutes".
@@ -301,6 +301,7 @@ Built:
 - One-tap "rough night, I'm fine" answer; recorded outreach for unanswered check-ins; a loose-band tip for the wearer.
 - "No one picked up" on her phone now reaches the nurse: the ward row and timeline say "She called at 8:10 AM and nobody picked up" (critique 6, idea B). Display only.
 - Three seats (`/together`): her phone, the hand-off page and the care team's row side by side on one clock (from critique 6, idea A).
+- Fixed-limit comparison on Quiet by design: the published awake alarm limits run over the same nights (never fire on the four simulated mothers; an oxygen limit would alarm on 23 of 106 real nights; we asked on 3). From a first-time judge's request to show a case a threshold product gets wrong.
 - Hand-off page (`/partner`): the person she sends the call to gets one screen and an "I've called them" button that her phone and the clinician see. Display only; it never changes a level or counts as the care team's acknowledgement.
 - Replay a real night burst by burst (`/tonight`).
 - "Without the band" schedule comparison; an error log of what our own reviews caught; one engine miss shown on purpose.

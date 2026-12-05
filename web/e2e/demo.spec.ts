@@ -117,6 +117,9 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   await page.goto("/quiet");
   await expect(page.getByTestId("quiet-headline")).toBeVisible();
   await expect(page.getByTestId("quiet-list")).toContainText(/usually/i);
+  // the same nights under fixed alarm limits: silent on all four simulated mothers, loud on real bands
+  for (const id of ["S-01", "S-02", "S-03", "S-04"]) await expect(page.getByTestId(`threshold-row-${id}`)).toContainText("never fired");
+  await expect(page.getByTestId("threshold-ours")).toHaveText("3");
   await beat(page, PACE * 2);
 
   await page.goto("/patient/R-01");
