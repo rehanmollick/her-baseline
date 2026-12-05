@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DocPage, Section } from "@/components/ui/DocPage";
+import { WardGaps } from "@/components/pages/WardGaps";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PRODUCT_NAME } from "@/lib/config";
 import { CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
@@ -147,6 +148,8 @@ export default function Page() {
         <div className="eyebrow !text-accent">To the care team, with the criterion</div>
         <p className="text-[0.95rem]">A ranked ward, the reason in real units, her answers and cuff readings, and the clinical criterion that routed her.</p>
       </div>
+
+      <WardGaps />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <Section title="Patterns and what they ask">

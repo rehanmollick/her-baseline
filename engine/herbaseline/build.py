@@ -390,6 +390,38 @@ def build_sim(spec: dict[str, Any], variability: dict[str, float], thr: float) -
     }
 
 
+def ward_gaps(patients: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """For each simulated patient: when the engine first watched, first asked her, when she was routed
+    (with the scripted answers), and when the next scheduled contact would have been. A schedule
+    comparison, not an outcome claim."""
+    out = []
+    for p in patients:
+        if p["source"] != "simulated":
+            continue
+        nxt = (p.get("vignette") or {}).get("next_scheduled_contact")
+        if not nxt:
+            continue
+        story_start = _local_ms("2026-11-23T00:00")
+        entries = [e for e in p["timeline"] if e["t"] >= story_start]
+        watch = next((e["t"] for e in entries if e["level"] >= 1), None)
+        asked = next((e["t"] for e in entries if e["level"] >= 2), None)
+        routed = None
+        times = sorted({r["t"] for r in p["scripted"]})
+        for tt in times:
+            if state_at(p, tt + 1000)["status"] == "routed":
+                routed = tt
+                break
+        nxt_t = _local_ms(nxt["date"] + "T09:00")
+        delivered = _local_ms(p["delivered"] + "T00:00")
+        day = lambda x: None if x is None else int((x - delivered) // 86400000)
+        out.append({"id": p["id"], "story": p["story"], "condition": p["condition"],
+                    "first_watch_t": watch, "first_asked_t": asked, "routed_t": routed, "next_contact_t": nxt_t,
+                    "next_contact": nxt["what"], "day_watch": day(watch), "day_asked": day(asked), "day_routed": day(routed),
+                    "day_next_contact": day(nxt_t),
+                    "days_before_next_contact": round((nxt_t - routed) / 86400000, 1) if routed else None})
+    return out
+
+
 def demo_range(patients: list[dict[str, Any]]) -> dict[str, int]:
     """The demo clock range. The end stretches to cover the newest real night after a fresh sync."""
     d = {k: _local_ms(v) for k, v in DEMO.items()}
@@ -566,6 +598,7 @@ def main() -> int:
         "simulation_variability": {k: round(v, 3) for k, v in variability.items()},
         "raw_validation": raw_validation(wearer),
         "recovery_agreement": recovery_agreement(patients),
+        "ward_gaps": ward_gaps(patients),
         "patients": [{k: p[k] for k in ("id", "display", "source", "tag", "tag_detail", "story", "condition", "delivered",
                                          "vignette", "timeline", "scripted", "care", "key_moments", "last_data_t",
                                          "signals_available")} for p in patients],
