@@ -101,15 +101,14 @@ test("blood pressure pattern: pulse-shape screen, cuff readings, call now", asyn
   await app.getByTestId("checkin-start").click();
   await answers(page, [true, false, false, true]);
   await app.getByTestId("cuff-start").click();
+  // a headache with a raised first reading is call-now at once: symptoms and readings are judged together
   await cuff(page, 152, 96);
-  await page.getByTestId("cuff-skip-wait").click();
-  await cuff(page, 164, 108);
   await expect(app.getByTestId("result")).toContainText(/call your care team now/i);
   await expect(app.getByTestId("result")).toContainText("911");
   await beat(page, PACE * 2);
   await page.getByTestId("care-link").click();
-  await expect(page.getByTestId("action-headline")).toContainText(/severe-range blood pressure/i);
-  await expect(page.getByTestId("responses-panel")).toContainText("164");
+  await expect(page.getByTestId("action-headline")).toContainText(/with blood pressure above range: call now/i);
+  await expect(page.getByTestId("responses-panel")).toContainText("152");
   await beat(page, PACE * 2);
 });
 

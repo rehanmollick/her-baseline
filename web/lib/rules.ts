@@ -120,6 +120,21 @@ export function worst(...outcomes: (RuleOutcome | null | undefined)[]): RuleOutc
 }
 
 /** A thermometer reading she typed in: 38.0 C or more routes same-day, 39.0 C or more routes now, under 36.0 C routes same-day. */
+/** Symptoms and readings judged together (for example headache plus a raised cuff reading). */
+export function evaluateCombination(kind: CheckinKind, answers: Answers | null | undefined, readings: CuffReading[] | null | undefined): RuleOutcome | null {
+  if (!answers || !readings || readings.length === 0) return null;
+  const spec = RULES.checkins[kind];
+  const groups = new Set(spec.questions.filter((q) => answers[q.id]).map((q) => q.group));
+  for (const c of RULES.combinations ?? []) {
+    if (c.kind !== kind || !c.when_any_group.some((g) => groups.has(g))) continue;
+    const th = c.any_reading_at_or_above;
+    if (readings.some((x) => x.systolic >= th.systolic || x.diastolic >= th.diastolic)) {
+      return { level: c.level, urgency: c.urgency, route: c.route, criterion: c.criterion };
+    }
+  }
+  return null;
+}
+
 export function evaluateTemperature(temperatureC?: number | null): RuleOutcome | null {
   if (temperatureC === null || temperatureC === undefined) return null;
   type Tier = { urgency: Urgency; route: string; criterion: string };
@@ -158,6 +173,9 @@ export function applyResponses(
   if (cuff && hasCuff) {
     bp = evaluateBp(cuff);
     outcomes.push(bp);
+    // symptoms and readings together can be more urgent than either alone
+    const combo = evaluateCombination(checkinKind, answers, cuff);
+    if (combo) outcomes.push(combo);
     // the postpartum shock index applies whatever prompted the cuff reading
     if (heartRate) {
       const si = shockIndex(heartRate, cuff[cuff.length - 1].systolic);

@@ -179,6 +179,11 @@ export function CuffFlow({
       setError("Please also enter the pulse number your cuff shows. It is the small number, often marked with a heart.");
       return;
     }
+    if (rawP === null && Number.isFinite(rawS) && rawS < 90) {
+      // a low top number is only half the picture: the pulse says how the body is coping
+      setError("That top number is on the low side. Please also enter the pulse number your cuff shows, often marked with a heart.");
+      return;
+    }
     if (rawP !== null && !Number.isFinite(rawP)) {
       setError("The pulse number looks unusual. Check it, or leave it empty.");
       return;

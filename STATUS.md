@@ -4,7 +4,7 @@ Newest first.
 
 ## Morning report (Sat Dec 5, written 6:15 AM CT for 7:30)
 
-**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now: 73 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
+**Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now: 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
 **Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
@@ -33,7 +33,8 @@ Newest first.
 3. **Real bands are "Band R-xx"**, no longer "Patient R-xx". One line in the data build if you prefer the old name.
 4. **Three new surfaces since 4 AM:** hand-off page, All three views, and the "No one picked up" flag. All display only: none changes a level or counts as the care team's acknowledgement. Cut any that feels like one too many.
 5. **S-04 answers her targeted check-in 2.5 hours after it is sent** (was 45 minutes) so that playing the week pauses on the infection story first.
-6. Not done on purpose: opening the ward on a busy moment (the quiet ward is the claim); reading the paused row aloud; text-to-speech narration.
+6. **Clinical rules changed after a nurse-seat review at 6:30 AM** (rules version 4; see the 6:41 entry below): combined symptoms and readings route call-now, dizziness in the bleeding check routes call-now, breathlessness or confusion goes to 911, low temperature routes call-now, and the false reassurance wording is gone. Her items 7 to 10 are left for you.
+7. Not done on purpose: opening the ward on a busy moment (the quiet ward is the claim); reading the paused row aloud; text-to-speech narration.
 
 **What I want from you.**
 1. **A voice and a wrist for the video.** One take reading `docs/video-narration.md` over `qa/video/demo-latest.mp4`, and two seconds of the band on a wrist. Every reviewer, informed or not, said a silent video with no person will not be reposted.
@@ -43,6 +44,18 @@ Newest first.
 5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
+
+## Sat Dec 5, 6:41 AM CT
+**Cycle 12: obstetric-nurse clinical review.** File: `qa/critique-20261205-0630-nurse.md` (47 scripted runs through the real phone, each checked against the clinician page). The published thresholds all routed correctly and the two sides agreed in every run. The under-triage was in combinations and in our own symptom rules. Changed (rules version 4, both the Python engine and the web mirror, with tests):
+- **Headache, vision changes or upper belly pain together with a raised reading (140/90 or more) now routes call-now, on the first raised reading.** Either alone still routes the same day. (She found "headache plus 150/98" read "today".)
+- **Bleeding check: dizziness or a racing heart routes call-now** (was same-day), care team first; heavy bleeding stays 911 first.
+- **Infection check: "short of breath or confused" is its own question and goes to the 911 screen.** "Very unwell" stays call-now. Fever and aches were merged into one question so the check-in is still seven screens.
+- **A thermometer reading under 36.0 °C routes call-now** (was same-day).
+- **A low cuff reading (top number under 90) needs the pulse**, and the repeat-reading screen now says to call if she feels faint or gets a headache while waiting.
+- **An unanswered bleeding check-in is the care team's after 30 minutes** (was 4 hours); the ward row says so.
+- **"Your answers say you are okay" is gone.** After all "no": "You told us you have none of the symptoms we asked about... If anything changes or you start to feel unwell, call your care team. You do not need to wait for this app."
+- Not changed, for you to decide (her items 7 to 10): clinician headlines that name a possible condition ("Possible breast infection"); "All steady" on her phone on a watch night (it is the invisible-watch claim, and a test asserts the two screens match); wrist temperature and oxygen tiles beside thermometer rules; "Most women who call are fine" on call-now.
+- 75 Python tests, 19 web unit tests, 8 end-to-end walks, mother's-app walk, number check: all green.
 
 ## Sat Dec 5, 5:33 AM CT
 **Cycle 11: seventh review (adversarial bug hunt), 91/100** (creativity 32, SDK 24, demo 18, polish 17). File: `qa/critique-20261205-0530.md`. The guided demo survived two full runs at both sizes plus Back, Skip, reload and restart with no errors. Bugs it found, all fixed:

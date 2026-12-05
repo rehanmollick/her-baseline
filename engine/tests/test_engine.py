@@ -232,7 +232,7 @@ def test_thermometer_tiers():
     assert R.evaluate_temperature(37.4) is None
     assert R.evaluate_temperature(38.0)["urgency"] == "same_day"
     assert R.evaluate_temperature(39.2)["urgency"] == "now"
-    assert R.evaluate_temperature(35.4)["urgency"] == "same_day"     # a low reading is also a warning sign
+    assert R.evaluate_temperature(35.4)["urgency"] == "now"          # a low reading with a changed pattern is a sepsis warning sign
     assert R.evaluate_temperature(None) is None
 
 
@@ -261,3 +261,26 @@ def test_value_at_the_edge_of_the_band_does_not_count_as_moved():
                 if s["direction"] != "usual":
                     gap = min(abs(s["value"] - s["usual_low"]), abs(s["value"] - s["usual_high"]))
                     assert gap >= {"hr": 0.5, "hrv": 1.0, "resp": 0.1, "temp": 0.05, "spo2": 0.5}[s["key"]] - 0.011, s
+
+
+def test_symptoms_and_readings_together_are_more_urgent_than_either_alone():
+    """From the clinical review: headache with 150/98 must not read 'today'."""
+    headache = {"headache": True, "vision": False, "upper_pain": False, "swelling": False}
+    none = {"headache": False, "vision": False, "upper_pain": False, "swelling": False}
+    raised = [{"systolic": 150, "diastolic": 98}, {"systolic": 152, "diastolic": 100}]
+    normal = [{"systolic": 118, "diastolic": 76}, {"systolic": 121, "diastolic": 78}]
+    assert apply_responses(2, "hypertensive", answers=headache, cuff=raised)["urgency"] == "now"
+    assert apply_responses(2, "hypertensive", answers=headache, cuff=raised[:1])["urgency"] == "now"   # already on the first reading
+    assert apply_responses(2, "hypertensive", answers=none, cuff=raised)["urgency"] == "same_day"      # readings alone
+    assert apply_responses(2, "hypertensive", answers=headache, cuff=normal)["urgency"] == "same_day"  # symptoms alone
+    swelling = dict(none, swelling=True)
+    assert apply_responses(2, "hypertensive", answers=swelling, cuff=raised)["urgency"] == "same_day"  # swelling is not a severe feature
+
+
+def test_bleeding_check_dizziness_routes_now_and_breathlessness_goes_to_emergency_first():
+    o = R.evaluate_checkin("hemorrhage", {"bleeding_heavy": False, "dizzy": True, "racing": False})
+    assert (o["level"], o["urgency"], o["emergency_first"]) == (3, "now", False)
+    o = R.evaluate_checkin("infection", {"breathless": True})
+    assert (o["urgency"], o["emergency_first"]) == ("now", True)
+    o = R.evaluate_checkin("infection", {"very_unwell": True})
+    assert (o["urgency"], o["emergency_first"]) == ("now", False)

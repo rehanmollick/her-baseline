@@ -70,9 +70,25 @@ def evaluate_checkin(kind: str, answers: dict[str, bool]) -> dict[str, Any]:
             "positive": sorted(k for k, v in answers.items() if v)}
 
 
+def evaluate_combination(kind: str, answers: dict[str, bool] | None, readings: list[dict[str, float]] | None) -> dict[str, Any] | None:
+    """Symptoms and readings judged together (for example headache plus a raised cuff reading)."""
+    if not answers or not readings:
+        return None
+    spec = rules()["checkins"][kind]
+    groups = {q["group"] for q in spec["questions"] if answers.get(q["id"])}
+    for c in rules().get("combinations", []):
+        if c["kind"] != kind or not (groups & set(c["when_any_group"])):
+            continue
+        th = c["any_reading_at_or_above"]
+        if any(x["systolic"] >= th["systolic"] or x["diastolic"] >= th["diastolic"] for x in readings):
+            return {"level": c["level"], "urgency": c["urgency"], "route": c["route"], "criterion": c["criterion"],
+                    "positive": sorted(k for k, v in answers.items() if v)}
+    return None
+
+
 def evaluate_temperature(temperature_c: float | None) -> dict[str, Any] | None:
     """A thermometer reading she typed in. 38.0 C or more routes the same day on its own, 39.0 C or
-    more routes now, and a low reading (under 36.0 C) also routes the same day."""
+    more routes now, and a low reading (under 36.0 C) routes now too."""
     if temperature_c is None:
         return None
     tr = rules()["temperature"]

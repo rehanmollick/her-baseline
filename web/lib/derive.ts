@@ -385,15 +385,18 @@ export function wardReason(
  * drops below anything still waiting on someone. */
 /** After this long without an answer, a check-in is the care team's to chase. */
 export const CHECKIN_OVERDUE_MS = 12 * 3600 * 1000;
-/** Shorter window when the check-in asks for a cuff reading or is the bleeding check: those cannot wait half a day. */
+/** Shorter window when the check-in asks for a cuff reading: it cannot wait half a day. */
 export const CHECKIN_OVERDUE_URGENT_MS = 4 * 3600 * 1000;
+/** The bleeding check: an unanswered one is the care team's within the half hour. */
+export const CHECKIN_OVERDUE_BLEEDING_MS = 30 * 60 * 1000;
 
 /** How long a check-in of this kind may sit unanswered before the care team should reach out:
- * 4 hours when it needs a cuff or is the bleeding check, 12 hours otherwise. */
+ * 30 minutes for the bleeding check, 4 hours when it needs a cuff, 12 hours otherwise. */
 export function checkinOverdueMs(kind: string | null | undefined): number {
   if (!kind) return CHECKIN_OVERDUE_MS;
   const spec = (RULES.checkins as Record<string, { needs_cuff?: boolean } | undefined>)[kind];
-  return kind === "hemorrhage" || spec?.needs_cuff ? CHECKIN_OVERDUE_URGENT_MS : CHECKIN_OVERDUE_MS;
+  if (kind === "hemorrhage") return CHECKIN_OVERDUE_BLEEDING_MS;
+  return spec?.needs_cuff ? CHECKIN_OVERDUE_URGENT_MS : CHECKIN_OVERDUE_MS;
 }
 
 /** For a patient whose phone is asking: since when, the window for this kind of check-in, and whether it has passed. */

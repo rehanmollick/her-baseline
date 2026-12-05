@@ -304,6 +304,16 @@ export interface ClinicalRules {
   checkins: Record<CheckinKind, CheckinSpec>;
   /** Thermometer tiers for the infection check-in. */
   temperature?: { same_day_c: number; now_c: number; low_c: number; level?: number; note?: string };
+  /** Symptoms and readings judged together: either alone routes the same day, both together route now. */
+  combinations?: {
+    kind: CheckinKind;
+    when_any_group: string[];
+    any_reading_at_or_above: { systolic: number; diastolic: number };
+    level: number;
+    urgency: Urgency;
+    route: string;
+    criterion: string;
+  }[];
   /** Absolute limits on one night, whatever her baseline: a check-in on their own. */
   band_limits?: { sleeping_hr_bpm?: number; sleeping_resp_brpm?: number; note?: string };
 }

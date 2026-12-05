@@ -63,7 +63,7 @@ It flags and routes. It never diagnoses.
 - A "Quiet by design" page that lists every night the engine chose to ignore, and measured false-alarm rates published in the app.
 - Level 1 that is invisible to the mother, asserted by a test that compares the two screens word for word.
 - A guided demo anyone can run with one button, and a loop that closes on screen: she answers, the nurse acknowledges, her phone changes.
-- Six independent reviews during the build, each of which found something unsafe or overclaimed. The limitations page lists what they caught and what changed.
+- Independent reviews throughout the build (scored critiques, first-time judges, a phone pass, a bug hunt and a nurse-seat clinical review), each of which found something unsafe or overclaimed. The limitations page lists what they caught and what changed.
 
 ## What we learned
 

@@ -538,7 +538,7 @@ async function run(vp) {
   await tid("back").click();
   await shot("s01-question-2-back");
   await answer([true, true, true, false, false]);
-  check((await tid("checkin-flow").getAttribute("data-question")) === "very_unwell", `${vp.name} S-01: last question should be the red-flag one`);
+  check((await tid("checkin-flow").getAttribute("data-question")) === "breathless", `${vp.name} S-01: last question should be the emergency one`);
   await shot("s01-question-7-red-flag");
   await answer([false]);
   await tid("temperature-step").waitFor();
@@ -581,7 +581,7 @@ async function run(vp) {
   // red flag: feels very unwell. Call now, care team first, 911 as the fallback. Thermometer skipped.
   await open("S-01", moment("S-01", /check-in sent/i));
   await tid("checkin-start").click();
-  await answer([false, false, true, true, false, false, true]);
+  await answer([false, false, true, false, false, true]);
   await tid("result").waitFor();
   check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} S-01: very unwell should route now`);
   check((await tid("result").getAttribute("data-emergency-first")) === "0", `${vp.name} S-01: very unwell is care team first`);
@@ -635,9 +635,9 @@ async function run(vp) {
   await toThermometer();
   await typeTemperature("35.2", "C");
   await tid("result").waitFor();
-  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} thermometer: 35.2 °C should route same day`);
+  check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} thermometer: 35.2 °C should route now`);
   check(
-    (await app.innerText()).includes("Your temperature reading is lower than expected. Your care team should hear from you today."),
+    (await app.innerText()).includes("Your temperature reading is lower than expected. This needs to be checked right away."),
     `${vp.name} thermometer 35.2: reason sentence`,
   );
   await shot("thermo-35-2-same-day");
@@ -656,7 +656,7 @@ async function run(vp) {
   await tid("home").waitFor();
   check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} thermometer: 37.4 °C with all-no answers should reassure`);
   check(
-    /Your band saw a change\. Your answers say you are okay\. Both are common after a birth\./.test(await tid("reassured-why").innerText()),
+    /Your band noticed a change, and you told us you have none of the symptoms we asked about\./.test(await tid("reassured-why").innerText()),
     `${vp.name} reassured: the line that explains why she was asked is missing`,
   );
   check((await learningLines()) === 0, `${vp.name} reassured: "keeps learning" should not be on the reassured home`);
@@ -731,8 +731,9 @@ async function run(vp) {
   await shot("s02-checkin-prompt");
   await tid("checkin-start").click();
   await shot("s02-question-1");
-  await answer([true, false, false, true]);
-  // a headache alone already means a same-day call; the cuff still follows
+  await answer([false, false, false, true]);
+  // new swelling alone already means a same-day call; the cuff still follows
+  // (a headache with a raised first reading would route call-now at once: covered by the engine tests)
   await tid("cuff-intro").waitFor();
   check(
     (await tid("cuff-routed-line").innerText()).includes("Your care team should hear from you today. Let's also get your blood pressure."),
@@ -794,7 +795,7 @@ async function run(vp) {
   check((await tid("calm-line").count()) === 1, `${vp.name} S-02 call now: calm line missing`);
   await fits("S-02 call now", ["result-hero", "calm-line", "call-care-team", "nobody-answered", "call-911"]);
   await shot("s02-result-call-now");
-  await handoff("S-02 call now", { now: true, includes: ["a headache that will not go away", "My last readings: blood pressure 152/96 and 164/108, pulse 76."] });
+  await handoff("S-02 call now", { now: true, includes: ["new swelling in my face or hands", "My last readings: blood pressure 152/96 and 164/108, pulse 76."] });
   await shot("s02-call-now-sent-to-someone");
 
   // first reading already severe: call now at once, second reading still possible but quiet
@@ -911,7 +912,7 @@ async function run(vp) {
   await tid("home").waitFor();
   check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} resume: two in-range readings should reassure`);
   check(
-    /Your band saw a change\. Your answers and your readings say you are okay\. Both are common after a birth\./.test(await tid("reassured-why").innerText()),
+    /none of the symptoms we asked about\. Your readings were in the usual range\./.test(await tid("reassured-why").innerText()),
     `${vp.name} resume: reassured line with readings`,
   );
   await reload();
@@ -941,12 +942,12 @@ async function run(vp) {
   await demo("cuff-skip-wait");
   await saveReading(128, 82);
   await tid("checkin-card").waitFor();
-  check(/so one odd number does not worry you/.test(await tid("checkin-card").innerText()), `${vp.name} S-02 repeat: the short "why" is missing`);
+  check(/Rest for 15 minutes, then take one more/.test(await tid("checkin-card").innerText()), `${vp.name} S-02 repeat: the short "why" is missing`);
   await shot("s02-one-high-repeat");
 
   // a single low reading: no call, a calm wait, then a repeat
   await startBp([false, false, false, false]);
-  await saveReading(84, 50);
+  await saveReading(84, 50, 62);
   await tid("cuff-wait").waitFor();
   {
     const t = await app.innerText();
@@ -997,16 +998,14 @@ async function run(vp) {
   check((await tid("result").getAttribute("data-emergency-first")) === "1", `${vp.name} S-03: still 911 first after a reading`);
   await shot("s03-result-with-reading");
 
-  // dizzy only: same-day by her answers, and the cuff still follows
+  // dizzy only: call now by her answers (the questions end there; care team first, not 911 first)
   await open("S-03", moment("S-03", /flagged/i));
   await tid("checkin-start").click();
-  await answer([false, true, false]);
-  await tid("cuff-intro").waitFor();
-  await tid("cuff-routed-line").waitFor();
-  await tid("cuff-see-who").click();
+  await answer([false, true]);
   await tid("result").waitFor();
-  check((await tid("result").getAttribute("data-urgency")) === "same_day", `${vp.name} S-03: dizziness alone should route same day`);
-  await shot("s03-dizzy-only-same-day");
+  check((await tid("result").getAttribute("data-urgency")) === "now", `${vp.name} S-03: dizziness alone should route now`);
+  check((await tid("result").getAttribute("data-emergency-first")) === "0", `${vp.name} S-03: dizziness alone is care team first`);
+  await shot("s03-dizzy-only-call-now");
 
   // ---------- S-04: general check-in, then the targeted one ----------
   await open("S-04", moment("S-04", /first check-in/i));
@@ -1062,7 +1061,7 @@ async function run(vp) {
   await tid("home").waitFor();
   check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} R-01: no concerns should reassure`);
   check(
-    (await tid("reassured-why").innerText()).trim() === "Your band saw a change. Your answers say you are okay.",
+    /none of the symptoms we asked about\.$/.test((await tid("reassured-why").innerText()).trim()) && !/birth/i.test(await tid("reassured-why").innerText()),
     `${vp.name} R-01: reassured line should not mention a birth for a wearer who is not postpartum`,
   );
   await shot("r01-reassured");

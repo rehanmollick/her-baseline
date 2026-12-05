@@ -275,7 +275,7 @@ export function MotherApp({
               <h2 className="font-title text-[1.6rem] font-medium leading-tight" data-testid="status-title">
                 Got it
               </h2>
-              <p className="text-[1.05rem] leading-snug text-ink-2">Nothing more to do right now.</p>
+              <p className="text-[1.05rem] leading-snug text-ink-2">You do not need to do anything else right now.</p>
             </div>
           </div>
           <p className="mt-3.5 text-[1.05rem] leading-snug text-ink" data-testid="rough-night-thanks">
@@ -297,15 +297,16 @@ export function MotherApp({
               <h2 className="font-title text-[1.6rem] font-medium leading-tight" data-testid="status-title">
                 Thank you
               </h2>
-              <p className="text-[1.05rem] leading-snug text-ink-2">Nothing more to do right now.</p>
+              <p className="text-[1.05rem] leading-snug text-ink-2">You do not need to do anything else right now.</p>
             </div>
           </div>
           <p className="mt-3.5 text-[1.05rem] leading-snug text-ink" data-testid="reassured-why">
-            Your band saw a change. Your answers {state.cuff.length ? "and your readings " : ""}say you are okay.
-            {postpartum ? " Both are common after a birth." : ""}
+            Your band noticed a change, and you told us you have none of the symptoms we asked about
+            {state.cuff.length ? ". Your readings were in the usual range" : ""}.
           </p>
           <p className="mt-2 text-[1.05rem] leading-snug text-ink-2">
-            Your care team can see your answers. Your band keeps watching, and we will only check in again if the change continues.
+            Your care team can see your answers and your band keeps watching. If anything changes or you start to feel unwell, call your care
+            team. You do not need to wait for this app.
           </p>
         </Card>
       );
@@ -498,7 +499,7 @@ export function MotherApp({
       const line = step
         ? "This can wait until morning. Or do it now: about a minute."
         : state.status === "reassured"
-          ? "Thank you. Nothing more to do right now."
+          ? "Thank you. You do not need to do anything else right now."
           : state.status === "under_care"
             ? "All steady. Your care team is looking after this."
             : "All steady. Nothing needs your attention right now.";

@@ -53,8 +53,9 @@ def test_s02_pulse_screen_then_cuff_then_call_now():
     assert s["level"] == 2 and s["prompt"]["kind"] == "hypertensive"
     s = state_at(p, T("2026-12-01T07:55"))                                      # she reported a headache: already same-day
     assert (s["level"], s["urgency"]) == (3, "same_day")
-    s = state_at(p, T("2026-12-01T08:04"))                                      # 152/96 in
-    assert (s["level"], s["urgency"]) == (3, "same_day") and len(s["cuff"]) == 1
+    s = state_at(p, T("2026-12-01T08:04"))                                      # 152/96 in: headache plus a raised reading is call-now
+    assert (s["level"], s["urgency"]) == (3, "now") and len(s["cuff"]) == 1
+    assert "140/90" in s["criterion"]
     s = state_at(p, T("2026-12-01T08:10"))                                      # 164/108
     assert (s["level"], s["urgency"]) == (3, "now")
     assert "160" in s["criterion"]

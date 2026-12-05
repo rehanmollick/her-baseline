@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "note": "Clinical thresholds used for routing. Shared by the Python engine and the web app. Sources are cited per rule. Flag and route only: none of these is a diagnosis.",
   "blood_pressure": {
     "same_day": {
@@ -69,12 +69,7 @@
         },
         {
           "id": "fever_chills",
-          "text": "Have you had a fever, chills, or felt shivery?",
-          "group": "systemic"
-        },
-        {
-          "id": "aches",
-          "text": "Do you feel achy, like you are coming down with the flu?",
+          "text": "Have you had a fever or chills, or do you feel achy like the flu?",
           "group": "systemic"
         },
         {
@@ -89,11 +84,26 @@
         },
         {
           "id": "very_unwell",
-          "text": "Do you feel very unwell, confused, or short of breath?",
+          "text": "Do you feel very unwell, or much worse than yesterday?",
           "group": "red_flag"
+        },
+        {
+          "id": "breathless",
+          "text": "Are you short of breath, or feeling confused?",
+          "group": "emergency"
         }
       ],
       "routing": [
+        {
+          "when_any_group": [
+            "emergency"
+          ],
+          "level": 3,
+          "urgency": "now",
+          "emergency_first": true,
+          "route": "shortness of breath or confusion reported with signs of infection: emergency",
+          "criterion": "Shortness of breath or new confusion with rising temperature and heart rate (maternal sepsis warning signs: call emergency services)"
+        },
         {
           "when_any_group": [
             "red_flag"
@@ -101,7 +111,7 @@
           "level": 3,
           "urgency": "now",
           "route": "feels very unwell with signs of infection: call now",
-          "criterion": "Rising temperature and heart rate against personal baseline plus feeling very unwell, confusion or breathlessness (maternal sepsis warning signs)"
+          "criterion": "Rising temperature and heart rate against personal baseline plus feeling very unwell (maternal sepsis warning signs)"
         },
         {
           "when_any_group": [
@@ -233,9 +243,9 @@
             "volume"
           ],
           "level": 3,
-          "urgency": "same_day",
-          "route": "possible blood loss pattern, same-day call recommended",
-          "criterion": "Dizziness or racing heart with a rising heart rate and falling pulse amplitude"
+          "urgency": "now",
+          "route": "dizziness or a racing heart reported with a rising heart rate: call now",
+          "criterion": "Dizziness or racing heart with a rising heart rate and falling pulse amplitude (possible blood loss: urgent evaluation)"
         }
       ],
       "none": {
@@ -352,8 +362,8 @@
       "criterion": "Temperature 39.0 °C (102.2 °F) or more with a changed pattern (maternal sepsis warning signs)"
     },
     "low": {
-      "urgency": "same_day",
-      "route": "low temperature reported with a changed pattern: same-day call recommended",
+      "urgency": "now",
+      "route": "low temperature reported with a changed pattern: call now",
       "criterion": "Temperature under 36.0 °C with rising heart rate or breathing rate (maternal sepsis warning signs)"
     },
     "note": "Thermometer reading typed by the mother during the infection check-in. Optional."
@@ -362,5 +372,22 @@
     "sleeping_hr_bpm": 110,
     "sleeping_resp_brpm": 26,
     "note": "Absolute limits on a single night, whatever her baseline. A sleeping heart rate or breathing rate this high sends a check-in on its own. Our limits, set below the awake Maternal Early Warning Criteria (heart rate over 120, respiratory rate over 30) because these are sleeping averages."
-  }
+  },
+  "combinations": [
+    {
+      "kind": "hypertensive",
+      "when_any_group": [
+        "neuro"
+      ],
+      "any_reading_at_or_above": {
+        "systolic": 140,
+        "diastolic": 90
+      },
+      "level": 3,
+      "urgency": "now",
+      "route": "headache, vision changes or upper belly pain with blood pressure above range: call now",
+      "criterion": "Blood pressure of 140/90 or more with persistent headache, visual changes or upper belly pain (ACOG: high blood pressure with these symptoms is treated as severe features)",
+      "note": "Symptoms and readings are judged together: either alone routes the same day, both together route now."
+    }
+  ]
 }

@@ -142,6 +142,8 @@ def apply_responses(engine_level: int, checkin_kind: str | None, answers: dict[s
     if cuff:
         bp = R.evaluate_bp(cuff)
         outcomes.append(bp)
+        # symptoms and readings together can be more urgent than either alone
+        outcomes.append(R.evaluate_combination(checkin_kind, answers, cuff))
         # the postpartum shock index applies whatever prompted the cuff reading
         if heart_rate:
             si = R.shock_index(heart_rate, cuff[-1]["systolic"])

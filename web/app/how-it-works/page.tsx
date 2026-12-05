@@ -4,13 +4,14 @@ import { DocPage, Section } from "@/components/ui/DocPage";
 import { WardGaps } from "@/components/pages/WardGaps";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { PRODUCT_NAME } from "@/lib/config";
-import { CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
+import { CHECKIN_OVERDUE_BLEEDING_MS, CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
 import { RULES } from "@/lib/rules";
 
 const LIMITS = RULES.band_limits;
 const TEMP = RULES.temperature;
 const H_GENERAL = CHECKIN_OVERDUE_MS / 3_600_000;
 const H_URGENT = CHECKIN_OVERDUE_URGENT_MS / 3_600_000;
+const MIN_BLEEDING = CHECKIN_OVERDUE_BLEEDING_MS / 60_000;
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -176,7 +177,7 @@ export default function Page() {
             </li>
           </ul>
         </Section>
-        <Section title="Six rules beside the baseline">
+        <Section title="Seven rules beside the baseline">
           <ul>
             <li>
               <strong>Absolute limits on one night.</strong>{" "}
@@ -192,12 +193,16 @@ export default function Page() {
             <li>
               <strong>Thermometer tiers.</strong>{" "}
               {TEMP
-                ? `In the infection check-in a typed reading of ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes the same day.`
+                ? `In the infection check-in a typed reading of ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes now.`
                 : "In the infection check-in a typed thermometer reading routes by tier."}
             </li>
             <li>
+              <strong>Symptoms and readings together.</strong> A persistent headache, vision changes or upper belly pain routes the same
+              day by itself, and so do two raised cuff readings. Together they route now, on the first raised reading.
+            </li>
+            <li>
               <strong>Unanswered check-ins.</strong> A check-in she has not answered is the care team&apos;s to chase after {H_GENERAL} hours,
-              and after {H_URGENT} hours when it asks for a cuff reading or is the bleeding check. The ward counts it, shows since when, and
+              after {H_URGENT} hours when it asks for a cuff reading, and after {MIN_BLEEDING} minutes when it is the bleeding check. The ward counts it, shows since when, and
               records whether someone reached her or left a message.
             </li>
             <li>

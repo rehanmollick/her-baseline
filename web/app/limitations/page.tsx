@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ConditionRunsPanel, FalseAlarmComparison } from "@/components/pages/EngineStatsPanel";
 import { PulseDriftFact } from "@/components/pages/PulseDriftFact";
 import { DocPage, Section } from "@/components/ui/DocPage";
-import { CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
+import { CHECKIN_OVERDUE_BLEEDING_MS, CHECKIN_OVERDUE_MS, CHECKIN_OVERDUE_URGENT_MS } from "@/lib/derive";
 import { RULES } from "@/lib/rules";
 
 const LIMITS = RULES.band_limits;
 const TEMP = RULES.temperature;
 const H_GENERAL = CHECKIN_OVERDUE_MS / 3_600_000;
 const H_URGENT = CHECKIN_OVERDUE_URGENT_MS / 3_600_000;
+const MIN_BLEEDING = CHECKIN_OVERDUE_BLEEDING_MS / 60_000;
 
 export const metadata: Metadata = { title: "Limitations" };
 
@@ -86,8 +87,8 @@ export default function Page() {
           <li>Blood pressure, shock index and the red-flag symptom rules come from published criteria (see <Link className="link" href="/sources">Sources</Link>). The rules that combine a baseline change with her answers are our own, and the app labels them &quot;Our rule&quot;. They route; a clinician decides.</li>
           <li><strong>The check-in questions have not been reviewed by an obstetric team</strong>, and have not been tested with patients. They are short by design.</li>
           <li>
-            Escalation depends on her answering. An unanswered check-in becomes the care team&apos;s to chase after {H_GENERAL} hours, or {H_URGENT} hours
-            when it asks for a cuff reading or is the bleeding check: the clinician view says so, but nothing here calls or messages her, and
+            Escalation depends on her answering. An unanswered check-in becomes the care team&apos;s to chase after {H_GENERAL} hours, {H_URGENT} hours
+            when it asks for a cuff reading, or {MIN_BLEEDING} minutes for the bleeding check: the clinician view says so, but nothing here calls or messages her, and
             both windows are our own choice.
           </li>
           <li>
@@ -102,7 +103,7 @@ export default function Page() {
           <li>The blood loss pattern is rules only. It flags the pattern; it does not predict bleeding.</li>
         </ul>
       </Section>
-      <Section title="What our own reviews caught" sub="Six independent reviews were run against the app during the build (four scored critiques, a first-time judge, and a phone-size pass), each looking for what was unsafe or overclaimed. These are the findings that mattered, and what changed. The critique files are in the repository under qa/.">
+      <Section title="What our own reviews caught" sub="Eight kinds of independent review were run against the app during the build (scored critiques, first-time judges told nothing, a phone-size pass, an adversarial bug hunt, and a clinical review from an obstetric nurse's seat), each looking for what was unsafe or overclaimed. These are the findings that mattered, and what changed. The critique files are in the repository under qa/.">
         <div className="overflow-x-auto" data-testid="error-log">
           <table className="table-hb min-w-[760px]">
             <thead>
@@ -167,6 +168,16 @@ export default function Page() {
                 <td className="whitespace-nowrap">6</td>
                 <td>A nurse pressing Acknowledge took &ldquo;Call 911 now&rdquo; off her phone in an emergency, and her phone said the care team was &ldquo;in touch&rdquo; when nobody had called.</td>
                 <td>An emergency screen never changes on an acknowledgement. After one, her phone says a nurse saw it and will call, and what to do if the phone does not ring.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">7</td>
+                <td>On a call-now patient who had reported that nobody picked up, a nurse&apos;s acknowledgement removed the 911 button.</td>
+                <td>After an acknowledgement on call-now her phone keeps a 911 button and says when to use it. A test covers it.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">8</td>
+                <td>From the nurse&apos;s seat: a headache with 150/98 read &ldquo;call today&rdquo;; dizziness in the bleeding check read &ldquo;today&rdquo;; shortness of breath went to a phone line; &ldquo;your answers say you are okay&rdquo; was false reassurance.</td>
+                <td>Symptoms and a raised reading together route now. Dizziness in the bleeding check routes now. Shortness of breath or confusion goes to 911. The reassurance sentence is gone and the screen says to call if anything changes.</td>
               </tr>
             </tbody>
           </table>

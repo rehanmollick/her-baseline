@@ -409,8 +409,10 @@ function CareMarker({ row, t }: { row: WardRow; t: number }) {
 function WaitingMarker({ row, t }: { row: WardRow; t: number }) {
   const w = row.waiting;
   if (!w) return null;
-  const hours = Math.round(w.windowMs / 3_600_000);
-  const cuff = w.windowMs < 12 * 3_600_000;
+  const bleeding = w.windowMs < 3_600_000;
+  const span = bleeding ? `${Math.round(w.windowMs / 60_000)}-minute` : `${Math.round(w.windowMs / 3_600_000)}-hour`;
+  const after = bleeding ? `${Math.round(w.windowMs / 60_000)} min` : `${Math.round(w.windowMs / 3_600_000)} h`;
+  const why = bleeding ? " for a bleeding check" : w.windowMs < 12 * 3_600_000 ? " for a cuff check" : "";
   const waited = fmtRelative(w.sinceT, t).replace(/ ago$/, "");
   const chased = Boolean(row.outreach);
   return (
@@ -422,10 +424,10 @@ function WaitingMarker({ row, t }: { row: WardRow; t: number }) {
       <span>
         <strong>{waited === "just now" ? "Waiting since just now" : `Waiting ${waited}`}</strong>, since {fmtDateTime(w.sinceT)}
         {chased
-          ? ` · past the ${hours}-hour window; the care team has reached out`
+          ? ` · past the ${span} window; the care team has reached out`
           : w.overdue
-            ? ` · past the ${hours}-hour window${cuff ? " for a cuff or bleeding check" : ""}: the care team's to chase`
-            : ` · the care team's to chase after ${hours} h without an answer${cuff ? " (cuff or bleeding check)" : ""}`}
+            ? ` · past the ${span} window${why}: the care team's to chase`
+            : ` · the care team's to chase after ${after} without an answer${why ? ` (${why.trim().replace(/^for a /, "")})` : ""}`}
       </span>
     </div>
   );

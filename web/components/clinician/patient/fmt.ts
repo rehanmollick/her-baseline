@@ -70,6 +70,6 @@ export function thermometerNote(tempC: number, rules: unknown): string {
   if (!tr) return "";
   if (tr.now_c !== undefined && tempC >= tr.now_c) return `at or above ${tr.now_c.toFixed(1)} °C: routes call-now on its own (our rule)`;
   if (tempC >= tr.same_day_c) return `at or above ${tr.same_day_c.toFixed(1)} °C: routes same-day on its own (published criterion)`;
-  if (tr.low_c !== undefined && tempC < tr.low_c) return `below ${tr.low_c.toFixed(1)} °C: routes same-day on its own (our rule)`;
+  if (tr.low_c !== undefined && tempC < tr.low_c) return `below ${tr.low_c.toFixed(1)} °C: routes call-now on its own (our rule)`;
   return `between ${(tr.low_c ?? 36).toFixed(1)} and ${tr.same_day_c.toFixed(1)} °C: does not route on its own`;
 }

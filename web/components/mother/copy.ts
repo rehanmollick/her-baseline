@@ -91,10 +91,10 @@ export const NIGHT_LINE = "Your band kept track of your heart rate, breathing an
 export const SYMPTOM_WORDS: Record<string, string> = {
   breast_pain: "a painful or tender breast",
   breast_red: "a red, hard or warm spot on my breast",
-  fever_chills: "fever or chills",
-  aches: "flu-like aches",
+  fever_chills: "fever, chills or flu-like aches",
   uterine: "lower belly pain that is getting worse or a bad smell from my bleeding or discharge",
-  very_unwell: "a feeling of being very unwell, confused or short of breath",
+  very_unwell: "a feeling of being very unwell",
+  breathless: "shortness of breath or confusion",
   wound: "a wound that looks or feels worse",
   headache: "a headache that will not go away",
   vision: "changes in my vision",
@@ -173,6 +173,15 @@ export function routedReason(state: PatientState): string {
   if (route.startsWith("chest pain")) {
     return "Chest pain or trouble breathing while you are resting needs emergency help right away.";
   }
+  if (route.startsWith("shortness of breath or confusion")) {
+    return "Trouble breathing or feeling confused needs emergency help right away.";
+  }
+  if (route.startsWith("headache, vision changes or upper belly pain with blood pressure")) {
+    return "What you told us, together with your blood pressure readings, needs to be checked right away.";
+  }
+  if (route.startsWith("dizziness or a racing heart")) {
+    return "Feeling dizzy or a racing heart, together with your band's readings, needs to be checked right away.";
+  }
   if (route.startsWith("feels very unwell with signs")) {
     return "Feeling this unwell, together with your band's readings, needs to be checked right away.";
   }
@@ -183,7 +192,7 @@ export function routedReason(state: PatientState): string {
     return "Your temperature reading is high enough that your care team should hear from you today.";
   }
   if (route.startsWith("low temperature")) {
-    return "Your temperature reading is lower than expected. Your care team should hear from you today.";
+    return "Your temperature reading is lower than expected. This needs to be checked right away.";
   }
   if (route.startsWith("headache, vision") || route.startsWith("new swelling")) {
     return "What you told us should be checked by your care team today, whatever your cuff shows.";
@@ -279,8 +288,8 @@ export function nextStep(
   return {
     title: "Please repeat your reading",
     body: route.startsWith("one of two readings was low")
-      ? `One of your two readings was lower than the other. Rest for 15 minutes, then take one more, so one odd number does not worry you.`
-      : `One of your two readings was high. Rest for 15 minutes, then take one more, so one odd number does not worry you.`,
+      ? `One of your two readings was lower than the other. Rest for 15 minutes, then take one more. If you feel faint, dizzy or unwell while you wait, call your care team now.`
+      : `One of your two readings was high. Rest for 15 minutes, then take one more. If you get a headache or changes in your vision while you wait, call your care team now.`,
     action: "cuff_entry",
     button: "Add a reading",
   };
