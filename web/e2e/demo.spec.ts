@@ -152,11 +152,11 @@ test("guided demo walks every step and lands each story on the right state", asy
   for (let i = 0; i < 15; i++) {
     await expect(tour).toContainText(`${i + 1} of 15`);
     await beat(page, PACE * 2);
-    if (i === 1) await expect(page.getByTestId("patient-detail")).toContainText("Watch");
-    if (i === 3) await expect(page.getByTestId("mother-app").getByTestId("checkin-card")).toBeVisible();
-    if (i === 4) await expect(page.getByTestId("action-headline")).toContainText(/breast infection, same-day call/i);
-    if (i === 9) await expect(page.getByTestId("action-headline")).toContainText(/severe-range blood pressure/i);
-    if (i === 13) await expect(page.getByTestId("quiet-headline")).toBeVisible();
+    if (i === 1) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toContainText("Watch");
+    if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
+    if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
+    if (i === 9) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
+    if (i === 13) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
     seen.push(new URL(page.url()).pathname);
     await page.getByTestId(i < 14 ? "tour-next" : "tour-done").click();
   }
