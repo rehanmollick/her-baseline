@@ -167,7 +167,10 @@ export function CheckinFlow({
       // Anything skipped counts as "no", so the answer set is always complete.
       const complete: Answers = {};
       for (const item of spec.questions) complete[item.id] = Boolean(next[item.id]);
-      if (askTemperature) setDone(complete);
+      // If her answers already mean "call now", do not hold the result behind an optional question.
+      const yesGroups = new Set(spec.questions.filter((item) => complete[item.id]).map((item) => item.group));
+      const urgent = (spec.routing ?? []).some((r) => r.urgency === "now" && r.when_any_group.some((g) => yesGroups.has(g)));
+      if (askTemperature && !urgent) setDone(complete);
       else onDone(complete, null);
     } else {
       setIndex(index + 1);

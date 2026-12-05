@@ -5,7 +5,7 @@ import { LevelChip } from "@/components/ui/LevelChip";
 import { fmtDateKey, fmtDateTime, fmtRelative, fmtTime, levelColors, levelName } from "@/lib/format";
 import { RULES, shockIndex } from "@/lib/rules";
 import type { CuffResponse, LiveEvent, Patient, PatientState } from "@/lib/types";
-import { criterionLabel, feverThresholdC, fmtTempBoth } from "./fmt";
+import { criterionLabel, fmtTempBoth, thermometerNote } from "./fmt";
 import { answersSummary, buildDayCells, buildEvents, cuffVerdict, type PatientEvent } from "./model";
 import { InCareBadge, LiveBadge, PanelHead } from "./parts";
 import { quickLine } from "./extra";
@@ -118,7 +118,6 @@ export function ResponsesPanel({
   // Always for a bleeding check-in; for any other, only when a reading reaches the flag threshold (0.9).
   const showShock =
     kind === "hemorrhage" || cuffs.some((c) => c.heart_rate && c.systolic && c.heart_rate / c.systolic >= 0.9);
-  const fever = feverThresholdC(RULES);
   const verdict = cuffVerdict(cuffs, kind);
   const quick = quickLine(state.quick);
   const liveCuffs = hasLive && cuffs.length > 1 && cuffs.every((c) => c.t === cuffs[0].t);
@@ -160,11 +159,7 @@ export function ResponsesPanel({
                 {state.temperature_c !== null && state.temperature_c !== undefined ? (
                   <p className="tnum mt-2 rounded-lg border border-hairline-strong bg-surface-2 px-3 py-2 text-[0.95rem]" data-testid="thermometer">
                     Thermometer reading: <strong>{fmtTempBoth(state.temperature_c)}</strong>
-                    {fever !== null && state.temperature_c >= fever ? (
-                      <span className="block text-[0.84rem] text-ink-2">at or above {fever.toFixed(1)} °C: routes same-day on its own, published criterion</span>
-                    ) : fever !== null ? (
-                      <span className="block text-[0.84rem] text-muted">below {fever.toFixed(1)} °C: does not route on its own</span>
-                    ) : null}
+                    <span className="block text-[0.84rem] text-ink-2">{thermometerNote(state.temperature_c, RULES)}</span>
                   </p>
                 ) : null}
                 <p className="mt-1.5 text-[0.86rem] text-ink-2">{answersSummary(kind as NonNullable<typeof kind>, state.answers, false)}.</p>

@@ -7,7 +7,7 @@ import { capitalize, dateKeyToMs, daysPostpartum, fmtDateKey, fmtDateTime, fmtRe
 import { RULES, evaluateBp, shockIndex } from "@/lib/rules";
 import { stateAt } from "@/lib/state";
 import type { Answers, CareEvent, CheckinKind, CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response, TimelineEntry, Urgency } from "@/lib/types";
-import { criterionLabel, feverThresholdC, fmtDuration, fmtSignal, fmtSigned, fmtTempBoth, plural } from "./fmt";
+import { criterionLabel, thermometerNote, fmtDuration, fmtSignal, fmtSigned, fmtTempBoth, plural } from "./fmt";
 import { ackIntervalLine, fmtInterval, hardLimits, outreachWhat, pulseUntrusted, quickLine, rawTrust, untrustedReason, UNTRUSTED_DRIFT, persistentSingle, persistentTitle, prospective, routeCause, routedLine, steppedLine, urgencyShort, vignetteExtras, type RouteHistory } from "./extra";
 
 const URG: Record<string, number> = { same_day: 1, now: 2 };
@@ -581,8 +581,7 @@ export function handoverNote(args: {
       }
     }
     if (state.temperature_c !== null && state.temperature_c !== undefined) {
-      const fever = feverThresholdC(RULES);
-      L.push(`- Thermometer reading: ${fmtTempBoth(state.temperature_c)}${fever !== null && state.temperature_c >= fever ? ` (at or above ${fever.toFixed(1)} °C: routes same-day on its own, published criterion)` : ""}.`);
+      L.push(`- Thermometer reading: ${fmtTempBoth(state.temperature_c)} (${thermometerNote(state.temperature_c, RULES)}).`);
     }
   } else if (spec && state.prompt) {
     L.push(`- Check-in on her phone since ${fmtDateTime(state.prompt.since_t)}; no answers yet.`);
