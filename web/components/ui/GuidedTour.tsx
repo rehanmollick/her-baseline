@@ -133,7 +133,7 @@ const STEPS: Step[] = [
   {
     path: "/quiet",
     title: "How often does it ask her?",
-    text: "A fixed oxygen limit would have alarmed on 23 of 106 real nights; her own baseline asked 3 times. The standard heart rate and breathing limits never fire on our four simulated mothers.",
+    text: "A fixed oxygen limit would have alarmed on 23 of 106 real nights; her own baseline asked 3 times. The awake heart rate and breathing limits never fire on our four simulated mothers, whose change sizes are our own parameters.",
     focus: "threshold-comparison",
     auto: [{ click: "sens-chip-1", hold: 3200, show: "sensitivity-dial" }, { click: "sens-chip-1_5", show: "sensitivity-dial" }],
     autoLabel: "Turn the dial to 1 and back",
@@ -200,7 +200,7 @@ const STEPS: Step[] = [
     moment: { id: "S-02", label: /Severe range/ },
     title: "That is the loop",
     ackPatient: "S-02",
-    text: "In simulation, routed 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the three in care are the two you saw and Patient S-04, routed on a slow heart-strain trend.",
+    text: "In simulation, routed about 10 to 16 days before the next routine visit would have been. On 106 real nights, the phone asked 3 times. Nobody is waiting now: the three in care are the two you saw and Patient S-04, routed on a slow heart-strain trend.",
     tryIt: "Not shown in this tour: Patient S-03, delayed bleeding, later that afternoon.",
   },
 ];

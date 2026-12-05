@@ -61,6 +61,22 @@ export function Quiet() {
 
   // The headline is always the real bands: counted from the nightly results in the patient files.
   const real = useMemo(() => (patients ? countNights(patients.filter((p) => p.source === "real")) : null), [patients]);
+  // which real nights a live system could have scored (earlier nights only) and which needed hindsight
+  const split = useMemo(() => {
+    if (!patients) return null;
+    const out = { causal: { n: 0, ask: 0, watch: 0 }, loo: { n: 0, ask: 0, watch: 0 } };
+    for (const p of patients.filter((x) => x.source === "real")) {
+      for (const e of p.timeline) {
+        if (e.kind !== "night" || e.grade === "unscored") continue;
+        const night = p.nights.find((n) => n.date === e.date);
+        const k = night?.result?.baseline_mode === "loo" ? "loo" : "causal";
+        out[k].n += 1;
+        if (e.level >= 2) out[k].ask += 1;
+        else if (e.level === 1) out[k].watch += 1;
+      }
+    }
+    return out;
+  }, [patients]);
 
   const view = useMemo(() => {
     const ps = (patients ?? []).filter((p) => filter === "all" || p.source === filter);
@@ -126,6 +142,15 @@ export function Quiet() {
           />
           <Tile n={real?.quiet} label="nights nothing moved" sub={real ? `of ${real.nights} nights with a formed baseline` : ""} />
         </div>
+        {split ? (
+          <p className="tnum mt-3 max-w-[100ch] rounded-lg border border-hairline-strong bg-surface-2 px-3 py-2 text-[0.92rem]" data-testid="quiet-split">
+            <strong>How these nights were scored.</strong> {split.causal.n} were scored the way a live system would, against earlier nights only:{" "}
+            {split.causal.ask} check-ins and {split.causal.watch} watches. The other {split.loo.n} are each band&apos;s first nights, scored in hindsight
+            against the nights around them because there was no earlier baseline yet: {split.loo.ask} check-ins and {split.loo.watch}{" "}
+            {split.loo.watch === 1 ? "watch" : "watches"}. On the live-scorable nights alone the phone asked on {pctOf(split.causal.ask, split.causal.n)} and the
+            clinician saw a watch on {pctOf(split.causal.watch, split.causal.n)}.
+          </p>
+        ) : null}
         <p className="mt-3 max-w-[100ch] text-[0.86rem] text-muted">
           Counted from the nightly results of the real bands in the ward. A watch is shown to the clinician only, so the
           wearer is asked something on check-in nights and on no others.

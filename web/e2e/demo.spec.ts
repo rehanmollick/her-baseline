@@ -120,6 +120,9 @@ test("quiet by design, the real wearer, and labels on every screen", async ({ pa
   // the same nights under fixed alarm limits: silent on all four simulated mothers, loud on real bands
   for (const id of ["S-01", "S-02", "S-03", "S-04"]) await expect(page.getByTestId(`threshold-row-${id}`)).toContainText("never fired");
   await expect(page.getByTestId("threshold-ours")).toHaveText("3");
+  // and it is honest about the one case a fixed limit does catch, and about hindsight scoring
+  await expect(page.getByTestId("threshold-o2-S-04")).toContainText(/fired on \d+ nights/);
+  await expect(page.getByTestId("quiet-split")).toContainText(/scored the way a live system would/);
   await beat(page, PACE * 2);
 
   await page.goto("/patient/R-01");

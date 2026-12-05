@@ -35,7 +35,7 @@ export default function Page() {
       </Section>
       <Section title="The engine">
         <ul>
-          <li>A baseline needs at least five nights. Before that the engine says the baseline is still forming and does not score.</li>
+          <li>A baseline needs at least five nights. A live system cannot score before that. Simulated patients are left unscored until then; for the real bands this demonstration scores each band&apos;s first nights in hindsight against the nights around them (42 of the 106 real nights), and Quiet by design shows the counts with and without those nights.</li>
           <li>Pregnancy and the first weeks after birth shift a woman&apos;s normal values. A rolling baseline follows that drift, but it has not been tested on postpartum data.</li>
           <li>The multi-signal thresholds were tuned on one wearer&apos;s known rough nights. They are regression-tested, not validated.</li>
           <li>Short or disturbed nights lower confidence. New mothers have many of them, so real use would see more nights stepped down one grade than this ward does.</li>

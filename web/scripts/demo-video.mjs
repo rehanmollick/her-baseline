@@ -239,7 +239,7 @@ await page.evaluate(() => {
   const el = document.querySelector('[data-testid="threshold-comparison"]');
   window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 70, behavior: "instant" });
 });
-await caption("Why her own baseline? On the same nights, standard alarm limits stay silent for all four mothers, and an oxygen limit would alarm 23 times on healthy volunteers.");
+await caption("Why her own baseline? On the same nights the awake heart rate and breathing limits stay silent for all four simulated mothers, and an oxygen limit would alarm 23 times on healthy volunteers.");
 await wait(5200);
 await scrollTo("sensitivity-dial");
 await caption("Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights.");

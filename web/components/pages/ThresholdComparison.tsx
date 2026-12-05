@@ -33,6 +33,7 @@ export function ThresholdComparison() {
   const realNights = reals.flatMap((p) => scored(p));
   const hrRr = realNights.filter((n) => (n.hr ?? 0) > MEW.hr_high || (n.resp ?? 0) > MEW.rr_high).length;
   const spo2 = realNights.filter((n) => n.spo2 !== null && n.spo2 !== undefined && n.spo2 < MEW.spo2_low).length;
+  const oursWatch = reals.reduce((a, p) => a + p.timeline.filter((e) => e.kind === "night" && e.level === 1).length, 0);
   const oursAsk = reals.reduce((a, p) => a + p.timeline.filter((e) => e.kind === "night" && e.level >= 2).length, 0);
 
   return (
@@ -51,7 +52,7 @@ export function ThresholdComparison() {
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-hairline-strong p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[1.02rem] font-bold">Too quiet: the four simulated mothers</h3>
+            <h3 className="text-[1.02rem] font-bold">Mostly silent: the four simulated mothers</h3>
             <DataTag tag="Simulated" size="sm" />
           </div>
           <div className="mt-2 overflow-x-auto">
@@ -73,6 +74,7 @@ export function ThresholdComparison() {
                   const dayHr = Math.max(0, ...(p.trace ?? []).map((x) => x.hr ?? 0));
                   const dayRr = Math.max(0, ...(p.trace ?? []).map((x) => x.resp ?? 0));
                   const fired = ns.some((n) => (n.hr ?? 0) > MEW.hr_high || (n.resp ?? 0) > MEW.rr_high) || dayHr > MEW.hr_high || dayRr > MEW.rr_high;
+                  const lowO2 = ns.filter((n) => n.spo2 !== null && n.spo2 !== undefined && n.spo2 < MEW.spo2_low);
                   const watch = firstAt(p, 1);
                   const ask = firstAt(p, 2);
                   return (
@@ -82,7 +84,12 @@ export function ThresholdComparison() {
                         asleep {hr.toFixed(0)} bpm, {rr.toFixed(1)} /min
                         {dayHr ? <span className="block text-muted">all-day peak {dayHr.toFixed(0)} bpm</span> : null}
                       </td>
-                      <td className="whitespace-nowrap font-bold">{fired ? "fired" : "never fired"}</td>
+                      <td>
+                        <span className="block whitespace-nowrap font-bold">heart rate, breathing: {fired ? "fired" : "never fired"}</span>
+                        <span className={`block ${lowO2.length ? "font-bold" : "text-muted"}`} data-testid={`threshold-o2-${p.id}`}>
+                          oxygen: {lowO2.length ? `fired on ${lowO2.length} ${lowO2.length === 1 ? "night" : "nights"}, first ${fmtDateKey(lowO2[0].date)}` : "never fired"}
+                        </span>
+                      </td>
                       <td>
                         {ask && watch && ask.date === watch.date
                           ? `asked her ${fmtDateKey(ask.date)}${ask.daytime ? " (daytime pattern, within hours)" : ""}`
@@ -95,8 +102,9 @@ export function ThresholdComparison() {
             </table>
           </div>
           <p className="mt-2 text-[0.86rem] text-muted">
-            Each change is large against her own nights and small against a population limit; the bleeding patient&apos;s daytime peak comes within 2 bpm of the limit without crossing it. The sizes of the simulated changes are our own parameters, so
-            this shows the mechanism, not a detection rate.
+            The heart rate and breathing limits never fire: each change is large against her own nights and small against a population limit (the bleeding
+            patient&apos;s daytime peak comes within 2 bpm). The oxygen limit does fire for one of the four, the slow heart-strain trend, a day before
+            our first watch. The sizes of the simulated changes are our own parameters, so this shows the mechanism, not a detection rate.
           </p>
         </div>
 
@@ -124,7 +132,9 @@ export function ThresholdComparison() {
               <div className="text-[1.9rem] font-bold leading-none" data-testid="threshold-ours">
                 {oursAsk}
               </div>
-              <div className="mt-1 text-[0.84rem] text-ink-2">nights Her Baseline asked a question, and nobody was alarmed</div>
+              <div className="mt-1 text-[0.84rem] text-ink-2">
+                nights Her Baseline asked her a question; the clinician also saw {oursWatch} quiet watches
+              </div>
             </div>
           </div>
           <p className="mt-2 text-[0.86rem] text-muted">
