@@ -66,7 +66,8 @@ export function NightReplay() {
       </div>
       <p className="mt-2 max-w-[112ch] text-[1.08rem] text-ink-2">
         One real night from a Sensor Bio band, replayed in about 20 seconds: every burst of raw PPG as it arrived, checked by three wavelengths and
-        by pulse size, then the verdict the engine reached in the morning.
+        by pulse size, then the verdict the engine reached in the morning. The engine&apos;s thresholds were tuned on this wearer&apos;s nights, and the
+        nights of Nov 21 to 25 are scored in hindsight because no earlier baseline existed yet.
       </p>
 
       {/* ---------------- night selector ---------------- */}

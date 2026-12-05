@@ -111,7 +111,7 @@ export function WavelengthAgreement() {
     <section className="card p-4 sm:p-6" data-testid="wavelength-agreement">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="eyebrow">Only possible with multi-wavelength raw PPG</div>
+          <div className="eyebrow">Three wavelengths for motion, pulse size for fit</div>
           <h2 className="section-title mt-1">Do green, red and infrared tell the same heart rate, and can the night be trusted?</h2>
         </div>
         <DataTag tag="Real band data" />
