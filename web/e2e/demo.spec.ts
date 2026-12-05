@@ -186,6 +186,6 @@ test("hand-off: the person she sends it to makes the call, and her phone and the
   await page.goto("/patient/S-01");
   const detail = page.getByTestId("patient-detail").filter({ visible: true });
   await expect(detail).toHaveAttribute("data-status", "routed");
-  await expect(detail).toContainText("Someone called the care line for her");
+  await expect(detail).toContainText(/Hand-off: someone/);
   await expect(page.getByTestId("action-panel").filter({ visible: true })).not.toHaveAttribute("data-acknowledged", "1");
 });

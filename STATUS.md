@@ -42,6 +42,15 @@ Newest first.
 
 **Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
 
+## Sat Dec 5, 4:45 AM CT
+**Cycle 7: sixth review, 90/100** (creativity 32, SDK 24, demo 17, polish 17; by seat: engineer 91, nurse 88, mother 92, designer 88). File: `qa/critique-20261205-0445.md`. It says a first-time judge would now land around 86 to 88 (was 81), and that the new surfaces cost a point each until their bugs were fixed. All five listed bugs are fixed:
+- **Unsafe, fixed:** a nurse pressing Acknowledge took "Call 911 now" off her phone in an emergency. An emergency screen now never changes on an acknowledgement; it adds "Your care team saw this at 1:34 PM. Still call 911 first." Call-now waits 10 minutes for the nurse's call, same-day 30.
+- Ward no longer scrolls itself away from the row that paused the clock; the row lands just under the pinned note.
+- Hand-off round trip: one message at the top of her phone, no "Please still call" beside it; the clinician timeline tags it "Hand-off" and says it is not the care team's acknowledgement; the emergency hand-off page has its own wording ("I've called 911").
+- R-01's "Team wearer · raw PPG inside" chip no longer collides with the level pill.
+- Docs: step counts, "All quiet", and the review count corrected. Limitations lists reviews 5 and 6.
+- 73 Python tests, 19 web unit tests (new: hand-off script grammar for every symptom), 5 end-to-end walks, mother's-app walk.
+
 ## Sat Dec 5, 4:10 AM CT
 **Cycle 6: phone-size and small-laptop critique, plus regression.** File: `qa/critique-20261205-0500-phone.md` (390x844 and 1280x720, mother's seat and designer's seat).
 - Fixed: the guided demo's Back/Next strip was hidden under her full-screen app on a phone (steps 3, 4, 7); it now sits above it and the buttons are 44 px. Her phone no longer claims contact that has not happened after a nurse only acknowledges ("A nurse saw your check-in at 8:11 AM and will call you. If you have not heard in 30 minutes, or you feel worse, call them."). A broken call script ("I have feeling very unwell") is repaired. The patient header status no longer clips at 390. The phone frame and the ward pitch fit a 1280x720 laptop. "Your care team has already been notified" now says "has been sent this. Please still call."

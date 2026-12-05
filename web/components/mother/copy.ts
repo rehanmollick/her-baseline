@@ -114,6 +114,8 @@ export const SYMPTOM_WORDS: Record<string, string> = {
 
 function joinList(items: string[]): string {
   if (items.length <= 1) return items.join("");
+  // an item with its own comma ("..., or ...") would blur into its neighbours: separate with semicolons
+  if (items.some((i) => i.includes(","))) return `${items.slice(0, -1).join("; ")}; and ${items[items.length - 1]}`;
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 

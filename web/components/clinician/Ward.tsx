@@ -52,6 +52,12 @@ export function Ward() {
     if (since !== null) setT(since + 60_000);
      
     setPausedFor(fresh.patient.id);
+    const id = fresh.patient.id;
+    // after the reorder animation settles, put her row just under the pinned note
+    window.setTimeout(() => {
+      const el = document.querySelector(`[data-testid="ward-row-${id}"]`);
+      if (el) window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - 150), behavior: "smooth" });
+    }, 650);
   }, [rows, clock.playing, clock.t, live]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -210,7 +216,7 @@ export function Ward() {
         </div>
       </div>
 
-      <div ref={listRef} className="relative mt-4 flex flex-col gap-5" data-testid="ward-list">
+      <div ref={listRef} className="relative mt-4 flex flex-col gap-5 [overflow-anchor:none]" data-testid="ward-list">
         {groups.postpartum.length ? (
           <WardGroup
             id="postpartum"
@@ -444,11 +450,6 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
           </span>
           <span className={`whitespace-nowrap font-bold leading-tight ${compact ? "text-[1.02rem]" : "text-[1.1rem]"}`}>{p.display}</span>
           <DataTag tag={p.tag} size="sm" />
-          {p.id === "R-01" ? (
-            <span className="whitespace-nowrap rounded-full border border-accent bg-accent-soft px-2 py-[1px] text-[0.74rem] font-bold text-accent-strong" data-testid="wearer-badge">
-              Team wearer · raw PPG inside
-            </span>
-          ) : null}
           <DayBadge row={row} t={t} />
         </div>
 
@@ -468,6 +469,11 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
         </div>
 
         <div className="col-span-2 min-w-0 lg:col-span-1">
+          {p.id === "R-01" ? (
+            <span className="mb-1 inline-block whitespace-nowrap rounded-full border border-accent bg-accent-soft px-2 py-[1px] text-[0.74rem] font-bold text-accent-strong" data-testid="wearer-badge">
+              Team wearer · raw PPG inside
+            </span>
+          ) : null}
           {compact ? (
             <div className="tnum text-[0.88rem] leading-snug">
               <span className="font-bold text-ink-2">{reason.title}</span>

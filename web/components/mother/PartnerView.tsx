@@ -32,11 +32,12 @@ export function PartnerView() {
   if (!p || !state) return <div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>;
 
   const routed = state.status === "routed";
-  const acked = state.acknowledged_t !== null;
+  const seenByNurse = state.acknowledged_t !== null;
   const start = state.episode?.start_t ?? -Infinity;
   const called = live.responses.some((r) => r.type === "care_partner" && r.t >= start && r.t <= clock.t);
   const now = state.urgency === "now";
-  const emergencyFirst = now && !acked && Boolean(state.emergency_first);
+  const emergencyFirst = now && Boolean(state.emergency_first);
+  const acked = seenByNurse && !emergencyFirst;
   const day = p.delivered ? daysPostpartum(p.delivered, clock.t) : null;
   const say = forHer(whatToSay(state, day, null));
   const readings = lastReadings(state, null);
@@ -62,7 +63,9 @@ export function PartnerView() {
                   <p className="mt-2 text-[1.02rem] leading-snug">
                     {acked
                       ? "They have her answers and readings. Stay with her and keep the phone close."
-                      : "Her answers and readings fit a pattern her care team should check. This is not a diagnosis."}
+                      : emergencyFirst
+                        ? "Her answers need emergency help now. Call 911 first, then her care team. This is not a diagnosis."
+                        : "Her answers and readings fit a pattern her care team should check. This is not a diagnosis."}
                   </p>
                 </div>
                 {!acked ? (
@@ -92,7 +95,7 @@ export function PartnerView() {
                         className="min-h-[54px] cursor-pointer rounded-2xl border-2 border-ink bg-surface text-[1.1rem] font-bold text-ink"
                         data-testid="partner-called"
                       >
-                        I&apos;ve called them
+                        {emergencyFirst ? "I've called 911" : "I've called them"}
                       </button>
                     )}
                     <div className="rounded-2xl border border-hairline-strong bg-surface p-4" data-testid="partner-say">
@@ -100,7 +103,11 @@ export function PartnerView() {
                       <p className="mt-1.5 text-[1.08rem] leading-snug">&ldquo;{say}&rdquo;</p>
                       {readings ? <p className="mt-2 text-[0.98rem] leading-snug text-ink-2">Her last readings: {readings}.</p> : null}
                       <p className="mt-2 text-[0.98rem] leading-snug text-ink-2">
-                        {emergencyFirst || now ? "If nobody answers, call 911." : "If nobody answers, try again in 15 minutes. If she feels worse, call 911."}
+                        {emergencyFirst
+                          ? "Stay with her until help arrives."
+                          : now
+                            ? "If nobody answers, call 911."
+                            : "If nobody answers, try again in 15 minutes. If she feels worse, call 911."}
                       </p>
                     </div>
                   </>

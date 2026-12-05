@@ -102,7 +102,7 @@ export default function Page() {
           <li>The blood loss pattern is rules only. It flags the pattern; it does not predict bleeding.</li>
         </ul>
       </Section>
-      <Section title="What our own reviews caught" sub="Four independent critiques were run against the app during the build, each scoring the rubric and looking for what was unsafe or overclaimed. These are the findings that mattered, and what changed. The critique files are in the repository under qa/.">
+      <Section title="What our own reviews caught" sub="Six independent reviews were run against the app during the build (four scored critiques, a first-time judge, and a phone-size pass), each looking for what was unsafe or overclaimed. These are the findings that mattered, and what changed. The critique files are in the repository under qa/.">
         <div className="overflow-x-auto" data-testid="error-log">
           <table className="table-hb min-w-[760px]">
             <thead>
@@ -157,6 +157,16 @@ export default function Page() {
                 <td className="whitespace-nowrap">4</td>
                 <td>A red-flag answer still waited behind an optional thermometer screen; a bleeding check could end in reassurance without a pulse; the one-tap answer read as &ldquo;no symptoms reported&rdquo;.</td>
                 <td>A red-flag yes ends the questions at once. The bleeding check needs the pulse. The one-tap answer is labeled as what it is.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">5</td>
+                <td>A first-time judge, told nothing, could not say what the product was from the home page, and never saw the unacknowledged state because the clock ran past it.</td>
+                <td>The ward opens with the pitch and a guided demo button. The clock pauses the moment someone is routed.</td>
+              </tr>
+              <tr>
+                <td className="whitespace-nowrap">6</td>
+                <td>A nurse pressing Acknowledge took &ldquo;Call 911 now&rdquo; off her phone in an emergency, and her phone said the care team was &ldquo;in touch&rdquo; when nobody had called.</td>
+                <td>An emergency screen never changes on an acknowledgement. After one, her phone says a nurse saw it and will call, and what to do if the phone does not ring.</td>
               </tr>
             </tbody>
           </table>

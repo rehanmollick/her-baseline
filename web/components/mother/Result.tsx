@@ -40,9 +40,11 @@ export function Result({
   onAddReading: () => void;
 }) {
   const now = state.urgency === "now";
-  const acked = state.acknowledged_t !== null;
   // Heavy bleeding, or chest pain or breathlessness at rest: emergency services first, care team second.
-  const emergencyFirst = now && !acked && Boolean(state.emergency_first);
+  // A nurse pressing Acknowledge never takes "Call 911 now" off her screen.
+  const emergencyFirst = now && Boolean(state.emergency_first);
+  const seenByNurse = state.acknowledged_t !== null;
+  const acked = seenByNurse && !emergencyFirst;
   const say = whatToSay(state, day, temperature);
   // "Nobody answered" opens the next step. "Send this to someone" hands the call to a partner.
   const [noAnswer, setNoAnswer] = useState(false);
@@ -78,7 +80,10 @@ export function Result({
         <p className="text-[0.86rem] font-bold uppercase tracking-[0.07em] text-accent-strong">Your care team is involved</p>
         <h1 className="font-title mt-1.5 text-[1.85rem] font-medium leading-[1.15]">Your care team is on this</h1>
         <p className="mt-2.5 text-[1.08rem] leading-snug text-ink-2">
-          A nurse saw your check-in at {fmtTime(state.acknowledged_t as number)} and will call you. If you have not heard from them in 30 minutes, or you feel worse, call them.
+          A nurse saw your check-in at {fmtTime(state.acknowledged_t as number)} and will call you.{" "}
+          {now
+            ? "If your phone has not rung in 10 minutes, call them. If you feel worse or cannot reach them, call 911."
+            : "If you have not heard from them in 30 minutes, or you feel worse, call them."}
         </p>
       </div>
     );
@@ -122,7 +127,11 @@ export function Result({
           <span>Call 911</span>
         </BigButton>
         <div data-testid="emergency">
-          <p className="mb-2 px-1 text-[1.05rem] font-semibold leading-snug text-ink">Then call your care team. They have already been notified.</p>
+          <p className="mb-2 px-1 text-[1.05rem] font-semibold leading-snug text-ink" data-testid="emergency-care-line">
+            {seenByNurse
+              ? `Your care team saw this at ${fmtTime(state.acknowledged_t as number)}. Still call 911 first.`
+              : "Then call your care team. They have already been notified."}
+          </p>
           {careLine("urgent-outline", false)}
         </div>
       </>
@@ -203,6 +212,13 @@ export function Result({
     >
       {hero}
 
+      {partnerCalled && !acked ? (
+        <div className="rounded-xl bg-accent-soft px-4 py-3" data-testid="partner-called-note" role="status">
+          <p className="text-[1.05rem] font-bold leading-snug text-accent-strong">Someone you sent this to has made the call.</p>
+          <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">Keep your phone close. Your care team may ring you back. If you feel worse, call 911.</p>
+        </div>
+      ) : null}
+
       {now && !acked && !emergencyFirst ? (
         <p className="px-1 text-[1.02rem] leading-snug text-ink" data-testid="calm-line">
           Most {day !== null ? "women" : "people"} who call are fine after being checked. Calling now is the safe step.
@@ -220,12 +236,7 @@ export function Result({
             <ShareIcon />
             Send this to someone
           </BigButton>
-          {partnerCalled ? (
-            <div className="mt-2 rounded-xl bg-accent-soft px-3 py-2.5" data-testid="partner-called-note" role="status">
-              <p className="text-[1.02rem] font-bold leading-snug text-accent-strong">Someone you sent this to has made the call.</p>
-              <p className="mt-0.5 text-[0.98rem] leading-snug text-ink-2">Keep your phone close. Your care team may ring you back.</p>
-            </div>
-          ) : partnerHref ? (
+          {partnerCalled ? null : partnerHref ? (
             <Link href={partnerHref} className="mt-1 flex min-h-[48px] items-center justify-center text-[0.98rem] font-semibold text-accent-strong underline" data-testid="open-partner">
               See the page they open
             </Link>
@@ -264,7 +275,7 @@ export function Result({
 
       <Card testId="shared">
         <p className="text-[1.08rem] font-bold leading-snug text-ink">
-          {acked ? "What your care team can see" : "Your care team has been sent this. Please still call."}
+          {acked ? "What your care team can see" : partnerCalled ? "Your care team has been sent this, and someone has called for you." : "Your care team has been sent this. Please still call."}
         </p>
         {!acked ? <p className="mt-1 text-[1rem] text-ink-2">They can see:</p> : null}
         <ul className="mt-2 space-y-1.5">

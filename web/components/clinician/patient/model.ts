@@ -226,7 +226,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
                 : c.type === "care_outreach"
                   ? `Care team reached out about the unanswered check-in: ${outreachWhat(c.text)}`
                   : c.type === "care_partner"
-                    ? "Someone called the care line for her (reported from the hand-off she sent)"
+                    ? "Hand-off: someone she sent it to reports having called for her. This is not the care team's acknowledgement"
                     : "Care team note",
           detail: c.type === "care_outreach" ? (st.status === "checkin" ? "Still waiting for her answers." : null) : c.text,
           live: c.live,
