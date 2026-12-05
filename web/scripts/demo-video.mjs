@@ -141,7 +141,9 @@ await caption("Real band data: our own wearer. Raw 50 Hz PPG from the Sensor Bio
 await wait(5600);
 await page.goto(`${BASE}/sensor-bio`);
 await page.getByTestId("wavelength-agreement").waitFor();
+await page.getByTestId("wavelength-agreement").getByText(/of 440/).first().waitFor();
 await scrollTo("wavelength-agreement");
+await wait(400);
 await caption("Three colours, three independent heart rates. They agree when the wrist is still, not when it moves. With pulse size, they name the one night our numbers were off.");
 await wait(6400);
 
