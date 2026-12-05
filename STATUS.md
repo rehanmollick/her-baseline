@@ -6,7 +6,7 @@ Newest first.
 
 **Where it stands.** Every milestone in SPEC section 9 through Saturday midnight is functionally met, a day early. A fresh clone runs with `npm run demo` (re-checked 4:20 AM, all routes 200). Green right now (7:20 AM): 75 engine tests, 19 web unit tests, 8 end-to-end walks (one at phone width), the full mother's-app walk, the headline-number check, CI. No key, email or name in tracked files.
 
-**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82, 81. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
+**Scores overnight.** Informed four-seat reviews: 77 → 83 → 89 → 91 → 90 → 91. First-time judges told nothing: 81, 81, 82, 82, 81, 82. The gap is the real risk for unattended judging. What the first-time judges still mark down is not fixable in code: the clinical episodes are simulated, raw PPG depth is one wearer, and the video is silent with no person in it.
 
 **Look at these first** (in `qa/screens/morning/`):
 - [01-ward-home.png](qa/screens/morning/01-ward-home.png): home, with the pitch, the rule and "Start the guided demo"
@@ -44,6 +44,13 @@ Newest first.
 5. **Run the guided demo once** and put anything that reads wrong aloud in `STEER.md`.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
+
+## Sat Dec 5, 8:25 AM CT
+**Cycle 16: sixth first-time judge, 82/100** (28, 21, 17, 16). File: `qa/naive-judge-20261205-0815.md`. It took "play the week" first, then the guided demo. Six judges told nothing: 81, 81, 82, 82, 81, 82. Fixed from it:
+- **"Play the week" is now really about a minute:** the pause note has "Acknowledge and carry on" (one click), so the whole week runs in about 35 seconds with five clicks, and ends on the closing banner. The note disappears once she is acknowledged.
+- **The guided demo's clock no longer jumps after the viewer (or the demo) has entered her answers,** so "Acknowledged 45 min after routing" no longer appears on a call-now patient.
+- On "All three views" the description hides during the guided demo, so the phone frames are taller and the changed lines are in frame.
+- Its remaining asks are not code: more than one real wearer for pulse shape, something visibly live from a band, and a no-reading video cut.
 
 ## Sat Dec 5, 8:04 AM CT
 **Cycle 15: consistency review after the rule changes, 89/100 mean** (engineer 90, nurse 88, mother 91, designer 88). File: `qa/critique-20261205-0800.md`. No unsafe routing: all ten new-rule cases routed as written through the real phone, and both sides agreed every time. Fixed from it:

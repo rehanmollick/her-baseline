@@ -73,6 +73,8 @@ export function Ward() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (clock.playing) setPausedFor(null);
   }, [clock.playing]);
+  const pausedRow = pausedFor ? rows.find((r) => r.patient.id === pausedFor.id) : undefined;
+  const pausedLive = useLive(pausedFor?.id ?? null);
   // the clock has run out: say how the week ended instead of stopping silently
   const weekOver = Boolean(clock.range && !clock.playing && clock.t >= clock.range.end - 60_000);
   const lateCheckins = rows.filter((r) => r.patient.source === "real" && (r.state.status === "checkin" || r.state.status === "routed")).length;
@@ -144,17 +146,30 @@ export function Ward() {
           <span className="pz-hide text-center text-[0.8rem] text-muted">1 minute; stops when someone needs a nurse</span>
         </div>
       </section>
-      {pausedFor ? (
-        <div className="sticky top-[64px] z-20 mb-4 rounded-xl border-[1.5px] border-ink bg-surface px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
-          <strong>Clock paused:</strong>{" "}
-          {pausedFor.escalated
-            ? `Patient ${pausedFor.id} just stepped up to call-now and nobody has acknowledged yet.`
-            : `Patient ${pausedFor.id} was just routed to the care team and nobody has acknowledged yet.`}{" "}
-          Open her row to acknowledge, or{" "}
-          <button type="button" className="font-bold text-accent-strong underline" onClick={() => play()} data-testid="paused-carry-on">
-            carry on
-          </button>
-          . If nobody does, the simulated nurse acknowledges within the hour.
+      {pausedFor && pausedRow && pausedRow.state.status === "routed" && pausedRow.state.acknowledged_t === null ? (
+        <div className="sticky top-[64px] z-20 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-ink bg-surface px-4 py-2.5 text-[0.98rem] shadow-md" role="status" data-testid="paused-note">
+          <span>
+            <strong>Clock paused:</strong>{" "}
+            {pausedFor.escalated
+              ? `Patient ${pausedFor.id} just stepped up to call-now and nobody has acknowledged yet.`
+              : `Patient ${pausedFor.id} was just routed to the care team and nobody has acknowledged yet.`}
+          </span>
+          <span className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                pausedLive.addCareAck();
+                play();
+              }}
+              data-testid="paused-ack"
+            >
+              Acknowledge and carry on
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => play()} data-testid="paused-carry-on">
+              Carry on without
+            </button>
+          </span>
         </div>
       ) : null}
       {weekOver ? (

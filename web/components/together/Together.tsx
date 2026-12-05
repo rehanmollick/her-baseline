@@ -108,7 +108,7 @@ function subscribeResize(cb: () => void) {
 
 function frameFit(): number {
   const tour = document.querySelector<HTMLElement>('[data-testid="tour"]');
-  return Math.max(360, Math.min(700, window.innerHeight - 436 - (tour ? tour.offsetHeight : 0)));
+  return Math.max(380, Math.min(700, window.innerHeight - (tour ? 386 + tour.offsetHeight : 436)));
 }
 
 /**
@@ -152,7 +152,7 @@ export function Together() {
         <div>
           <div className="eyebrow">One loop, three people</div>
           <h1 className="page-title mt-1 !text-[clamp(1.6rem,1.2rem+1.2vw,2.1rem)]">All three views, one moment</h1>
-          <p className="mt-1 max-w-[70ch] text-[0.95rem] leading-snug text-muted">
+          <p className="tour-hide mt-1 max-w-[70ch] text-[0.95rem] leading-snug text-muted">
             Her phone, the page she sends to someone she trusts, and her row on the ward, on one clock. Tap in any seat and watch the others.
           </p>
         </div>

@@ -347,3 +347,6 @@ a {
 body:has([data-testid="tour"]) [data-testid="pitch"] {
   display: none;
 }
+body:has([data-testid="tour"]) .tour-hide {
+  display: none;
+}

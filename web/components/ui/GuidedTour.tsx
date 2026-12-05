@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { pause, resetAllLive, setT, useClock, useLive } from "@/lib/clock";
+import { pause, resetAllLive, setT, useAllLive, useClock, useLive } from "@/lib/clock";
 import { latestNight } from "@/lib/derive";
 import { fmtShortDate } from "@/lib/format";
 import { useIndex, usePatient } from "@/lib/hooks";
@@ -50,6 +50,9 @@ interface Step {
   cta?: { label: string; href: string };
   /** Shown in place of the caption once the demo has played this step's actions. */
   after?: string;
+  /** Keep the clock where it is when this patient already has answers or readings entered live
+   * (the viewer or the demo just entered them), so "routed 45 min ago" never appears out of nowhere. */
+  keepClockIfLive?: string;
   autoLabel?: string;
   /** Acknowledge this patient for the viewer when the step opens (the closing ward should have nobody waiting). */
   ackPatient?: string;
@@ -105,6 +108,7 @@ const STEPS: Step[] = [
     title: "Her answers decide the routing",
     text: "Her answers and thermometer reading routed her: a same-day call, with the reason in real units and the rule it came from. She is first on the ward, not yet acknowledged.",
     focus: "why-panel",
+    keepClockIfLive: "S-01",
   },
   {
     path: "/together?patient=S-01",
@@ -114,6 +118,7 @@ const STEPS: Step[] = [
     auto: [{ click: "partner-called" }],
     autoLabel: "Tap \"I've called them\"",
     after: "Her phone and her care team both see that the call was made. It is not an acknowledgement.",
+    keepClockIfLive: "S-01",
   },
   {
     path: "/together?patient=S-01",
@@ -123,6 +128,7 @@ const STEPS: Step[] = [
     auto: [{ click: "seat-acknowledge" }],
     autoLabel: "Press Acknowledge",
     after: "Her phone now says a nurse saw it and will call, and what to do if the phone does not ring.",
+    keepClockIfLive: "S-01",
   },
   {
     path: "/quiet",
@@ -164,6 +170,7 @@ const STEPS: Step[] = [
     autoLabel: "Press Acknowledge",
     focus: "action-panel",
     after: "Acknowledged. Her phone changes, and the ward row drops to in care.",
+    keepClockIfLive: "S-02",
   },
   {
     path: "/patient/R-01",
@@ -296,10 +303,15 @@ export function GuidedTour() {
   }, [i, index]);
 
   // move the demo clock when the step changes (and once the clock store is ready)
+  const allLive = useAllLive();
+  const keepId = i !== null ? STEPS[i].keepClockIfLive : undefined;
+  const keep = Boolean(keepId && (allLive[keepId] ?? []).some((r) => r.type === "checkin" || r.type === "cuff"));
   useEffect(() => {
     if (t === null || !clock.ready) return;
     pause();
-    setT(t);
+    if (!keep) setT(t);
+    // `keep` is read once per step: entering something during the step must not move the clock
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, clock.ready, i]);
 
   // Bring the panel this step describes into view, just under the top bar; otherwise start at the top.
