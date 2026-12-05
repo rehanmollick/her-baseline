@@ -142,6 +142,8 @@ export function HerApp({ patient }: { patient: Patient }) {
     }
     if (next) setNotice(next);
   }, [clock.ready, promptKey, careKey, lastCare, spec]);
+  // a check-in notice goes away as soon as that check-in is no longer open
+  if (notice && notice.tone === "checkin" && notice.key !== promptKey) setNotice(null);
   useEffect(() => {
     if (!notice) return;
     const k = notice.key;

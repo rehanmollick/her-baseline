@@ -18,6 +18,8 @@ Removed: the guided demo and the old scripted e2e walk (`demo.spec.ts`), both bu
 
 Next, until the Sunday 10 AM freeze: visual quality and smoothness of this loop only.
 
+12:40 PM: played the clock at 1 day/s across ward, patient and phone together: no console errors, cards re-sort, charts slide. Fixed a check-in notification that stayed on her phone after the check-in closed. Loop steps name her symptom ("Breast pain"). Before/after of the patient page: `qa/screens/loop/before-after-patient.png`.
+
 ## Sat Dec 5, 11:10 AM CT: redesign around the loop, step 1 done (blood pressure)
 
 **Tagged `pre-redesign`** (pushed) before any change.

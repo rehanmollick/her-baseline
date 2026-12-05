@@ -103,7 +103,7 @@ export function PatientPage({ id }: { id: string }) {
           <div className="text-[0.95rem] font-medium text-white/85">Her signals vs her usual</div>
           <div className="text-[0.78rem] text-white/40">{patient.source === "simulated" ? "Simulated" : "Real band"} · nightly</div>
         </div>
-        <HeroChart patient={patient} t={t} start={start} end={end} />
+        <HeroChart patient={patient} t={t} start={start} end={end} height={300} />
       </section>
 
       {/* tiles */}

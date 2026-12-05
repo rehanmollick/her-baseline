@@ -1,6 +1,7 @@
 // The loop as the care team sees it: a few short steps, each from real state.
 // Status words are four words or fewer.
 
+import { CHIP } from "@/components/her/HerApp";
 import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import { isCareEvent } from "@/lib/types";
@@ -117,8 +118,16 @@ export function loopSteps(p: Patient, s: PatientState, t: number, live: LiveEven
   const mine = live.filter((r): r is Response => !isCareEvent(r) && r.t >= epStart && r.t <= t).sort((a, b) => a.t - b.t);
   const ans = [...mine].reverse().find((r) => r.type === "checkin");
   if (ans && ans.type === "checkin") {
-    const yes = spec ? spec.questions.filter((q) => ans.answers[q.id]).length : 0;
-    out.push({ key: "answers", t: ans.t, label: ans.quick === "rough_night" ? "Rough night, fine" : yes ? `${yes} symptom${yes > 1 ? "s" : ""}` : "No symptoms", tone: yes ? 3 : 0, done: true });
+    const yesQ = spec ? spec.questions.filter((q) => ans.answers[q.id]) : [];
+    const yes = yesQ.length;
+    const names = yesQ.map((q) => CHIP[q.id] ?? q.id);
+    out.push({
+      key: "answers",
+      t: ans.t,
+      label: ans.quick === "rough_night" ? "Rough night, fine" : yes === 1 ? names[0] : yes ? `${yes} symptoms` : "No symptoms",
+      tone: yes ? 3 : 0,
+      done: true,
+    });
   } else {
     out.push({ key: "answers", t: null, label: "Her answers", tone: 2, done: false });
   }
