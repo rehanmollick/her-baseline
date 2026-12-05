@@ -73,6 +73,13 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
             reason = "Slow upward trend over more than a week. Time to ask about breathing and swelling."
         if level == 0 and prev_level >= 1:
             reason = "Back within her usual range. The watch cleared on its own."
+        # when a pattern (not the nightly deviation) raised the level, lead with the pattern
+        if level >= 1 and not dev:
+            r["headline"] = {"hypertensive": "Pulse shape changed on 2 or more nights",
+                             "pulse_watch": "Pulse shape changed on one night",
+                             "hemorrhage": "Fast change over the last few hours",
+                             "heart_failure": "Slow upward trend over more than a week"}.get(pat["pattern"], r["headline"])
+            r["detail"] = "; ".join(pat["evidence"]).capitalize() + "." if pat["evidence"] else r["detail"]
         r.update({"level": level, "level_name": LEVEL_NAMES[level], "level_reason": reason, "streak": streak,
                   "pattern": pat["pattern"] if level >= 1 else None,
                   "pattern_evidence": pat["evidence"] if level >= 1 else [],

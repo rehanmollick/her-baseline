@@ -49,8 +49,9 @@ def detection(variability: dict[str, float], thr: float) -> list[dict[str, Any]]
         sim.variability = {**sim.variability, **variability}
         cond = sim.conditions[0]
         onset = cond.onset
-        caught = named = 0
+        caught = named = named_any = 0
         hours: list[float] = []
+        hours_named: list[float] = []
         for seed in range(N_SEEDS):
             sim.seed = 9000 + seed
             _, ns, res, flags = _simulate(sim, thr)
@@ -63,9 +64,16 @@ def detection(variability: dict[str, float], thr: float) -> list[dict[str, Any]]
             caught += 1
             named += kind == cond.name
             hours.append((t / 1000 - onset.timestamp()) / 3600)
+            specific = [tt for tt, k in events if k == cond.name]
+            if specific:
+                named_any += 1
+                hours_named.append((min(specific) / 1000 - onset.timestamp()) / 3600)
         hours.sort()
+        hours_named.sort()
         out.append({"patient": sim.id, "condition": cond.name, "runs": N_SEEDS, "reached_checkin": caught,
                     "first_checkin_named_the_pattern": named,
+                    "a_checkin_named_the_pattern": named_any,
+                    "median_hours_from_onset_to_named_checkin": round(hours_named[len(hours_named) // 2], 1) if hours_named else None,
                     "median_hours_from_onset_to_checkin": round(hours[len(hours) // 2], 1) if hours else None,
                     "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."})
     return out
@@ -85,9 +93,9 @@ def real_counts() -> dict[str, Any]:
             tot["nights_scored"] += 1
             tot["watch"] += r["level"] == 1
             tot["checkin"] += r["level"] == 2
-            tot["held_back_low_confidence"] += bool(r.get("downgraded_from"))
-            tot["single_signal_ignored"] += r["grade"] == "single" and not r.get("downgraded_from")
-            tot["quiet"] += r["grade"] == "none"
+            tot["held_back_low_confidence"] += bool(r.get("downgraded_from")) and r["level"] == 0
+            tot["single_signal_ignored"] += r["grade"] == "single" and not r.get("downgraded_from") and r["level"] == 0
+            tot["quiet"] += r["grade"] == "none" and r["level"] == 0
     tot["note"] = ("Real Sensor Bio bands worn by hackathon participants during a hackathon fortnight: short nights, "
                    "late nights and stress are common, so watches here are expected and are not errors.")
     return tot

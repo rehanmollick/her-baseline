@@ -32,3 +32,5 @@ out/
 qa/video/*.webm
 test-results/
 playwright-report/
+qa/video/raw/
+web/tsconfig.tsbuildinfo

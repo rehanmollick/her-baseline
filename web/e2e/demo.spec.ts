@@ -1,0 +1,137 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The definition of done, walked the way a stranger would click it:
+// ward -> S-01 -> scrub through 3 days (watch, check-in, routed) -> her phone, complete the check-in
+// -> same for S-02 with the cuff flow -> quiet-by-design -> R-01.
+
+const FOOTER = "Not a medical device. Demonstration only.";
+const PACE = Number(process.env.PACE ?? 0); // ms to linger after each step (for the recorded video)
+
+async function beat(page: Page, ms = PACE) {
+  if (ms > 0) await page.waitForTimeout(ms);
+}
+
+async function fresh(page: Page) {
+  await page.goto("/ward");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.getByTestId("ward-list")).toBeVisible();
+}
+
+async function moment(page: Page, label: RegExp) {
+  await page.getByRole("button", { name: label }).first().click();
+  await beat(page);
+}
+
+async function answers(page: Page, list: boolean[]) {
+  const app = page.getByTestId("mother-app");
+  for (const yes of list) {
+    await expect(app.getByTestId("question-text")).toBeVisible();
+    await beat(page, PACE / 2);
+    await app.getByTestId(yes ? "answer-yes" : "answer-no").click();
+  }
+}
+
+async function cuff(page: Page, sys: number, dia: number) {
+  const app = page.getByTestId("mother-app");
+  await app.getByTestId("cuff-sys").fill(String(sys));
+  await app.getByTestId("cuff-dia").fill(String(dia));
+  await beat(page);
+  await app.getByTestId("cuff-save").click();
+}
+
+test("infection pattern: watch, then check-in, then routed the same day", async ({ page }) => {
+  await fresh(page);
+  await beat(page);
+  await page.getByTestId("ward-row-S-01").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail")).toContainText("Simulated");
+
+  await moment(page, /Before anything shows/);
+  await expect(page.getByTestId("status-label")).toContainText(/quiet|usual/i);
+
+  // day 1: several signals off baseline. A watch, for the clinician only.
+  await moment(page, /Watch: first night off baseline/);
+  await expect(page.getByTestId("patient-detail")).toContainText("Watch");
+  await expect(page.getByTestId("why-panel")).toContainText("usually");
+  await page.getByTestId("open-phone").click();
+  const app = page.getByTestId("mother-app");
+  await expect(app.getByTestId("home")).toBeVisible();
+  await expect(app.getByTestId("checkin-card")).toHaveCount(0); // she is not alerted for a watch
+  await expect(app).toContainText(FOOTER);
+  await beat(page);
+
+  // day 2: sustained. Her phone asks.
+  await moment(page, /Check-in sent to her phone/);
+  await expect(app.getByTestId("checkin-card")).toBeVisible();
+  await app.getByTestId("checkin-start").click();
+  await answers(page, [true, true, true, false, false, false]);
+  await expect(app.getByTestId("result")).toContainText(/today/i);
+  await expect(app.getByTestId("result")).not.toContainText(/mastitis|you have/i);
+  await beat(page, PACE * 2);
+
+  // the clinician side now has her at Level 3 with the reason and the criterion
+  await page.getByTestId("care-link").click();
+  await expect(page.getByTestId("action-headline")).toContainText(/breast infection, same-day call/i);
+  await expect(page.getByTestId("action-panel")).toContainText(/criterion/i);
+  await expect(page.getByTestId("responses-panel")).toContainText("Yes");
+  await beat(page, PACE * 2);
+  await page.goto("/ward");
+  await expect(page.getByTestId("ward-row-S-01")).toContainText("Contact care team");
+  await expect(page.getByTestId("ward-row-S-01")).toContainText("Simulated");
+  await beat(page, PACE * 2);
+});
+
+test("blood pressure pattern: pulse-shape screen, cuff readings, call now", async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId("ward-row-S-02").click();
+  await moment(page, /Watch: pulse-shape screen positive once/);
+  await expect(page.getByTestId("patient-detail")).toContainText("Watch");
+  await moment(page, /Cuff reading requested/);
+  await expect(page.getByTestId("patient-detail")).toContainText("Check-in");
+  await expect(page.getByTestId("patient-detail")).toContainText(/days to weeks after birth/i);
+  await page.getByTestId("open-phone").click();
+  const app = page.getByTestId("mother-app");
+  await app.getByTestId("checkin-start").click();
+  await answers(page, [true, false, true, false]);
+  await app.getByTestId("cuff-start").click();
+  await cuff(page, 152, 96);
+  await app.getByTestId("cuff-skip-wait").click();
+  await cuff(page, 164, 108);
+  await expect(app.getByTestId("result")).toContainText(/call your care team now/i);
+  await expect(app.getByTestId("result")).toContainText("911");
+  await beat(page, PACE * 2);
+  await page.getByTestId("care-link").click();
+  await expect(page.getByTestId("action-headline")).toContainText(/severe-range blood pressure/i);
+  await expect(page.getByTestId("responses-panel")).toContainText("164");
+  await beat(page, PACE * 2);
+});
+
+test("quiet by design, the real wearer, and labels on every screen", async ({ page }) => {
+  await fresh(page);
+  await page.goto("/quiet");
+  await expect(page.getByTestId("quiet-headline")).toBeVisible();
+  await expect(page.getByTestId("quiet-list")).toContainText(/usually/i);
+  await beat(page, PACE * 2);
+
+  await page.goto("/patient/R-01");
+  await expect(page.getByTestId("patient-detail")).toContainText("Real band data");
+  await expect(page.getByTestId("ppg-panel")).toBeVisible();
+  await beat(page, PACE * 2);
+
+  for (const route of ["/ward", "/patient/S-01", "/patient/S-03", "/patient/S-04", "/patient/R-01", "/mother?patient=S-01",
+    "/quiet", "/how-it-works", "/sensor-bio", "/model-card", "/sources", "/limitations", "/roadmap"]) {
+    await page.goto(route);
+    await expect(page.locator("body")).toContainText(FOOTER);
+  }
+  // every ward row carries its Real / Simulated tag
+  await page.goto("/ward");
+  const rows = page.locator('[data-testid^="ward-row-"]');
+  const n = await rows.count();
+  expect(n).toBeGreaterThanOrEqual(10);
+  for (let i = 0; i < n; i++) {
+    await expect(rows.nth(i)).toContainText(/Simulated|Real band data/i);
+  }
+  // no email addresses anywhere in the rendered ward
+  expect(await page.locator("body").innerText()).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+});

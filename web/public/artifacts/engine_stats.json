@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-05T05:40:30+00:00",
+ "generated_at": "2026-12-05T05:47:36+00:00",
  "healthy_simulated": {
   "simulated_healthy_patients": 200,
   "nights_scored": 4400,
   "single_signal_nights_ignored": 1767,
-  "watch_nights": 338,
-  "checkin_nights": 43,
-  "watch_rate_per_night": 0.0768,
-  "checkin_rate_per_night": 0.0098,
-  "patients_with_any_false_checkin": 31,
+  "watch_nights": 364,
+  "checkin_nights": 17,
+  "watch_rate_per_night": 0.0827,
+  "checkin_rate_per_night": 0.0039,
+  "patients_with_any_false_checkin": 14,
   "note": "Healthy simulated patients with the night-to-night variability measured on our wearer. Real life has more correlated noise (illness-free bad nights, alcohol, travel), so real rates will be higher."
  },
  "simulated_conditions": [
@@ -17,7 +17,7 @@
    "condition": "infection",
    "runs": 200,
    "reached_checkin": 200,
-   "first_checkin_named_the_pattern": 188,
+   "first_checkin_named_the_pattern": 189,
    "median_hours_from_onset_to_checkin": 48.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   },
@@ -26,7 +26,7 @@
    "condition": "hypertensive",
    "runs": 200,
    "reached_checkin": 200,
-   "first_checkin_named_the_pattern": 198,
+   "first_checkin_named_the_pattern": 199,
    "median_hours_from_onset_to_checkin": 66.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   },
@@ -44,8 +44,8 @@
    "condition": "heart_failure",
    "runs": 200,
    "reached_checkin": 200,
-   "first_checkin_named_the_pattern": 10,
-   "median_hours_from_onset_to_checkin": 103.2,
+   "first_checkin_named_the_pattern": 13,
+   "median_hours_from_onset_to_checkin": 126.4,
    "note": "Same injected trajectory, different random seeds. This measures the engine against our own simulation, not against real patients."
   }
  ],
@@ -55,8 +55,8 @@
   "quiet": 43,
   "single_signal_ignored": 37,
   "held_back_low_confidence": 7,
-  "watch": 14,
-  "checkin": 6,
+  "watch": 15,
+  "checkin": 5,
   "note": "Real Sensor Bio bands worn by hackathon participants during a hackathon fortnight: short nights, late nights and stress are common, so watches here are expected and are not errors."
  }
 }

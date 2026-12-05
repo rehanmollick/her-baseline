@@ -47,53 +47,46 @@ export function Ward() {
 
   return (
     <main className="mx-auto max-w-[1500px] px-3 pb-10 pt-6 sm:px-6 sm:pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="grid grid-cols-1 items-end gap-x-8 gap-y-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,44rem)]">
         <div>
           <div className="eyebrow">Clinician triage</div>
           <h1 className="page-title mt-1">Postpartum ward</h1>
-          <p className="mt-2 max-w-[62ch] text-muted">
+          <p className="mt-1.5 max-w-[60ch] text-[0.95rem] text-muted">
             Ranked by level, then urgency, then score. Each row leads with the reason, measured against her own
             baseline. Move the demo clock and the list re-ranks.
           </p>
+          <div role="group" aria-label="Filter by data source" className="mt-3 flex flex-wrap gap-2">
+            {(
+              [
+                ["all", `All ${rows.length || ""}`],
+                ["simulated", `Simulated ${nSim || ""}`],
+                ["real", `Real band data ${nReal || ""}`],
+              ] as [Filter, string][]
+            ).map(([k, label]) => (
+              <button key={k} type="button" className="btn btn-sm tnum" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`filter-${k}`}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div role="group" aria-label="Filter by data source" className="flex flex-wrap gap-2">
-          {(
-            [
-              ["all", `All ${rows.length || ""}`],
-              ["simulated", `Simulated ${nSim || ""}`],
-              ["real", `Real band data ${nReal || ""}`],
-            ] as [Filter, string][]
-          ).map(([k, label]) => (
-            <button key={k} type="button" className="btn btn-sm tnum" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`filter-${k}`}>
-              {label}
-            </button>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-testid="level-counts">
+          {[3, 2, 1, 0].map((lv) => (
+            <div key={lv} className="card flex flex-col justify-between gap-1.5 px-3.5 py-3" data-count-level={lv}>
+              <div className="tnum font-title text-[2.6rem] font-medium leading-none" aria-label={`${counts[lv]} at ${levelName(lv)}`}>
+                {clock.ready && index ? counts[lv] : "–"}
+              </div>
+              <div>
+                <LevelChip level={lv} size="sm" className="!text-[0.72rem]" />
+                <div className="mt-1 text-[0.76rem] leading-tight text-muted">
+                  {lv === 3 ? "Both sides notified" : lv === 2 ? "Her phone is asking" : lv === 1 ? "Clinician only" : "Within her usual range"}
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="level-counts">
-        {[3, 2, 1, 0].map((lv) => (
-          <div key={lv} className="card flex flex-col-reverse items-start justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3" data-count-level={lv}>
-            <div className="min-w-0">
-              <LevelChip level={lv} size="sm" />
-              <div className="mt-1.5 text-[0.8rem] leading-tight text-muted">
-                {lv === 3
-                  ? "Both sides notified"
-                  : lv === 2
-                    ? "Her phone is asking"
-                    : lv === 1
-                      ? "Clinician only"
-                      : "Within her usual range"}
-              </div>
-            </div>
-            <div className="tnum font-title text-[2.2rem] font-medium leading-none sm:text-[2.6rem]" aria-label={`${counts[lv]} at ${levelName(lv)}`}>
-              {clock.ready && index ? counts[lv] : "–"}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <ol ref={listRef} className="mt-5 flex flex-col gap-2.5" data-testid="ward-list">
+      <ol ref={listRef} className="mt-4 flex flex-col gap-2" data-testid="ward-list">
         {shown.map((r, i) => (
           <WardRowCard key={r.patient.id} row={r} rank={i + 1} t={clock.t} />
         ))}
@@ -116,7 +109,7 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
     <li data-flip-id={p.id} data-testid={`ward-row-${p.id}`} data-level={state.level} className="relative">
       <Link
         href={`/patient/${p.id}`}
-        className={`card group grid grid-cols-[1fr_auto] items-start gap-x-5 gap-y-2 border-l-[6px] px-4 py-3.5 no-underline transition-shadow hover:shadow-[0_6px_24px_rgba(20,33,30,0.12)] md:grid-cols-[15.5rem_1fr_9.5rem_1.25rem] md:items-center md:px-5 ${EDGE[state.level]}`}
+        className={`card group grid grid-cols-[1fr_auto] items-start gap-x-5 gap-y-2 border-l-[6px] px-4 py-3.5 no-underline transition-shadow hover:shadow-[0_6px_24px_rgba(20,33,30,0.12)] lg:grid-cols-[16.5rem_15.5rem_minmax(0,1fr)_6.5rem_1rem] lg:items-center lg:gap-y-0 lg:px-5 lg:py-3 ${EDGE[state.level]}`}
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -131,24 +124,21 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
           </div>
         </div>
 
-        <div className="col-start-2 row-start-1 justify-self-end md:hidden">
-          <LevelChip level={state.level} urgency={state.urgency} size="sm" />
+        <div className="col-start-2 row-start-1 justify-self-end lg:col-start-auto lg:row-start-auto lg:justify-self-start">
+          <LevelChip level={state.level} urgency={state.urgency} size="sm" className="lg:!px-3 lg:!py-1 lg:!text-[0.88rem]" />
         </div>
 
-        <div className="col-span-2 min-w-0 md:col-span-1">
-          <div className="hidden md:mb-1.5 md:block">
-            <LevelChip level={state.level} urgency={state.urgency} size="md" />
-          </div>
+        <div className="col-span-2 min-w-0 lg:col-span-1">
           <div className="text-[1.08rem] font-bold leading-snug">{reason.title}</div>
           {reason.detail ? <div className="tnum mt-0.5 text-[0.92rem] leading-snug text-ink-2">{reason.detail}</div> : null}
           {reason.note ? <div className="mt-0.5 text-[0.88rem] leading-snug text-muted">{reason.note}</div> : null}
         </div>
 
-        <div className="tnum col-span-2 text-[0.86rem] leading-tight text-muted md:col-span-1 md:text-right">
-          <span className="md:block">Last sync</span>{" "}
-          <span className="font-bold text-ink-2 md:block">{syncT === null ? "no data yet" : fmtRelative(syncT, t)}</span>
+        <div className="tnum col-span-2 text-[0.86rem] leading-tight text-muted lg:col-span-1 lg:text-right">
+          <span className="lg:block">Last sync</span>{" "}
+          <span className="font-bold text-ink-2 lg:block">{syncT === null ? "no data yet" : fmtRelative(syncT, t)}</span>
         </div>
-        <span aria-hidden className="hidden text-[1.3rem] text-hairline-strong transition-colors group-hover:text-accent md:block">
+        <span aria-hidden className="hidden text-[1.3rem] text-hairline-strong transition-colors group-hover:text-accent lg:block">
           ›
         </span>
       </Link>
