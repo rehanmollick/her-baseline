@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "note": "Clinical thresholds used for routing. Shared by the Python engine and the web app. Sources are cited per rule. Flag and route only: none of these is a diagnosis.",
+  "blood_pressure": {
+    "same_day": {"systolic": 140, "diastolic": 90, "level": 3, "urgency": "same_day",
+      "criterion": "Systolic 140 or more, or diastolic 90 or more (ACOG hypertension threshold)"},
+    "urgent": {"systolic": 160, "diastolic": 110, "level": 3, "urgency": "now",
+      "criterion": "Systolic 160 or more, or diastolic 110 or more (ACOG severe-range blood pressure)"},
+    "low": {"systolic": 90, "level": 3, "urgency": "now",
+      "criterion": "Systolic under 90 (Maternal Early Warning Criteria, Mhyre 2014)"},
+    "readings_required": 2,
+    "minutes_between": 5
+  },
+  "shock_index": {
+    "flag": {"value": 0.9, "level": 3, "urgency": "same_day", "criterion": "Shock index 0.9 or more (postpartum shock index, rule of 1s)"},
+    "urgent": {"value": 1.0, "level": 3, "urgency": "now", "criterion": "Shock index 1.0 or more (postpartum shock index, rule of 1s)"}
+  },
+  "maternal_early_warning": {
+    "source": "Maternal Early Warning Criteria (Mhyre et al. 2014)",
+    "hr_low": 50, "hr_high": 120, "rr_low": 10, "rr_high": 30, "spo2_low": 95,
+    "sbp_low": 90, "sbp_high": 160, "dbp_high": 100,
+    "note": "Awake vital sign criteria. Applied to awake resting readings and cuff entries, not to sleeping heart rate (a fit sleeper can be under 50 bpm)."
+  },
+  "checkins": {
+    "infection": {
+      "title": "A few questions about how you feel",
+      "why": "Your temperature, heart rate and breathing have been drifting up from your usual.",
+      "questions": [
+        {"id": "breast_pain", "text": "Is one breast painful, or more tender than usual?", "group": "breast"},
+        {"id": "breast_red", "text": "Do you see a red area, or feel a hard or warm spot on a breast?", "group": "breast"},
+        {"id": "fever_chills", "text": "Have you had a fever, chills, or felt shivery?", "group": "systemic"},
+        {"id": "aches", "text": "Do you feel achy, like you are coming down with the flu?", "group": "systemic"},
+        {"id": "uterine", "text": "Do you have lower belly pain, or bleeding or discharge that smells unusual?", "group": "uterine"},
+        {"id": "wound", "text": "If you have a cesarean or tear wound: is it more red, swollen, painful or leaking?", "group": "wound"}
+      ],
+      "routing": [
+        {"when_any_group": ["breast"], "level": 3, "urgency": "same_day", "route": "possible breast infection, same-day call recommended",
+         "criterion": "Rising temperature and heart rate against personal baseline plus breast symptoms"},
+        {"when_any_group": ["uterine"], "level": 3, "urgency": "same_day", "route": "possible uterine infection, same-day call recommended",
+         "criterion": "Rising temperature and heart rate against personal baseline plus uterine symptoms"},
+        {"when_any_group": ["wound"], "level": 3, "urgency": "same_day", "route": "possible wound infection, same-day call recommended",
+         "criterion": "Rising temperature and heart rate against personal baseline plus wound symptoms"},
+        {"when_any_group": ["systemic"], "level": 3, "urgency": "same_day", "route": "possible infection, source unclear, same-day call recommended",
+         "criterion": "Rising temperature and heart rate against personal baseline plus fever or flu-like symptoms"}
+      ],
+      "none": {"level": 1, "route": "no symptoms reported; care team keeps watching, check-in repeats if the pattern continues"}
+    },
+    "hypertensive": {
+      "title": "Let's check your blood pressure",
+      "why": "The shape of your pulse has changed on recent nights in a way that can go with higher blood pressure.",
+      "questions": [
+        {"id": "headache", "text": "Do you have a headache that will not go away?", "group": "neuro"},
+        {"id": "vision", "text": "Any changes in your vision, like blurring, flashing lights or spots?", "group": "neuro"},
+        {"id": "swelling", "text": "Is there new swelling in your face or hands?", "group": "swelling"},
+        {"id": "upper_pain", "text": "Any pain under your ribs on the right side, or nausea?", "group": "neuro"}
+      ],
+      "needs_cuff": true,
+      "routing": [],
+      "none": {"level": 1, "route": "blood pressure in range; care team keeps watching"}
+    },
+    "hemorrhage": {
+      "title": "A quick check on your bleeding",
+      "why": "Your heart rate has risen quickly over the last few hours while your pulse has become weaker.",
+      "questions": [
+        {"id": "bleeding_heavy", "text": "Are you soaking a pad in an hour or less, or passing large clots?", "group": "bleeding"},
+        {"id": "dizzy", "text": "Do you feel dizzy, faint or light-headed when you stand?", "group": "volume"},
+        {"id": "racing", "text": "Does your heart feel like it is racing?", "group": "volume"}
+      ],
+      "needs_cuff": true,
+      "routing": [
+        {"when_any_group": ["bleeding"], "level": 3, "urgency": "now", "route": "heavy bleeding reported with a rising heart rate: call now",
+         "criterion": "Heavy bleeding reported with a rising heart rate and falling pulse amplitude"},
+        {"when_any_group": ["volume"], "level": 3, "urgency": "same_day", "route": "possible blood loss pattern, same-day call recommended",
+         "criterion": "Dizziness or racing heart with a rising heart rate and falling pulse amplitude"}
+      ],
+      "none": {"level": 1, "route": "no bleeding symptoms reported; care team keeps watching"}
+    },
+    "heart_failure": {
+      "title": "A few questions about your breathing",
+      "why": "Over the past week your resting heart rate and night-time breathing have crept up while you have been moving less.",
+      "questions": [
+        {"id": "orthopnea", "text": "Do you get short of breath lying flat, or need extra pillows to sleep?", "group": "cardiac"},
+        {"id": "swelling_legs", "text": "Is there new swelling in your legs or feet?", "group": "cardiac"},
+        {"id": "weight_gain", "text": "Have you gained weight suddenly over a few days?", "group": "cardiac"},
+        {"id": "cough", "text": "Do you have a cough at night, or wake up gasping?", "group": "cardiac"}
+      ],
+      "routing": [
+        {"when_any_group": ["cardiac"], "level": 3, "urgency": "same_day", "route": "possible heart strain pattern, same-day call recommended",
+         "criterion": "Rising resting heart rate and night breathing rate over 7 to 10 days plus breathlessness or swelling"}
+      ],
+      "none": {"level": 1, "route": "no symptoms reported; care team keeps watching the trend"}
+    },
+    "general": {
+      "title": "How are you feeling?",
+      "why": "Your body's patterns have been a little different from your usual for a couple of nights.",
+      "questions": [
+        {"id": "unwell", "text": "Do you feel unwell in a way that worries you?", "group": "concern"},
+        {"id": "sleep_short", "text": "Have the last few nights been unusually short or broken?", "group": "context"},
+        {"id": "pain", "text": "Do you have any new pain?", "group": "concern"}
+      ],
+      "routing": [
+        {"when_any_group": ["concern"], "level": 3, "urgency": "same_day", "route": "feels unwell with changed patterns, same-day call recommended",
+         "criterion": "Sustained multi-signal change from personal baseline plus patient-reported concern"}
+      ],
+      "none": {"level": 1, "route": "no symptoms reported; care team keeps watching"}
+    }
+  }
+}

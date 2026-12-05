@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .signals import Z_MILD, Z_STRONG
+from .signals import SIGNALS, Z_MILD, Z_STRONG
 
 PATTERN_TEXT = {
     "infection": "This pattern (warmer, faster heart rate, faster breathing, building over days) can be associated with an infection. Her care team should check.",
@@ -42,6 +42,7 @@ def match_pattern(recent: list[dict[str, Any]], nights: list[dict[str, Any]] | N
     extras: optional {"intraday": {...}} trend inputs for fast patterns."""
     extras = extras or {}
     nights = nights or [{} for _ in recent]
+    recent = recent[-10:]
     cur = recent[-1]
     last3 = recent[-3:]
     evidence: list[str] = []
@@ -76,18 +77,47 @@ def match_pattern(recent: list[dict[str, Any]], nights: list[dict[str, Any]] | N
             evidence.append("heart rate not raised")
         return {"pattern": "hypertensive", "evidence": evidence, "text": PATTERN_TEXT["hypertensive"]}
 
-    # heart failure trend: slow creep over a week or more
-    if len(recent) >= 7:
-        hr_tr = _slope([_z(r, "hr") for r in recent[-10:]])
-        resp_tr = _slope([_z(r, "resp") for r in recent[-10:]])
-        steps = [n.get("steps") for n in nights[-10:] if n.get("steps") is not None]
-        act_down = len(steps) >= 6 and _slope(steps) < 0 and steps[-1] < 0.75 * (sum(steps[:3]) / 3)
-        if hr_tr > 0.1 and resp_tr > 0.1 and _z(cur, "hr") >= Z_MILD and _z(cur, "resp") >= Z_MILD and _z(cur, "temp") < Z_STRONG and act_down:
-            evidence = ["resting heart rate creeping up over a week or more", "night breathing rate up", "daily activity falling"]
-            if _z(cur, "spo2") >= Z_MILD:
-                evidence.append("oxygen estimate dipping")
-            return {"pattern": "heart_failure", "evidence": evidence, "text": PATTERN_TEXT["heart_failure"]}
+    # heart failure trend: slow creep over a week or more, breathing up at night, activity down.
+    # A rolling baseline follows a slow drift, so this compares the last 3 nights with a
+    # reference window 8 to 21 nights back, and requires the nights in between to be part-way up.
+    hf = slow_trend(nights)
+    if hf and _z(cur, "temp") < Z_STRONG:
+        evidence = [f"sleeping heart rate up {hf['hr_delta']:.0f} bpm over {hf['days']} days",
+                    f"night breathing rate up {hf['resp_delta']:.1f} breaths/min", f"daily steps down {hf['steps_drop_pct']:.0f}%"]
+        if hf.get("spo2_delta") is not None and hf["spo2_delta"] <= -1.0:
+            evidence.append(f"oxygen estimate down {abs(hf['spo2_delta']):.1f} points")
+        return {"pattern": "heart_failure", "evidence": evidence, "text": PATTERN_TEXT["heart_failure"]}
 
     moved = cur.get("moved") or []
     return {"pattern": "general", "evidence": [f"{len(moved)} signals off baseline"] if moved else [],
             "text": PATTERN_TEXT["general"]}
+
+
+def _med(vals: list[float]) -> float | None:
+    vals = sorted(v for v in vals if v is not None)
+    return vals[len(vals) // 2] if vals else None
+
+
+def slow_trend(nights: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Slow upward creep in heart rate and breathing with falling activity.
+    nights: feature dicts, oldest first, ending at the night being judged."""
+    if len(nights) < 13:
+        return None
+    last, mid, ref = nights[-3:], nights[-7:-3], nights[-21:-7]
+    if len(ref) < 5:
+        return None
+    out: dict[str, Any] = {"days": len(nights[-21:]) - len(ref) // 2 - 2}
+    for key, floor, need in (("hr", SIGNALS["hr"].floor, 2.0), ("resp", SIGNALS["resp"].floor, 2.0)):
+        a, m, b = _med([n.get(key) for n in last]), _med([n.get(key) for n in mid]), _med([n.get(key) for n in ref])
+        if a is None or m is None or b is None:
+            return None
+        if (a - b) / floor < need or (m - b) / floor < 0.75 or (a - m) < 0:
+            return None
+        out[f"{key}_delta"] = a - b
+    sa, sb = _med([n.get("steps") for n in last]), _med([n.get("steps") for n in ref])
+    if not sa or not sb or sa > 0.8 * sb:
+        return None
+    out["steps_drop_pct"] = 100 * (1 - sa / sb)
+    oa, ob = _med([n.get("spo2") for n in last]), _med([n.get("spo2") for n in ref])
+    out["spo2_delta"] = (oa - ob) if oa is not None and ob is not None else None
+    return out

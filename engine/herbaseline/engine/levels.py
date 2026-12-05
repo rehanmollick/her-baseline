@@ -33,14 +33,14 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
         r = dict(r)
         dev = r["grade"] in DEVIATING
         streak = streak + 1 if dev else 0
-        pat = match_pattern(results[max(0, i - 9): i + 1], nights[max(0, i - 9): i + 1], extras_by_index.get(i))
+        pat = match_pattern(results[max(0, i - 9): i + 1], nights[max(0, i - 20): i + 1], extras_by_index.get(i))
         level, reason = 0, "Within her usual range."
         if dev:
             level = 1
             reason = "One night away from baseline. Watching quietly; she is not alerted."
             prev = results[i - 1] if i else None
             if streak >= 2 and prev is not None:
-                rising = r["score"] > prev["score"]
+                rising = r["score"] >= prev["score"] + 10
                 if r["grade"] == GRADE_STRONG or rising:
                     level = 2
                     reason = (f"Away from baseline {streak} nights in a row"
@@ -48,13 +48,18 @@ def assign_levels(results: list[dict[str, Any]], nights: list[dict[str, Any]] | 
                 else:
                     reason = f"Mild change for {streak} nights, not rising. Still watching quietly."
         # patterns that escalate on their own evidence
+        if level == 0 and nights[i].get("pulse_screen_positive") and pat["pattern"] != "hypertensive":
+            level = 1
+            reason = "Pulse-shape screen positive on one night. Watching quietly; a second night would prompt a cuff reading."
+            pat = {"pattern": "pulse_watch", "evidence": ["pulse-shape screen positive on 1 night"],
+                   "text": "The pulse-shape screen was positive on one night. One night alone is not acted on."}
         if pat["pattern"] == "hypertensive":
             level = max(level, 2)
             reason = "Pulse-shape screen positive on 2 or more nights. A cuff reading is the next step."
         if pat["pattern"] == "hemorrhage":
             level = max(level, 2)
             reason = "Heart rate rising fast with a weakening pulse. A quick bleeding check and cuff reading are the next step."
-        if pat["pattern"] == "heart_failure" and dev:
+        if pat["pattern"] == "heart_failure":
             level = max(level, 2)
             reason = "Slow upward trend over more than a week. Time to ask about breathing and swelling."
         if level == 0 and prev_level >= 1:

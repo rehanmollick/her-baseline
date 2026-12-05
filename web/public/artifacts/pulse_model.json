@@ -1,0 +1,1114 @@
+{
+ "version": "1.0",
+ "generated_at": "2026-12-05T05:23:38Z",
+ "model_hash": "64847afe5ebd",
+ "purpose": "Flag and route: suggests a blood pressure check. Not a blood pressure measurement, not a diagnosis.",
+ "training_data": {
+  "name": "PPG-BP Database",
+  "doi": "10.6084/m9.figshare.5459299",
+  "citation": "Liang Y, Chen Z, Liu G, Elgendi M. A new, short-recorded photoplethysmogram dataset for blood pressure monitoring in China. Scientific Data 5, 180020 (2018). Data: PPG-BP Database, Figshare, doi:10.6084/m9.figshare.5459299",
+  "synthetic": false,
+  "description": "Fingertip PPG, 2.1 s segments at 1 kHz, with cuff blood pressure and hypertension stage",
+  "n_subjects": 219,
+  "n_segments_available": 657,
+  "n_segments_with_beats": 646,
+  "n_segments_used": 437,
+  "n_beats_used": 635,
+  "class_counts": {
+   "normal": 80,
+   "prehypertension": 85,
+   "stage_1_hypertension": 34,
+   "stage_2_hypertension": 20
+  },
+  "n_positive": 54,
+  "n_negative": 165,
+  "label_definition": "Positive = stage 1 or stage 2 hypertension as labelled in the dataset. Negative = normal or prehypertension. Prehypertension is kept on the negative side because the screen is meant to route people with likely hypertension to a cuff check; the result with prehypertension dropped is reported alongside."
+ },
+ "preprocessing": [
+  "Resample to 50 Hz (PPG-BP is recorded at 1 kHz; the band records at 50 Hz), polyphase with anti-alias filtering",
+  "Zero-phase Butterworth band-pass, 0.5 to 8 Hz, order 3",
+  "Orient the pulse upright (the steep edge is the upstroke)",
+  "Find systolic upstrokes as prominent maxima of the first derivative; foot = last minimum before, peak = first maximum after",
+  "Keep foot-to-foot beats of 0.33 to 1.6 s; remove the line between the two feet; scale the peak to 1",
+  "Cubic-spline oversampling (10x) inside each beat for sub-sample timing",
+  "Per-beat features, then the median over beats",
+  "PPG-BP: each segment is 2.1 s (1 to 3 beats); use the 2 segments per subject with the best skewness signal quality index that shipped with the dataset, pool their beats",
+  "Missing features (not recoverable in a beat) are filled with the training median; features are standardised with the training mean and standard deviation"
+ ],
+ "features": [
+  {
+   "name": "hr_bpm",
+   "description": "Heart rate from the beat-to-beat interval of the pulse itself",
+   "coefficient": 0.0001,
+   "train_mean": 76.218,
+   "train_sd": 11.5091
+  },
+  {
+   "name": "rise_time_s",
+   "description": "Rise time: foot of the pulse to its systolic peak, in seconds",
+   "coefficient": 0.0267,
+   "train_mean": 0.1831,
+   "train_sd": 0.035
+  },
+  {
+   "name": "rise_frac",
+   "description": "Rise time as a fraction of the beat (heart-rate normalised)",
+   "coefficient": 0.0279,
+   "train_mean": 0.2298,
+   "train_sd": 0.0411
+  },
+  {
+   "name": "pw50_s",
+   "description": "Pulse width at 50 percent of the pulse amplitude, in seconds",
+   "coefficient": 0.0094,
+   "train_mean": 0.2772,
+   "train_sd": 0.0529
+  },
+  {
+   "name": "pw50_frac",
+   "description": "Pulse width at 50 percent as a fraction of the beat (heart-rate normalised)",
+   "coefficient": 0.0119,
+   "train_mean": 0.345,
+   "train_sd": 0.0538
+  },
+  {
+   "name": "area_ratio",
+   "description": "Area under the pulse before the peak divided by the area after it (systolic over diastolic, split at the peak because the notch is not reliable at 50 Hz)",
+   "coefficient": 0.0327,
+   "train_mean": 0.4544,
+   "train_sd": 0.1332
+  },
+  {
+   "name": "refl_index",
+   "description": "Reflection index: height of the reflected (diastolic) wave relative to the systolic peak",
+   "coefficient": -0.0124,
+   "train_mean": 0.3311,
+   "train_sd": 0.1486
+  },
+  {
+   "name": "dia_delay_s",
+   "description": "Time from the systolic peak to the reflected wave, in seconds",
+   "coefficient": 0.0116,
+   "train_mean": 0.2791,
+   "train_sd": 0.0678
+  },
+  {
+   "name": "apg_b_a",
+   "description": "Second-derivative b/a ratio (early systolic deceleration over initial acceleration)",
+   "coefficient": 0.0197,
+   "train_mean": -0.8952,
+   "train_sd": 0.1435
+  },
+  {
+   "name": "apg_d_a",
+   "description": "Second-derivative d/a ratio, where the c and d waves are separable at 50 Hz",
+   "coefficient": -0.0389,
+   "train_mean": -0.2912,
+   "train_sd": 0.1365
+  }
+ ],
+ "model": {
+  "kind": "L2 logistic regression on standardised pulse-shape features",
+  "regularisation_C": 0.001,
+  "class_weight": "balanced",
+  "intercept": -0.0282,
+  "inputs": "waveform features and heart rate only; age, sex and BMI are not used"
+ },
+ "cv": {
+  "scheme": "Subject-wise: one row per subject, stratified 5-fold repeated 10 times (regularisation strength chosen inside each training fold)",
+  "folds": 5,
+  "repeats": 10,
+  "auc_mean": 0.701,
+  "auc_sd": 0.068,
+  "auc_min": 0.51,
+  "auc_max": 0.84,
+  "auc_pooled_out_of_fold": 0.697,
+  "threshold": 0.5,
+  "threshold_rule": "0.5 on a model fit with balanced class weights, fixed before looking at any band data",
+  "sensitivity": 0.65,
+  "specificity": 0.682,
+  "waveform_only_auc": 0.701,
+  "baseline_demographics_auc": 0.7,
+  "baseline_demographics_auc_sd": 0.081,
+  "baseline_demographics_features": [
+   "age",
+   "sex",
+   "BMI",
+   "recorded heart rate"
+  ],
+  "comparisons": {
+   "waveform": {
+    "auc_mean": 0.701,
+    "auc_sd": 0.068,
+    "auc_min": 0.51,
+    "auc_max": 0.84,
+    "auc_pooled_oof": 0.697,
+    "sensitivity": 0.65,
+    "specificity": 0.682
+   },
+   "waveform_without_heart_rate": {
+    "auc_mean": 0.705,
+    "auc_sd": 0.068,
+    "auc_min": 0.512,
+    "auc_max": 0.848,
+    "auc_pooled_oof": 0.698,
+    "sensitivity": 0.648,
+    "specificity": 0.682
+   },
+   "demographics": {
+    "auc_mean": 0.7,
+    "auc_sd": 0.081,
+    "auc_min": 0.496,
+    "auc_max": 0.879,
+    "auc_pooled_oof": 0.7,
+    "sensitivity": 0.646,
+    "specificity": 0.627
+   },
+   "age_only": {
+    "auc_mean": 0.651,
+    "auc_sd": 0.075,
+    "auc_min": 0.482,
+    "auc_max": 0.835,
+    "auc_pooled_oof": 0.65,
+    "sensitivity": 0.633,
+    "specificity": 0.585
+   },
+   "waveform_plus_demographics": {
+    "auc_mean": 0.767,
+    "auc_sd": 0.068,
+    "auc_min": 0.614,
+    "auc_max": 0.923,
+    "auc_pooled_oof": 0.772,
+    "sensitivity": 0.704,
+    "specificity": 0.726
+   },
+   "waveform_gradient_boosting": {
+    "auc_mean": 0.733,
+    "auc_sd": 0.055,
+    "auc_min": 0.616,
+    "auc_max": 0.844,
+    "auc_pooled_oof": 0.733,
+    "sensitivity": 0.683,
+    "specificity": 0.686
+   }
+  },
+  "without_prehypertension": {
+   "n_positive": 54,
+   "n_negative": 80,
+   "waveform": {
+    "auc_mean": 0.817,
+    "auc_sd": 0.077,
+    "auc_min": 0.58,
+    "auc_max": 0.966,
+    "auc_pooled_oof": 0.8,
+    "sensitivity": 0.709,
+    "specificity": 0.8
+   },
+   "demographics": {
+    "auc_mean": 0.757,
+    "auc_sd": 0.099,
+    "auc_min": 0.403,
+    "auc_max": 0.944,
+    "auc_pooled_oof": 0.756,
+    "sensitivity": 0.713,
+    "specificity": 0.65
+   }
+  },
+  "roc_points": [
+   {
+    "fpr": 0.0,
+    "tpr": 0.0
+   },
+   {
+    "fpr": 0.0,
+    "tpr": 0.0185
+   },
+   {
+    "fpr": 0.0121,
+    "tpr": 0.0185
+   },
+   {
+    "fpr": 0.0303,
+    "tpr": 0.037
+   },
+   {
+    "fpr": 0.0303,
+    "tpr": 0.0556
+   },
+   {
+    "fpr": 0.0424,
+    "tpr": 0.0556
+   },
+   {
+    "fpr": 0.0424,
+    "tpr": 0.1111
+   },
+   {
+    "fpr": 0.0545,
+    "tpr": 0.1111
+   },
+   {
+    "fpr": 0.0545,
+    "tpr": 0.1667
+   },
+   {
+    "fpr": 0.0667,
+    "tpr": 0.1852
+   },
+   {
+    "fpr": 0.103,
+    "tpr": 0.1852
+   },
+   {
+    "fpr": 0.103,
+    "tpr": 0.2222
+   },
+   {
+    "fpr": 0.1273,
+    "tpr": 0.2222
+   },
+   {
+    "fpr": 0.1273,
+    "tpr": 0.2407
+   },
+   {
+    "fpr": 0.1394,
+    "tpr": 0.2778
+   },
+   {
+    "fpr": 0.1455,
+    "tpr": 0.2778
+   },
+   {
+    "fpr": 0.1455,
+    "tpr": 0.2963
+   },
+   {
+    "fpr": 0.1697,
+    "tpr": 0.2963
+   },
+   {
+    "fpr": 0.1697,
+    "tpr": 0.3519
+   },
+   {
+    "fpr": 0.1818,
+    "tpr": 0.3889
+   },
+   {
+    "fpr": 0.1879,
+    "tpr": 0.3889
+   },
+   {
+    "fpr": 0.1879,
+    "tpr": 0.4074
+   },
+   {
+    "fpr": 0.2121,
+    "tpr": 0.4074
+   },
+   {
+    "fpr": 0.2121,
+    "tpr": 0.463
+   },
+   {
+    "fpr": 0.2182,
+    "tpr": 0.463
+   },
+   {
+    "fpr": 0.2303,
+    "tpr": 0.4815
+   },
+   {
+    "fpr": 0.2303,
+    "tpr": 0.537
+   },
+   {
+    "fpr": 0.2606,
+    "tpr": 0.537
+   },
+   {
+    "fpr": 0.2606,
+    "tpr": 0.5741
+   },
+   {
+    "fpr": 0.2788,
+    "tpr": 0.5741
+   },
+   {
+    "fpr": 0.2848,
+    "tpr": 0.5926
+   },
+   {
+    "fpr": 0.2848,
+    "tpr": 0.6296
+   },
+   {
+    "fpr": 0.3091,
+    "tpr": 0.6296
+   },
+   {
+    "fpr": 0.3091,
+    "tpr": 0.6481
+   },
+   {
+    "fpr": 0.3273,
+    "tpr": 0.6481
+   },
+   {
+    "fpr": 0.3394,
+    "tpr": 0.6667
+   },
+   {
+    "fpr": 0.3394,
+    "tpr": 0.6852
+   },
+   {
+    "fpr": 0.4061,
+    "tpr": 0.6852
+   },
+   {
+    "fpr": 0.4061,
+    "tpr": 0.7222
+   },
+   {
+    "fpr": 0.4242,
+    "tpr": 0.7222
+   },
+   {
+    "fpr": 0.4242,
+    "tpr": 0.7407
+   },
+   {
+    "fpr": 0.4667,
+    "tpr": 0.7593
+   },
+   {
+    "fpr": 0.5152,
+    "tpr": 0.7593
+   },
+   {
+    "fpr": 0.5152,
+    "tpr": 0.7778
+   },
+   {
+    "fpr": 0.5273,
+    "tpr": 0.7778
+   },
+   {
+    "fpr": 0.5273,
+    "tpr": 0.8148
+   },
+   {
+    "fpr": 0.5818,
+    "tpr": 0.8333
+   },
+   {
+    "fpr": 0.5939,
+    "tpr": 0.8333
+   },
+   {
+    "fpr": 0.5939,
+    "tpr": 0.8519
+   },
+   {
+    "fpr": 0.6,
+    "tpr": 0.8519
+   },
+   {
+    "fpr": 0.6,
+    "tpr": 0.8704
+   },
+   {
+    "fpr": 0.6121,
+    "tpr": 0.9074
+   },
+   {
+    "fpr": 0.697,
+    "tpr": 0.9074
+   },
+   {
+    "fpr": 0.697,
+    "tpr": 0.9259
+   },
+   {
+    "fpr": 0.7152,
+    "tpr": 0.9259
+   },
+   {
+    "fpr": 0.7152,
+    "tpr": 0.963
+   },
+   {
+    "fpr": 0.903,
+    "tpr": 0.963
+   },
+   {
+    "fpr": 0.9697,
+    "tpr": 0.9815
+   },
+   {
+    "fpr": 0.9697,
+    "tpr": 1.0
+   },
+   {
+    "fpr": 1.0,
+    "tpr": 1.0
+   }
+  ],
+  "reading": "Pulse shape alone gives AUC 0.70 (sd 0.07 across folds), about the same as age, sex, BMI and heart rate alone (0.70). Adding the waveform to demographics moves the AUC by +0.07 (0.77). Fold-to-fold spread is large at this sample size."
+ },
+ "ood_guard": {
+  "rule": "abstain when the squared Mahalanobis distance to the training features exceeds the chi-square 99 percent point, or any single standardised feature is beyond the z limit, or too many features are missing",
+  "mahalanobis_sq_limit": 23.21,
+  "max_abs_z_limit": 4.0,
+  "training_flagged_rate": 0.027
+ },
+ "templates": {
+  "ppg_bp_normal": {
+   "label": "PPG-BP, normal blood pressure (mean of subject templates)",
+   "n_subjects": 80,
+   "points": [
+    0.0,
+    0.023,
+    0.086,
+    0.193,
+    0.338,
+    0.502,
+    0.658,
+    0.788,
+    0.879,
+    0.93,
+    0.95,
+    0.946,
+    0.926,
+    0.896,
+    0.859,
+    0.815,
+    0.767,
+    0.714,
+    0.659,
+    0.604,
+    0.551,
+    0.504,
+    0.463,
+    0.429,
+    0.402,
+    0.379,
+    0.359,
+    0.34,
+    0.321,
+    0.302,
+    0.282,
+    0.26,
+    0.239,
+    0.218,
+    0.197,
+    0.177,
+    0.158,
+    0.14,
+    0.124,
+    0.11,
+    0.098,
+    0.088,
+    0.08,
+    0.073,
+    0.066,
+    0.057,
+    0.044,
+    0.027,
+    0.01,
+    0.0
+   ]
+  },
+  "ppg_bp_hypertension": {
+   "label": "PPG-BP, stage 1 or 2 hypertension (mean of subject templates)",
+   "n_subjects": 54,
+   "points": [
+    0.0,
+    0.021,
+    0.08,
+    0.178,
+    0.311,
+    0.46,
+    0.604,
+    0.727,
+    0.823,
+    0.891,
+    0.936,
+    0.961,
+    0.971,
+    0.967,
+    0.948,
+    0.916,
+    0.87,
+    0.816,
+    0.758,
+    0.699,
+    0.642,
+    0.59,
+    0.542,
+    0.499,
+    0.46,
+    0.425,
+    0.392,
+    0.361,
+    0.332,
+    0.305,
+    0.279,
+    0.253,
+    0.229,
+    0.205,
+    0.182,
+    0.161,
+    0.142,
+    0.125,
+    0.109,
+    0.095,
+    0.084,
+    0.074,
+    0.066,
+    0.06,
+    0.054,
+    0.048,
+    0.038,
+    0.024,
+    0.01,
+    -0.0
+   ]
+  }
+ },
+ "band_application": {
+  "generated_at": "2026-12-05T05:24:00Z",
+  "person": "R-01",
+  "channel": "ir",
+  "channel_choice": {
+   "rule": "the channel whose detected beats most often pass the cleanliness check, over all nights",
+   "quality": {
+    "green": {
+     "clean_beats": 13164,
+     "detected_upstrokes": 16046,
+     "clean_fraction": 0.82
+    },
+    "ir": {
+     "clean_beats": 13418,
+     "detected_upstrokes": 15696,
+     "clean_fraction": 0.855
+    }
+   }
+  },
+  "method": [
+   "Still periods: every 5 s accelerometer bin has SD below 0.006 g on all three axes",
+   "Overnight PPG arrives in bursts of about a minute; up to 30 still bursts per night, spread evenly across sleep",
+   "Same resampling-free 50 Hz pipeline as training: band-pass, upright, beat detection, per-beat features",
+   "Band-only quality step: keep beats whose shape correlates at least 0.9 with the burst's median beat and whose duration is within 25 percent of the burst median",
+   "Night features = median over all clean beats; then the shipped model, threshold and out-of-distribution guard, unchanged",
+   "A positive night = probability at or above the threshold and inside the training distribution"
+  ],
+  "threshold": 0.5,
+  "positive_night_rule": "probability >= threshold and not out of distribution; out of distribution means the screen abstains",
+  "relative_oxygen_index_note": "Uncalibrated. R = (AC/DC of red) / (AC/DC of IR) in still bursts with a clean IR pulse. The index is 110 - 25 x R, a textbook linear form with no calibration for this sensor. It is not an SpO2 percentage; only night-to-night change in the same person means anything.",
+  "pulse_amplitude_note": "Median beat amplitude divided by the DC light level, in percent (AC/DC, perfusion-style index). Relative, sensor-specific.",
+  "nights": [
+   {
+    "date": "2026-11-21",
+    "start_local": "2026-11-21T02:47",
+    "n_still_bursts": 110,
+    "n_bursts_used": 30,
+    "still_fraction": 0.938,
+    "n_clean_beats": 1087,
+    "probability": 0.447,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 72.84,
+    "furthest_feature": "refl_index",
+    "max_abs_z": 2.56,
+    "features": {
+     "hr_bpm": 47.5436,
+     "rise_time_s": 0.18,
+     "rise_frac": 0.1444,
+     "pw50_s": 0.334,
+     "pw50_frac": 0.2818,
+     "area_ratio": 0.1874,
+     "refl_index": 0.7117,
+     "dia_delay_s": 0.402,
+     "apg_b_a": -0.7937,
+     "apg_d_a": -0.0877
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1247,
+     "probability": 0.496,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 186.62,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 9.24
+    },
+    "r_ratio": 0.6181,
+    "relative_oxygen_index": 94.55,
+    "r_ratio_n_bursts": 23,
+    "pulse_amplitude": 0.3143,
+    "pulse_amplitude_green": 1.7793,
+    "pulse_amplitude_ir": 0.3143
+   },
+   {
+    "date": "2026-11-22",
+    "start_local": "2026-11-21T23:50",
+    "n_still_bursts": 192,
+    "n_bursts_used": 30,
+    "still_fraction": 0.925,
+    "n_clean_beats": 1305,
+    "probability": 0.4481,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 63.15,
+    "furthest_feature": "hr_bpm",
+    "max_abs_z": 2.38,
+    "features": {
+     "hr_bpm": 48.7805,
+     "rise_time_s": 0.176,
+     "rise_frac": 0.1481,
+     "pw50_s": 0.356,
+     "pw50_frac": 0.307,
+     "area_ratio": 0.1959,
+     "refl_index": 0.6713,
+     "dia_delay_s": 0.404,
+     "apg_b_a": -0.7833,
+     "apg_d_a": -0.0461
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1160,
+     "probability": 0.4992,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 177.19,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 9.22
+    },
+    "r_ratio": 0.7415,
+    "relative_oxygen_index": 91.46,
+    "r_ratio_n_bursts": 30,
+    "pulse_amplitude": 0.4439,
+    "pulse_amplitude_green": 2.3648,
+    "pulse_amplitude_ir": 0.4439
+   },
+   {
+    "date": "2026-11-23",
+    "start_local": "2026-11-23T01:09",
+    "n_still_bursts": 143,
+    "n_bursts_used": 30,
+    "still_fraction": 0.941,
+    "n_clean_beats": 1106,
+    "probability": 0.4373,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 74.81,
+    "furthest_feature": "hr_bpm",
+    "max_abs_z": 2.44,
+    "features": {
+     "hr_bpm": 48.1155,
+     "rise_time_s": 0.172,
+     "rise_frac": 0.1369,
+     "pw50_s": 0.302,
+     "pw50_frac": 0.2519,
+     "area_ratio": 0.1944,
+     "refl_index": 0.6789,
+     "dia_delay_s": 0.406,
+     "apg_b_a": -0.8427,
+     "apg_d_a": -0.0386
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1261,
+     "probability": 0.485,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 171.69,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 8.67
+    },
+    "r_ratio": 0.7764,
+    "relative_oxygen_index": 90.59,
+    "r_ratio_n_bursts": 25,
+    "pulse_amplitude": 0.5906,
+    "pulse_amplitude_green": 2.8498,
+    "pulse_amplitude_ir": 0.5906
+   },
+   {
+    "date": "2026-11-24",
+    "start_local": "2026-11-23T23:04",
+    "n_still_bursts": 230,
+    "n_bursts_used": 30,
+    "still_fraction": 0.923,
+    "n_clean_beats": 1184,
+    "probability": 0.4898,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 177.38,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 8.92,
+    "features": {
+     "hr_bpm": 48.7805,
+     "rise_time_s": 0.19,
+     "rise_frac": 0.1604,
+     "pw50_s": 0.749,
+     "pw50_frac": 0.6272,
+     "area_ratio": 0.1933,
+     "refl_index": 0.7906,
+     "dia_delay_s": 0.38,
+     "apg_b_a": -0.7082,
+     "apg_d_a": -0.0896
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1194,
+     "probability": 0.4894,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 162.43,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 8.78
+    },
+    "r_ratio": 0.5936,
+    "relative_oxygen_index": 95.16,
+    "r_ratio_n_bursts": 26,
+    "pulse_amplitude": 0.5899,
+    "pulse_amplitude_green": 4.6137,
+    "pulse_amplitude_ir": 0.5899
+   },
+   {
+    "date": "2026-11-25",
+    "start_local": "2026-11-25T01:04",
+    "n_still_bursts": 136,
+    "n_bursts_used": 30,
+    "still_fraction": 0.944,
+    "n_clean_beats": 1274,
+    "probability": 0.4796,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 146.5,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 7.95,
+    "features": {
+     "hr_bpm": 49.505,
+     "rise_time_s": 0.185,
+     "rise_frac": 0.1494,
+     "pw50_s": 0.698,
+     "pw50_frac": 0.5873,
+     "area_ratio": 0.2151,
+     "refl_index": 0.7115,
+     "dia_delay_s": 0.386,
+     "apg_b_a": -0.7998,
+     "apg_d_a": -0.048
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1335,
+     "probability": 0.4829,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 164.49,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 8.44
+    },
+    "r_ratio": 0.6524,
+    "relative_oxygen_index": 93.69,
+    "r_ratio_n_bursts": 27,
+    "pulse_amplitude": 0.5258,
+    "pulse_amplitude_green": 5.8124,
+    "pulse_amplitude_ir": 0.5258
+   },
+   {
+    "date": "2026-11-26",
+    "start_local": "2026-11-26T01:16",
+    "n_still_bursts": 186,
+    "n_bursts_used": 30,
+    "still_fraction": 0.933,
+    "n_clean_beats": 1203,
+    "probability": 0.49,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 138.91,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 7.95,
+    "features": {
+     "hr_bpm": 51.2821,
+     "rise_time_s": 0.198,
+     "rise_frac": 0.1678,
+     "pw50_s": 0.698,
+     "pw50_frac": 0.5898,
+     "area_ratio": 0.2206,
+     "refl_index": 0.7271,
+     "dia_delay_s": 0.382,
+     "apg_b_a": -0.7633,
+     "apg_d_a": -0.0978
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1224,
+     "probability": 0.497,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 126.65,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 7.99
+    },
+    "r_ratio": 0.6407,
+    "relative_oxygen_index": 93.98,
+    "r_ratio_n_bursts": 25,
+    "pulse_amplitude": 0.4729,
+    "pulse_amplitude_green": 3.5919,
+    "pulse_amplitude_ir": 0.4729
+   },
+   {
+    "date": "2026-11-27",
+    "start_local": "2026-11-27T01:02",
+    "n_still_bursts": 158,
+    "n_bursts_used": 30,
+    "still_fraction": 0.939,
+    "n_clean_beats": 1238,
+    "probability": 0.4853,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 150.95,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 8.22,
+    "features": {
+     "hr_bpm": 47.9233,
+     "rise_time_s": 0.188,
+     "rise_frac": 0.1511,
+     "pw50_s": 0.712,
+     "pw50_frac": 0.5938,
+     "area_ratio": 0.1971,
+     "refl_index": 0.7275,
+     "dia_delay_s": 0.388,
+     "apg_b_a": -0.722,
+     "apg_d_a": -0.0838
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1110,
+     "probability": 0.475,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 149.69,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 7.91
+    },
+    "r_ratio": 0.6607,
+    "relative_oxygen_index": 93.48,
+    "r_ratio_n_bursts": 27,
+    "pulse_amplitude": 0.8627,
+    "pulse_amplitude_green": 5.0133,
+    "pulse_amplitude_ir": 0.8627
+   },
+   {
+    "date": "2026-11-28",
+    "start_local": "2026-11-28T01:18",
+    "n_still_bursts": 154,
+    "n_bursts_used": 30,
+    "still_fraction": 0.939,
+    "n_clean_beats": 1217,
+    "probability": 0.4796,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 146.6,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 8.03,
+    "features": {
+     "hr_bpm": 46.2963,
+     "rise_time_s": 0.186,
+     "rise_frac": 0.1453,
+     "pw50_s": 0.702,
+     "pw50_frac": 0.5749,
+     "area_ratio": 0.1874,
+     "refl_index": 0.7388,
+     "dia_delay_s": 0.38,
+     "apg_b_a": -0.7387,
+     "apg_d_a": -0.0684
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1106,
+     "probability": 0.4853,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 146.88,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 8.35
+    },
+    "r_ratio": 0.6424,
+    "relative_oxygen_index": 93.94,
+    "r_ratio_n_bursts": 28,
+    "pulse_amplitude": 0.8246,
+    "pulse_amplitude_green": 6.0326,
+    "pulse_amplitude_ir": 0.8246
+   },
+   {
+    "date": "2026-11-29",
+    "start_local": "2026-11-29T01:09",
+    "n_still_bursts": 168,
+    "n_bursts_used": 30,
+    "still_fraction": 0.952,
+    "n_clean_beats": 1188,
+    "probability": 0.4279,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 43.59,
+    "furthest_feature": "rise_frac",
+    "max_abs_z": 2.32,
+    "features": {
+     "hr_bpm": 50.8475,
+     "rise_time_s": 0.158,
+     "rise_frac": 0.1343,
+     "pw50_s": 0.264,
+     "pw50_frac": 0.2223,
+     "area_ratio": 0.1971,
+     "refl_index": 0.5226,
+     "dia_delay_s": 0.394,
+     "apg_b_a": -0.9961,
+     "apg_d_a": -0.0262
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1207,
+     "probability": 0.4499,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 37.47,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 2.96
+    },
+    "r_ratio": 0.8402,
+    "relative_oxygen_index": 89.0,
+    "r_ratio_n_bursts": 20,
+    "pulse_amplitude": 0.4439,
+    "pulse_amplitude_green": 2.605,
+    "pulse_amplitude_ir": 0.4439
+   },
+   {
+    "date": "2026-11-30",
+    "start_local": "2026-11-30T02:42",
+    "n_still_bursts": 79,
+    "n_bursts_used": 30,
+    "still_fraction": 0.927,
+    "n_clean_beats": 1290,
+    "probability": 0.467,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 152.66,
+    "furthest_feature": "pw50_s",
+    "max_abs_z": 7.5,
+    "features": {
+     "hr_bpm": 48.7013,
+     "rise_time_s": 0.17,
+     "rise_frac": 0.1375,
+     "pw50_s": 0.674,
+     "pw50_frac": 0.5362,
+     "area_ratio": 0.1733,
+     "refl_index": 0.7371,
+     "dia_delay_s": 0.392,
+     "apg_b_a": -0.8424,
+     "apg_d_a": -0.0531
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1309,
+     "probability": 0.4815,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 166.78,
+     "furthest_feature": "pw50_s",
+     "max_abs_z": 8.44
+    },
+    "r_ratio": 0.6395,
+    "relative_oxygen_index": 94.01,
+    "r_ratio_n_bursts": 28,
+    "pulse_amplitude": 1.2861,
+    "pulse_amplitude_green": 7.504,
+    "pulse_amplitude_ir": 1.2861
+   },
+   {
+    "date": "2026-12-01",
+    "start_local": "2026-12-01T01:08",
+    "n_still_bursts": 115,
+    "n_bursts_used": 30,
+    "still_fraction": 0.926,
+    "n_clean_beats": 1326,
+    "probability": 0.4392,
+    "positive": false,
+    "ood_flag": true,
+    "abstained": true,
+    "mahalanobis_sq": 43.56,
+    "furthest_feature": "pw50_frac",
+    "max_abs_z": 2.21,
+    "features": {
+     "hr_bpm": 51.1945,
+     "rise_time_s": 0.174,
+     "rise_frac": 0.1469,
+     "pw50_s": 0.268,
+     "pw50_frac": 0.2264,
+     "area_ratio": 0.2229,
+     "refl_index": 0.5385,
+     "dia_delay_s": 0.392,
+     "apg_b_a": -0.9895,
+     "apg_d_a": -0.0904
+    },
+    "other_channel": {
+     "channel": "green",
+     "n_clean_beats": 1011,
+     "probability": 0.4525,
+     "positive": false,
+     "ood_flag": true,
+     "abstained": true,
+     "mahalanobis_sq": 32.42,
+     "furthest_feature": "hr_bpm",
+     "max_abs_z": 2.2
+    },
+    "r_ratio": 0.99,
+    "relative_oxygen_index": 85.25,
+    "r_ratio_n_bursts": 29,
+    "pulse_amplitude": 0.1114,
+    "pulse_amplitude_green": 0.0393,
+    "pulse_amplitude_ir": 0.1114
+   }
+  ],
+  "n_nights": 11,
+  "n_positive_nights": 0,
+  "n_ood_nights": 11,
+  "n_nights_raw_probability_over_threshold": 0,
+  "summary": "The pipeline ran on 11 nights of raw band PPG (ir channel, still periods only). 0 of 11 nights raised a 'suggests a blood pressure check' flag. 11 of 11 nights were outside the training distribution, so the screen abstained on those and gave no result (furthest feature: hr_bpm, pw50_frac, pw50_s, refl_index, rise_frac). Raw model probability ranged 0.43 to 0.49 against a threshold of 0.5; it was at or above the threshold on 0 nights, which on out-of-distribution input carries no meaning. Wrist pulses during sleep at a slow heart rate are a different shape from seated fingertip pulses in clinic, so this shows the method runs end to end on Sensor Bio raw data; it is not evidence about this wearer's blood pressure."
+ },
+ "limits": [
+  "This flags and routes. It suggests a blood pressure check with a cuff. It is not a blood pressure measurement and not a diagnosis.",
+  "Trained on fingertip clinical PPG recorded at 1 kHz from seated adults in a hospital, downsampled to 50 Hz. Applied here to wrist reflectance PPG from a band during sleep. Site, sensor, posture and heart rate all differ.",
+  "Small dataset: 219 subjects, about 54 with hypertension. The cross-validated AUC has a wide spread between folds.",
+  "The training cohort is hospital patients in China, mostly middle-aged and older. It contains no pregnant or postpartum women.",
+  "Pulse shape changes with age. Part of what the model picks up is vascular ageing, not blood pressure itself; the demographics-only baseline shows how much age alone explains.",
+  "Each training segment is 2.1 seconds, so features come from one to three beats per segment.",
+  "When the band's features fall outside the range the model saw in training, the screen abstains and says so, instead of giving a result.",
+  "A demonstration of method. Not validated for clinical use."
+ ]
+}

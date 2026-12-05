@@ -131,3 +131,58 @@ def test_level_3_only_from_responses():
     assert (out["level"], out["urgency"]) == (3, "now")
     out = apply_responses(2, "hemorrhage", answers={}, cuff=[{"systolic": 104, "diastolic": 60}, {"systolic": 102, "diastolic": 60}], heart_rate=112)
     assert out["level"] == 3 and out["urgency"] == "now"
+
+
+def test_pulse_screen_one_night_watches_two_nights_ask_for_cuff():
+    nights = healthy(seed=11)
+    nights[-2]["pulse_screen_positive"] = True
+    res = run(nights)
+    assert res[-2]["level"] == 1 and res[-2]["pattern"] == "pulse_watch"
+    nights[-1]["pulse_screen_positive"] = True
+    res = run(nights)
+    assert res[-1]["level"] == 2 and res[-1]["checkin_kind"] == "hypertensive"
+
+
+def test_slow_creep_is_named_heart_failure_trend_not_acute():
+    import random
+    rng = random.Random(2)
+    nights = healthy(n=30, seed=12)
+    for i, n in enumerate(nights):
+        n["steps"] = 3800 + rng.gauss(0, 300)
+        k = max(0, i - 16) / 12
+        n["hr"] += 9 * k
+        n["resp"] += 2.4 * k
+        n["steps"] *= 1 - 0.5 * k
+    res = run(nights, "causal")
+    first = next(r for r in res if r["level"] == 2)
+    assert first["pattern"] == "heart_failure"
+    # an acute two-night change with the same size is not called a slow trend
+    acute = healthy(n=30, seed=12)
+    for n in acute:
+        n["steps"] = 3800
+    for n in acute[-2:]:
+        n["hr"] += 9
+        n["resp"] += 2.4
+        n["steps"] = 1500
+    assert run(acute, "causal")[-1]["pattern"] != "heart_failure"
+
+
+def test_intraday_fast_pattern_flags_once():
+    from herbaseline.engine.intraday import detect_fast_pattern
+    rng = random.Random(3)
+    step, day = 15 * 60000, 86400000
+    samples = []
+    for i in range(10 * 96):
+        t = i * step
+        hod = (t % day) / 3600000
+        if hod < 7 or hod > 22:
+            continue
+        sev = max(0.0, min(1.0, (t - (9 * day + 9 * 3600000)) / (5 * 3600000)))
+        samples.append({"t": t, "hr": 78 + rng.gauss(0, 3) + 30 * sev, "amp": (1 + rng.gauss(0, 0.05)) * (1 - 0.45 * sev), "temp": 33.8})
+    flags = detect_fast_pattern(samples)
+    assert len(flags) == 1
+    assert 9 * day + 10 * 3600000 < flags[0]["t"] < 9 * day + 15 * 3600000
+    # a rise in heart rate alone (exercise, a fever) is not this pattern
+    for s in samples:
+        s["amp"] = 1.0
+    assert detect_fast_pattern(samples) == []
