@@ -50,6 +50,9 @@ Newest first.
 - **"Play the week" is now really about a minute:** the pause note has "Acknowledge and carry on" (one click), so the whole week runs in about 35 seconds with five clicks, and ends on the closing banner. The note disappears once she is acknowledged.
 - **The guided demo's clock no longer jumps after the viewer (or the demo) has entered her answers,** so "Acknowledged 45 min after routing" no longer appears on a call-now patient.
 - On "All three views" the description hides during the guided demo, so the phone frames are taller and the changed lines are in frame.
+- The home pitch now shows the idea as a three-step picture (her band notices a drift, her phone asks her, her answers reach a nurse).
+- The dial step and the raw PPG step in the guided demo have their own play buttons (turn the dial to 1 and back; toggle green off and on), so no step is caption-only reading.
+- Synced again at 8:25 AM: still no new nights from any band.
 - Its remaining asks are not code: more than one real wearer for pulse shape, something visibly live from a band, and a no-reading video cut.
 
 ## Sat Dec 5, 8:04 AM CT
