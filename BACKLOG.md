@@ -33,12 +33,12 @@ Ordered by rubric impact (creativity 35, SDK and biometric data use 25, working 
 - [x] Relative oxygen index from red/IR with IMU motion gating
 - [x] Background ward R-02..R-0n from best-covered org bands
 - [x] How it works, sources, limitations, roadmap pages
-- [ ] Design pass
+- [x] Design pass (seven review rounds; ongoing)
 
 ## Sun 10 AM freeze
 - [x] End-to-end Playwright test walking both lead scenarios
 - [x] `npm run demo` offline in under a minute
-- [ ] Demo video from the real app (75 to 90 s)
+- [ ] Demo video from the real app (75 to 90 s) (captioned 96 s version exists; needs the human's voice and a wrist shot)
 
 ## Sun noon
 - [ ] README final, `docs/devpost.md`, `docs/pitch.md`
@@ -70,7 +70,7 @@ Bold ideas, not started
 - [x] Real daytime pulse amplitude from green PPG bursts (hemorrhage signal made real)
 - [x] Sensitivity dial on the Quiet page
 - [ ] Live sync on stage with a safe fallback
-- [ ] Support-person route for an unanswered urgent check-in
+- [x] Support-person route for an unanswered urgent check-in (hand-off page and "No one picked up" flag)
 
 ## Phase 2, cycle 2 (from qa/critique-20261205-0100.md, score 83/100)
 
@@ -105,8 +105,8 @@ Ideas parked
 - [x] Video in tour order with the trust panel and a closing card (75 s)
 - [x] Injected-change: 0% row, intervals, any-three-nights column
 - [x] One-tap "rough night"; loose-band tip; thermometer wrong-unit path
-- [ ] Replay a real night (/tonight) (agent)
-- [ ] Critique 4 (running)
+- [x] Replay a real night (/tonight) (agent)
+- [x] Critique 4 (running)
 
 Still open from the critiques
 - Voice and a wrist in the video (needs the human; narration script is in docs/video-narration.md)
@@ -117,5 +117,18 @@ Still open from the critiques
 ## From the phone critique (Dec 5, 4:10 AM)
 - [x] Same-day result after "No one picked up": merge the two stacked 911 lines into one.
 - [x] Infection check-in question 5: reword so normal postpartum bleeding does not invite a Yes.
-- [ ] Walk guided demo steps 8 to 14 at 390 wide.
-- [ ] Decide whether real bands should be called "Band R-xx" instead of "Patient R-xx" (naive judge item 10).
+- [x] Walk guided demo steps 8 to 14 at 390 wide. (now an end-to-end test)
+- [x] Decide whether real bands should be called "Band R-xx" instead of "Patient R-xx" (naive judge item 10). (renamed)
+
+## Now (Sat Dec 5, 6:15 AM): what is left, in order
+- [ ] Act on the obstetric-nurse clinical review (running): anything marked "must change for safety" first.
+- [ ] Pull data again mid-morning once bands have uploaded last night; rerun `npm run build:stats` only if night counts change; run `npm test`.
+- [ ] If the human loosens the band for ten minutes: pull, run the trust rule on it, add the result to /sensor-bio and the docs whichever way it comes out.
+- [ ] Video: human voice and a wrist shot (human). Then final record after the freeze.
+- [ ] Team number in README, Devpost and pitch (human).
+- [ ] Keep running first-time-judge tests after each batch of changes; target 85+ from a judge told nothing.
+- [ ] Sunday 10 AM freeze: bug fixes only. Final video, README, Devpost, pitch by Sunday noon.
+
+## Ideas parked (see STATUS for why)
+- Live sync on stage with a safe fallback (the demo runs on cached data by design; `npm run sync` is the live path).
+- Opening the ward on a busy moment; speech synthesis for the paused row; text-to-speech narration.
