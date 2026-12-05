@@ -45,12 +45,12 @@ Newest first.
 
 **Next for me:** keep cycling review → fix → verify, pull data again mid-morning, and stop adding features at the Sunday 10 AM freeze. After that: bug fixes, final video from the real app, README, Devpost and pitch by Sunday noon.
 
-## Sat Dec 5, 7:20 AM CT
+## Sat Dec 5, 7:17 AM CT
 **Cycle 13: fourth first-time judge, 82/100** (creativity 28, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0700.md`. It named the one new idea unprompted ("the band may only ask; only her answers or a cuff reading reach a nurse"), so the home pitch is working. Its structural ask, the third time a first-time judge has made it, is now done:
 - **Guided demo reordered:** both simulated mothers run uninterrupted (steps 1 to 10), then the real-band evidence as one block (our wearer's raw PPG, the Sensor Bio page, the real check-in), then Quiet by design and the closing ward.
 - **The hand-off and the acknowledgement are steps 6 and 7, on "All three views":** the viewer taps "I've called them", then Acknowledge, and watches all three seats change. This replaces two single-page steps.
 - "Play the week" is a real button under "Start the guided demo". "Replay a real night" on the Sensor Bio step is a secondary button. The pinned pause note no longer covers the routed row's headline. The clock says "press play" on the ward only.
-- Still open from its list: Presentation size clips the nav and clock labels at 1440 (check before using it on stage); the tour is about 5 to 6 minutes at reading speed, not 4.
+- Presentation size at 1440 is fixed: nav no longer clipped, the first patient row is above the fold, clock labels do not collide (it hides "How it works" and "Replay a night" from the nav in that mode; both are still in the guided demo).
 - First-time-judge scores so far: 81, 81, 82, 82. Creativity moved 27 → 28. The rest of the gap is what code cannot fix (simulated cases, one wearer, a silent video with no person).
 - 75 Python tests, 19 web unit tests, 8 end-to-end walks, mother's-app walk: all green.
 

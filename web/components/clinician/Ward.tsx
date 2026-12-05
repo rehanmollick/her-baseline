@@ -110,7 +110,7 @@ export function Ward() {
         </svg>
       </Link>
       <section
-        className="mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 [@media(max-height:780px)_and_(min-width:640px)]:mb-3 [@media(max-height:780px)_and_(min-width:640px)]:py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        className="pz-tight mb-5 flex flex-col gap-3 rounded-2xl border-[1.5px] border-accent bg-surface px-4 py-3.5 [@media(max-height:780px)_and_(min-width:640px)]:mb-3 [@media(max-height:780px)_and_(min-width:640px)]:py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
         data-testid="pitch"
       >
         <div className="min-w-0 flex-1">
@@ -120,7 +120,7 @@ export function Ward() {
           </p>
           <p className="mt-1.5 text-[0.95rem] leading-snug text-muted">
             <strong className="text-ink">The rule behind it: the band alone can only ask her a question. Only her answers or a cuff reading can route her to a nurse.</strong>{" "}
-            <span className="[@media(max-height:780px)_and_(min-width:640px)]:hidden">Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.</span>
+            <span className="pz-hide [@media(max-height:780px)_and_(min-width:640px)]:hidden">Below: a ward on Sensor Bio bands. Four simulated mothers and eight real bands from this hackathon, every one labeled.</span>
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:w-[19rem]">
@@ -135,7 +135,7 @@ export function Ward() {
           <button type="button" className="btn whitespace-nowrap !py-2" onClick={() => play()} data-testid="hero-play">
             ▶ Or play the week
           </button>
-          <span className="text-center text-[0.82rem] text-muted">15 steps, about 5 minutes. Playing the week stops by itself when someone needs a nurse.</span>
+          <span className="pz-hide text-center text-[0.82rem] text-muted">15 steps, about 5 minutes. Playing the week stops by itself when someone needs a nurse.</span>
         </div>
       </section>
       {pausedFor ? (
@@ -151,7 +151,7 @@ export function Ward() {
         <div>
           <div className="eyebrow">Clinician triage</div>
           <h1 className="page-title mt-1">Postpartum ward</h1>
-          <p className="mt-1 max-w-[76ch] text-[0.9rem] leading-snug text-muted">
+          <p className="pz-hide mt-1 max-w-[76ch] text-[0.9rem] leading-snug text-muted">
             Ranked by who is still waiting on someone: not yet acknowledged first, then check-ins, then patients
             already in care. One reason per row, measured against her own baseline.
           </p>

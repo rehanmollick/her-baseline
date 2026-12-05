@@ -107,7 +107,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
               <div key={k.t} className="absolute top-0 -translate-x-1/2" style={{ left: `${k.pct}%` }}>
                 <div className="mx-auto h-[5px] w-px bg-hairline-strong" />
                 <div
-                  className={`tnum whitespace-nowrap text-[0.7rem] leading-[13px] text-muted ${i % 2 ? "hidden sm:block" : ""}`}
+                  className={`tnum whitespace-nowrap text-[0.7rem] leading-[13px] text-muted ${i % 2 ? "pz-hide hidden sm:block" : ""}`}
                 >
                   {k.label}
                 </div>

@@ -113,6 +113,20 @@ html.presentation {
   /* the phone frame leaves room for the nav and the bottom bars, so the whole phone fits a projector */
   --frame-chrome: 215px;
 }
+/* Presentation size on a laptop: keep the first patient rows above the fold and the bars uncrowded. */
+html.presentation .pz-hide {
+  display: none !important;
+}
+html.presentation .pz-tight {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+  margin-bottom: 0.6rem !important;
+}
+html.presentation .page-title {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+
 
 body {
   min-height: calc(100dvh / var(--ui-zoom));

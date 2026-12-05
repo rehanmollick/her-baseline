@@ -190,7 +190,7 @@ export function TopNav() {
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-10 shrink-0 items-center rounded-full px-2.5 py-1.5 text-[0.86rem] no-underline transition-colors sm:min-h-0 ${
                     active ? "bg-accent-soft font-bold !text-accent-strong" : "text-muted hover:bg-accent-soft hover:text-ink"
-                  }`}
+                  } ${n.href === "/how-it-works" || n.href === "/tonight" ? "pz-hide" : ""}`}
                 >
                   {n.label}
                 </Link>
