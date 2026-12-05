@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T09:04:16+00:00",
+ "generated_at": "2026-12-05T09:11:47+00:00",
  "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
  "bands": 8,
  "full_size": {
@@ -470,5 +470,41 @@
    }
   }
  ],
+ "missed_example": {
+  "band": "R-05",
+  "scale": 0.5,
+  "nights": [
+   {
+    "night": 1,
+    "date": "2026-11-30",
+    "level": 0,
+    "grade": "single",
+    "headline": "One signal moved on its own. No action.",
+    "detail": "Sleeping heart rate 51 bpm, usually 46 to 49.",
+    "reason": "1 signal moved alone: ignored by design.",
+    "confidence": "high"
+   },
+   {
+    "night": 2,
+    "date": "2026-12-01",
+    "level": 1,
+    "grade": "strong",
+    "headline": "Several signals moved away from her baseline together",
+    "detail": "Sleeping heart rate 54 bpm, usually 46 to 49; blood oxygen estimate 92 %, usually 95 to 98; heart rate variability 74 ms, usually 75 to 112.",
+    "reason": "One night away from baseline. Watching quietly; she is not alerted.",
+    "confidence": "high"
+   },
+   {
+    "night": 3,
+    "date": "2026-12-02",
+    "level": 1,
+    "grade": "mild",
+    "headline": "Mild change from baseline",
+    "detail": "Sleeping heart rate 55 bpm, usually 46 to 49; breathing rate 16.2 breaths/min, usually 15.3 to 16.1; heart rate variability 74 ms, usually 75 to 112.",
+    "reason": "Mild change for 2 nights, not rising. Still watching quietly.",
+    "confidence": "high"
+   }
+  ]
+ },
  "note": "Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this measures how big a change the engine needs on real night-to-night noise, not clinical sensitivity."
 }

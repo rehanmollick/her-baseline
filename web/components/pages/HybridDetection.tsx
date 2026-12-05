@@ -18,6 +18,7 @@ interface Hybrid {
   bands: number;
   share_of_peak_on_each_night: Record<string, number[]>;
   rows: Row[];
+  missed_example?: { band: string; scale: number; nights: { night: number; date: string; level: number; grade: string; headline: string; detail: string; reason: string }[] } | null;
   note: string;
 }
 
@@ -35,6 +36,7 @@ export function HybridDetection() {
     };
   }, []);
   if (!d || !d.rows.length) return null;
+  const miss = d.missed_example ?? null;
   const n = d.rows[0].trials;
   const anyN = d.rows.find((r) => r.any_three_nights)?.any_three_nights?.trials ?? null;
   const ci = (iv?: [number, number]) => (iv ? <span className="block text-[0.82rem] font-normal text-muted">about {iv[0]}% to {iv[1]}%</span> : null);
@@ -128,6 +130,39 @@ export function HybridDetection() {
           : ""}{" "}
         {d.note}
       </p>
+      {miss ? (
+        <div className="mt-5 rounded-xl border-[1.5px] border-ink bg-surface p-4" data-testid="hybrid-miss">
+          <div className="eyebrow">One run the engine missed, shown on purpose</div>
+          <p className="mt-1 max-w-[100ch] text-[0.95rem]">
+            Half-size change injected onto three real nights of Patient {miss.band}. The engine watched on the second and third
+            nights but never asked her: the change stayed mild and did not rise, which is exactly the rule that keeps healthy
+            people from being asked. It would have taken a larger change, or one that kept rising, to reach her phone; the
+            absolute limits were nowhere near.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="table-hb min-w-[720px]">
+              <thead>
+                <tr>
+                  <th>Injected night</th>
+                  <th>What the engine saw</th>
+                  <th>What it did</th>
+                </tr>
+              </thead>
+              <tbody>
+                {miss.nights.map((n) => (
+                  <tr key={n.night}>
+                    <td className="tnum whitespace-nowrap">Night {n.night}</td>
+                    <td>{n.detail}</td>
+                    <td>
+                      <strong>{n.level === 0 ? "Quiet" : n.level === 1 ? "Watch" : "Check-in"}.</strong> {n.reason}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

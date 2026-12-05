@@ -82,6 +82,7 @@ def main() -> int:
     bands = {pid: prepare_real_nights(pid) for pid in ids}
     base = {pid: run(n, "auto") for pid, n in bands.items()}
     rows = []
+    miss_example = None
     for scale in SCALES:
         trials = watch1 = checkin2 = checkin3 = 0
         any_trials = any_new = 0
@@ -103,6 +104,12 @@ def main() -> int:
                 trials += 1
                 b_tr += 1
                 watch1 += res[k]["level"] >= 1
+                if scale == 0.5 and miss_example is None and not any(res[j]["level"] >= 2 for j in (k, k + 1, k + 2)):
+                    # one run the engine missed, kept as an example: what it saw on each injected night
+                    miss_example = {"band": pid, "scale": scale, "nights": [
+                        {"night": j - k + 1, "date": nights[j]["date"], "level": res[j]["level"], "grade": res[j]["grade"],
+                         "headline": res[j]["headline"], "detail": res[j]["detail"], "reason": res[j]["level_reason"],
+                         "confidence": res[j]["confidence"]["label"]} for j in (k, k + 1, k + 2)]}
                 hit2 = res[k + 1]["level"] >= 2
                 hit = hit2 or res[k + 2]["level"] >= 2
                 checkin2 += hit2
@@ -125,6 +132,7 @@ def main() -> int:
         "bands": len(bands), "full_size": FULL, "night_hours_since_onset": list(NIGHT_HOURS),
         "share_of_peak_on_each_night": {k: [round(x, 2) for x in v] for k, v in sev.items()},
         "rows": rows,
+        "missed_example": miss_example,
         "note": ("Real noise, injected change. The 0% row is the same runs with nothing added. 'Clean' runs are three nights with no flag of their own, which is the easiest background; 'any three nights' includes nights that were already a watch. Skin temperature is only injected on the band that has it (the team wearer); "
                  "the other bands are caught on heart rate, HRV, breathing and oxygen alone. The wearers are hackathon "
                  "volunteers, not postpartum patients, and the injected change follows our own infection pattern, so this "
