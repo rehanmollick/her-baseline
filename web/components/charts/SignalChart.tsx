@@ -5,7 +5,7 @@ import { HOUR_MS } from "@/lib/config";
 import { fmtDateKey, fmtDay, fmtShortDate, levelColors, levelName, SIGNAL_META } from "@/lib/format";
 import type { Night, Patient } from "@/lib/types";
 import { fmtSignal } from "@/components/clinician/patient/fmt";
-import { hasProspective, prospective } from "@/components/clinician/patient/extra";
+import { hasProspective, prospective, pulseUntrusted } from "@/components/clinician/patient/extra";
 import { CHART, extent, linePath, niceTicks, scale, tickDigits, useWidth } from "./util";
 
 const LANE_H = 30;
@@ -143,6 +143,7 @@ export function SignalChart({
   const visible = nights.filter((n) => n.t <= t);
   const clockX = Math.max(gutterL, Math.min(gutterL + plotW, x(t)));
   const height = plotBottom + AXIS_H;
+  const anyUntrusted = visible.some((n) => pulseUntrusted(n));
   const hovered = hover !== null ? nights[hover] : null;
   const focus = hovered && hovered.t <= t ? hovered : visible[visible.length - 1] ?? null;
 
@@ -317,7 +318,15 @@ export function SignalChart({
                       </tspan>
                     </text>
                     <text x={0} y={top + 56} fontSize="13" fill={CHART.muted} style={{ fontVariantNumeric: "tabular-nums" }}>
-                      {ff ? `usually ${ff.range}` : row.threshold !== undefined ? (fv === null && mode === "prospective" ? "needs 5 earlier nights" : row.note) : "baseline still forming"}
+                      {ff
+                        ? `usually ${ff.range}`
+                        : row.threshold !== undefined
+                          ? row.key === "pulse" && focus && pulseUntrusted(focus)
+                            ? "not computed: untrusted"
+                            : fv === null && mode === "prospective"
+                              ? "needs 5 earlier nights"
+                              : row.note
+                          : "baseline still forming"}
                     </text>
                   </>
                 )
@@ -368,6 +377,23 @@ export function SignalChart({
               ) : (
                 <>
                   <path d={line} fill="none" stroke={CHART.ink} strokeWidth={2} strokeLinejoin="round" />
+                  {row.key === "pulse"
+                    ? visIdx
+                        .filter((i) => pulseUntrusted(nights[i]))
+                        .map((i) => {
+                          // a gap in the line, with a small marker: no drift is computed on an untrusted night
+                          const cx = x(nights[i].t);
+                          // on the row's floor, below the plotted range, so it cannot be read as a value
+                          const cy = top + row.h - 5;
+                          return (
+                            <g key={`u${i}`} data-testid="drift-untrusted-marker">
+                              <title>{`${fmtDateKey(nights[i].date)}: raw signal untrusted, no pulse-shape drift computed`}</title>
+                              <line x1={cx} x2={cx} y1={top + padT} y2={cy - 6} stroke={CHART.muted} strokeWidth={1} strokeDasharray="2 3" />
+                              <path d={`M${cx - 4},${cy - 4}L${cx + 4},${cy + 4}M${cx + 4},${cy - 4}L${cx - 4},${cy + 4}`} stroke={CHART.ink} strokeWidth={1.8} strokeLinecap="round" />
+                            </g>
+                          );
+                        })
+                    : null}
                   {visIdx.map((i) => {
                     const v = vals[i];
                     if (v === null) return null;
@@ -450,6 +476,14 @@ export function SignalChart({
           </svg>
           moved on a Check-in night
         </span>
+        {anyUntrusted ? (
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="14" height="14" aria-hidden>
+              <path d="M3,3L11,11M11,3L3,11" stroke={CHART.ink} strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            raw signal untrusted (weak pulse): no pulse-shape drift for that night
+          </span>
+        ) : null}
         {focus && !narrow ? <span className="tnum ml-auto">Values shown: night of {fmtDay(focus.t)}</span> : null}
       </div>
       {missing.length ? <div className="mt-1 text-[0.8rem] text-muted">Not available for this band: {missing.join(", ")}.</div> : null}

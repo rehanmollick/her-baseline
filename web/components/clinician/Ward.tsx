@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DataTag } from "@/components/ui/DataTag";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { useAllLive, useClock } from "@/lib/clock";
-import { buildWardRows, splitWard, type WardRow } from "@/lib/derive";
-import { daysPostpartum, fmtRelative, levelName } from "@/lib/format";
+import { useAllLive, useClock, useLive } from "@/lib/clock";
+import { DAY_MS } from "@/lib/config";
+import { buildWardRows, quickAnswerText, splitWard, type WardRow } from "@/lib/derive";
+import { daysPostpartum, fmtDateTime, fmtRelative, levelName } from "@/lib/format";
 import { useAllPatients, useIndex } from "@/lib/hooks";
 import { useFlip } from "@/lib/useFlip";
 import type { Patient } from "@/lib/types";
@@ -40,6 +41,11 @@ export function Ward() {
     return c;
   }, [shown]);
   const unacked = shown.filter((r) => r.kind === "routed").length;
+  // check-ins past their window that nobody has chased, and the ones the care team has reached out on
+  const unanswered = shown.filter((r) => r.unanswered).length;
+  const chased = shown.filter((r) => r.kind === "checkin" && r.outreach).length;
+  // the last three days of the demo clock are hackathon week
+  const lateClock = Boolean(clock.range && clock.t >= clock.range.end - 3 * DAY_MS);
   const inCare3 = counts[3] - unacked;
   const nSim = rows.filter((r) => r.patient.source === "simulated").length;
   const nReal = rows.length - nSim;
@@ -51,6 +57,19 @@ export function Ward() {
 
   return (
     <main className="mx-auto max-w-[1500px] px-3 pb-28 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
+      <Link
+        href="/mother"
+        className="mb-3 flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-accent bg-accent-soft px-3.5 py-2.5 text-[0.95rem] font-bold !text-accent-strong no-underline sm:hidden"
+        data-testid="open-mother-app"
+      >
+        <span>
+          On a phone? Open the mother&apos;s app
+          <span className="block text-[0.82rem] font-normal text-ink-2">This page is the clinician&apos;s desktop view.</span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+          <path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
       <div className="grid grid-cols-1 items-end gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,42rem)]">
         <div>
           <div className="eyebrow">Clinician triage</div>
@@ -120,7 +139,22 @@ export function Ward() {
                       </>
                     )
                   ) : (
-                    <span className="hidden sm:inline">{lv === 2 ? "Her phone is asking" : lv === 1 ? "Clinician only" : "Within her usual range"}</span>
+                    <>
+                      {lv === 2 && ready && unanswered > 0 ? (
+                        <strong className="text-ink" data-testid="unanswered-count">
+                          {unanswered} unanswered
+                        </strong>
+                      ) : null}
+                      {lv === 2 && ready && chased > 0 ? (
+                        <span className="font-bold text-ink-2" data-testid="chased-count">
+                          {unanswered > 0 ? " · " : ""}
+                          {chased} reached out
+                        </span>
+                      ) : null}
+                      {lv === 2 && ready && (unanswered > 0 || chased > 0) ? null : (
+                        <span className="hidden sm:inline">{lv === 2 ? "Her phone is asking" : lv === 1 ? "Clinician only" : "Within her usual range"}</span>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -146,6 +180,8 @@ export function Ward() {
             sub="Sensor Bio bands worn by hackathon volunteers, under pseudonyms. They show how the same engine behaves on real nights."
             rows={groups.background}
             t={clock.t}
+            foldWatches
+            hackathonWeek={lateClock}
           />
         ) : null}
       </div>
@@ -160,7 +196,32 @@ export function Ward() {
   );
 }
 
-function WardGroup({ id, title, sub, rows, t }: { id: string; title: string; sub: string; rows: WardRow[]; t: number }) {
+function WardGroup({
+  id,
+  title,
+  sub,
+  rows,
+  t,
+  foldWatches = false,
+  hackathonWeek = false,
+}: {
+  id: string;
+  title: string;
+  sub: string;
+  rows: WardRow[];
+  t: number;
+  /** Offer a control that folds the watch rows away (the real-band group). */
+  foldWatches?: boolean;
+  /** The clock is in hackathon week: say so when several real bands are flagged at once. */
+  hackathonWeek?: boolean;
+}) {
+  const [folded, setFolded] = useState(false);
+  const isWatch = (r: WardRow) => r.state.level === 1 && r.kind !== "in_care";
+  const nWatch = rows.filter(isWatch).length;
+  const nCheckin = rows.filter((r) => r.state.level === 2).length;
+  const canFold = foldWatches && nWatch > 0;
+  const hide = canFold && folded;
+  const shown = hide ? rows.filter((r) => !isWatch(r)) : rows;
   return (
     <section aria-labelledby={`ward-group-${id}`} data-testid={`ward-group-${id}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-1">
@@ -168,12 +229,35 @@ function WardGroup({ id, title, sub, rows, t }: { id: string; title: string; sub
           {title} <span className="tnum font-sans text-[0.86rem] font-normal text-muted">{rows.length}</span>
         </h2>
         <p className="text-[0.84rem] text-muted">{sub}</p>
+        {canFold ? (
+          <button
+            type="button"
+            className="btn btn-sm tnum ml-auto"
+            aria-expanded={!folded}
+            onClick={() => setFolded((f) => !f)}
+            data-testid="watch-fold"
+          >
+            {folded ? `Show ${nWatch} ${nWatch === 1 ? "watch" : "watches"}` : `Collapse ${nWatch} ${nWatch === 1 ? "watch" : "watches"}`}
+          </button>
+        ) : null}
       </div>
+      {hackathonWeek && nCheckin + nWatch >= 3 ? (
+        <p className="tnum mt-1.5 rounded-lg border border-hairline-strong bg-surface px-3 py-1.5 text-[0.92rem] text-ink-2" data-testid="hackathon-week-line">
+          <strong className="text-ink">Hackathon week: short nights.</strong> {nCheckin} real {nCheckin === 1 ? "band" : "bands"} at check-in today
+          {nWatch ? `, ${nWatch} more at watch` : ""}. These are volunteers building through the night, not patients; it is what the engine
+          does on a bad week.
+        </p>
+      ) : null}
       <ol className="mt-2 flex flex-col gap-1.5">
-        {rows.map((r, i) => (
+        {shown.map((r, i) => (
           <WardRowCard key={r.patient.id} row={r} rank={i + 1} t={t} />
         ))}
       </ol>
+      {hide ? (
+        <p className="tnum mt-1.5 px-1 text-[0.86rem] text-muted" data-testid="watches-folded">
+          {nWatch} {nWatch === 1 ? "watch is" : "watches are"} folded away. Nobody is called on a watch and she is not alerted.
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -248,17 +332,42 @@ function WaitingMarker({ row, t }: { row: WardRow; t: number }) {
   const hours = Math.round(w.windowMs / 3_600_000);
   const cuff = w.windowMs < 12 * 3_600_000;
   const waited = fmtRelative(w.sinceT, t).replace(/ ago$/, "");
+  const chased = Boolean(row.outreach);
   return (
-    <div className="tnum mt-1 flex flex-wrap items-center gap-x-2 text-[0.84rem] text-ink-2" data-testid="checkin-waiting" data-overdue={w.overdue ? "true" : "false"}>
-      <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+    <div className="tnum mt-1 flex items-start gap-x-2 text-[0.84rem] text-ink-2" data-testid="checkin-waiting" data-overdue={w.overdue ? "true" : "false"}>
+      <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden className="mt-[0.2em] shrink-0">
         <circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M7 3.8V7l2.2 1.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       <span>
-        <strong>{waited === "just now" ? "Waiting since just now" : `Waiting ${waited}`}</strong>
-        {w.overdue
-          ? ` · past the ${hours}-hour window${cuff ? " for a cuff or bleeding check" : ""}: the care team's to chase`
-          : ` · the care team's to chase after ${hours} h without an answer${cuff ? " (cuff or bleeding check)" : ""}`}
+        <strong>{waited === "just now" ? "Waiting since just now" : `Waiting ${waited}`}</strong>, since {fmtDateTime(w.sinceT)}
+        {chased
+          ? ` · past the ${hours}-hour window; the care team has reached out`
+          : w.overdue
+            ? ` · past the ${hours}-hour window${cuff ? " for a cuff or bleeding check" : ""}: the care team's to chase`
+            : ` · the care team's to chase after ${hours} h without an answer${cuff ? " (cuff or bleeding check)" : ""}`}
+      </span>
+    </div>
+  );
+}
+
+/** The nurse's task on an unanswered check-in: record that someone reached out, and how. */
+function OutreachTask({ row }: { row: WardRow }) {
+  const live = useLive(row.patient.id);
+  return (
+    <div
+      className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-b-[14px] border border-t-0 border-hairline-strong bg-surface-2 px-4 py-2 lg:px-5"
+      data-testid={`outreach-task-${row.patient.id}`}
+    >
+      <span className="text-[0.9rem] font-bold">Unanswered: the care team&apos;s to chase.</span>
+      <span className="text-[0.86rem] text-muted">Call or message her, then record it:</span>
+      <span className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => live.addCareOutreach("Reached her")} data-testid={`outreach-reached-${row.patient.id}`}>
+          Reached her
+        </button>
+        <button type="button" className="btn btn-sm" onClick={() => live.addCareOutreach("Left a message")} data-testid={`outreach-message-${row.patient.id}`}>
+          Left a message
+        </button>
       </span>
     </div>
   );
@@ -268,7 +377,8 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
   const { patient: p, state, reason, kind } = row;
   const loud = kind === "routed";
   const inCare = kind === "in_care";
-  const compact = state.level === 0 && !inCare;
+  const quick = quickAnswerText(row.quick);
+  const compact = state.level === 0 && !inCare && !quick;
   const edge = inCare ? "border-l-ink-2" : EDGE[state.level];
   const tone = loud
     ? "!border-y-[var(--l3-solid)] !border-r-[var(--l3-solid)] bg-l3-bg/60 shadow-[0_4px_20px_rgba(163,18,42,0.18)]"
@@ -327,7 +437,12 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
                 </div>
               ) : null}
               {loud ? <CareMarker row={row} t={t} /> : null}
-              {kind === "checkin" && row.waiting && !row.waiting.overdue ? <WaitingMarker row={row} t={t} /> : null}
+              {kind === "checkin" && row.waiting ? <WaitingMarker row={row} t={t} /> : null}
+              {quick ? (
+                <div className="mt-1 text-[0.9rem] font-bold text-ink-2" data-testid="quick-answer">
+                  {quick}
+                </div>
+              ) : null}
             </>
           )}
         </div>
@@ -336,6 +451,7 @@ function WardRowCard({ row, rank, t }: { row: WardRow; rank: number; t: number }
           <Freshness row={row} t={t} compact={compact} />
         </div>
       </Link>
+      {row.unanswered ? <OutreachTask row={row} /> : null}
     </li>
   );
 }

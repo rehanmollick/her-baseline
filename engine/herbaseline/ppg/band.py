@@ -187,11 +187,19 @@ def _local(ms: int, tz_min: int) -> str:
 
 
 def _snippet(res: dict, channel: str) -> dict | None:
-    """About 12 s from the cleanest burst of the night, with beat marks, for the waveform viewer."""
+    """About 12 s from a burst whose pulse size is typical for that night (the one closest to the
+    night's median), with beat marks, for the waveform viewer. Typical, not the cleanest: a weak-pulse
+    night should look weak."""
     bl = [b for b in res["per"][channel]["bursts"] if b["n_clean"] >= 8 and (b["b"] - b["a"]) >= (SNIPPET_S + 6) * B.FS]
     if not bl:
         return None
-    best = max(bl, key=lambda b: (round(b["frac"], 3), -b["a"]))
+    def perf(b: dict) -> float:
+        x = res["ppg"].iloc[b["a"]:b["b"]][CHANNELS[channel]].to_numpy(dtype=float)
+        dc = float(np.mean(x))
+        return 100.0 * float(np.median(b["cb"]["amps"])) / dc if b["cb"]["amps"] and dc > 0 else 0.0
+    perfs = [perf(b) for b in bl]
+    med = float(np.median(perfs))
+    best = min(zip(bl, perfs), key=lambda bp: (abs(bp[1] - med), bp[0]["a"]))[0]
     n = int(SNIPPET_S * B.FS)
     off = int(3 * B.FS)
     w = res["ppg"].iloc[best["a"] + off: best["a"] + off + n]

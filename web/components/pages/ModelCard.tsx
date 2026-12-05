@@ -96,6 +96,25 @@ export function ModelCard() {
   const limits: string[] = Array.isArray(m?.limits) ? m.limits : [];
   const demoFeatures: string[] = Array.isArray(cv.baseline_demographics_features) ? cv.baseline_demographics_features : [];
 
+  // The reading, written from the numbers (the artifact's own sentence does not say that the gain
+  // from adding the waveform sits inside the fold-to-fold spread).
+  const both = cv.comparisons?.waveform_plus_demographics?.auc_mean;
+  const demoAuc = cv.baseline_demographics_auc;
+  const gain = typeof both === "number" && typeof demoAuc === "number" ? both - demoAuc : null;
+  const sd = typeof cv.auc_sd === "number" ? cv.auc_sd : null;
+  const reading: string | null =
+    typeof cv.waveform_only_auc === "number"
+      ? `Pulse shape alone gives AUC ${num(cv.waveform_only_auc)} (sd ${num(cv.auc_sd)} across folds), about the same as ${
+          demoFeatures.length ? demoFeatures.join(", ") : "demographics"
+        } alone (${num(demoAuc)}).${
+          gain !== null
+            ? ` Adding the waveform to demographics gives ${num(both)}, a difference of ${gain >= 0 ? "+" : "\u2212"}${Math.abs(gain).toFixed(2)}${
+                sd !== null ? (Math.abs(gain) <= sd + 0.005 ? `, which is within the fold-to-fold spread (sd ${num(sd)}): not a demonstrated gain` : `, against a fold-to-fold spread of sd ${num(sd)}`) : ""
+              }.`
+            : ""
+        } Fold-to-fold spread is large at this sample size.`
+      : (cv.reading ?? null);
+
   return (
     <DocPage wide eyebrow="Model card" title="Pulse-shape screen" lead={m?.purpose ?? "Loading the model card…"}>
       <section className="card border-l-[6px] border-l-ink p-4 sm:p-6" data-testid="honest-result">
@@ -109,7 +128,11 @@ export function ModelCard() {
             sub="wrist pulse during sleep is outside the training data"
           />
         </div>
-        {cv.reading ? <p className="mt-4 max-w-[90ch] text-[1.05rem]">{cv.reading}</p> : null}
+        {reading ? (
+          <p className="tnum mt-4 max-w-[90ch] text-[1.05rem]" data-testid="honest-reading">
+            {reading}
+          </p>
+        ) : null}
         {cv.probability_note ? <p className="mt-2 max-w-[90ch] text-[0.92rem] text-muted">{cv.probability_note}</p> : null}
         <p className="mt-2 max-w-[90ch] text-[0.92rem] text-muted">
           So the app does not use this classifier&apos;s probability on the wrist. It keeps the direction the classifier
@@ -281,7 +304,11 @@ export function ModelCard() {
             )}
           </div>
         </div>
-        {ba.relative_oxygen_index_note ? <p className="mt-4 text-[0.86rem] text-muted">Relative oxygen index: {ba.relative_oxygen_index_note}</p> : null}
+        <p className="mt-4 text-[0.86rem] text-muted" data-testid="r-ratio-note">
+          Red/infrared ratio R: uncalibrated. R = (AC/DC of red) / (AC/DC of infrared) in still bursts with a clean infrared pulse. The
+          app reports R as itself, not as a percentage and not as an index: lower R goes with higher oxygen, and only night-to-night
+          change in the same person means anything.
+        </p>
       </section>
 
       <DriftSection />

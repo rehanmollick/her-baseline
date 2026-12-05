@@ -7,7 +7,6 @@ import "@fontsource/atkinson-hyperlegible-next/700.css";
 import "@fontsource-variable/newsreader/opsz.css";
 import "./globals.css";
 import { BottomBar, TopNav } from "@/components/ui/AppShell";
-import { GuidedTour } from "@/components/ui/GuidedTour";
 import { DISCLAIMER, PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -31,9 +30,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex-1">{children}</div>
         <Suspense fallback={null}>
           <BottomBar />
-        </Suspense>
-        <Suspense fallback={null}>
-          <GuidedTour />
         </Suspense>
       </body>
     </html>

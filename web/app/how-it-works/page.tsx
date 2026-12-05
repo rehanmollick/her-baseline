@@ -173,7 +173,7 @@ export default function Page() {
             </li>
           </ul>
         </Section>
-        <Section title="Four rules beside the baseline">
+        <Section title="Six rules beside the baseline">
           <ul>
             <li>
               <strong>Absolute limits on one night.</strong>{" "}
@@ -194,7 +194,17 @@ export default function Page() {
             </li>
             <li>
               <strong>Unanswered check-ins.</strong> A check-in she has not answered is the care team&apos;s to chase after {H_GENERAL} hours,
-              and after {H_URGENT} hours when it asks for a cuff reading or is the bleeding check. The ward row shows how long it has waited.
+              and after {H_URGENT} hours when it asks for a cuff reading or is the bleeding check. The ward counts it, shows since when, and
+              records whether someone reached her or left a message.
+            </li>
+            <li>
+              <strong>The trust rule on raw PPG.</strong> A burst is trusted when green, red and infrared agree on the heart rate and the
+              pulse is large enough (at least 40% of her own median). An untrusted night gives no pulse-shape drift value and is kept out
+              of the drift baselines. See <Link className="link" href="/sensor-bio">Sensor Bio</Link>.
+            </li>
+            <li>
+              <strong>One tap: &ldquo;Rough night, I&apos;m fine&rdquo;.</strong> On a check-in she can answer in one tap. It routes like no to
+              every question, and the clinician&apos;s row says she said so.
             </li>
           </ul>
         </Section>

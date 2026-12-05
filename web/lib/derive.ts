@@ -137,6 +137,23 @@ export interface WardRow {
   scoredT: number | null;
   /** Her phone is asking: since when, and the window after which the care team should reach out. */
   waiting?: { sinceT: number; windowMs: number; overdue: boolean } | null;
+  /** The care team reached out about an unanswered check-in (state.outreach), in this episode. */
+  outreach?: { t: number; text: string | null } | null;
+  /** Unanswered past its window and nobody on the care team has reached out yet: the nurse's task. */
+  unanswered?: boolean;
+  /** Her one-tap answer, when she gave one ("rough_night"). */
+  quick?: string | null;
+}
+
+/** What the care team recorded when it reached out, as it reads mid-sentence ("left a message"). */
+export function outreachText(o: { text?: string | null } | null | undefined): string {
+  const x = (o?.text ?? "").trim().replace(/[.!]+$/, "");
+  return x ? lowerFirst(x) : "reached out";
+}
+
+/** The mother's one-tap answer in the clinician's words, or null. */
+export function quickAnswerText(quick: string | null | undefined): string | null {
+  return quick === "rough_night" ? "She says: rough night, I'm fine" : null;
 }
 
 /** The latest scored night at or before the clock. */
@@ -264,7 +281,11 @@ export function wardReason(
       const route = state.route ?? "";
       let title: string;
       const overdue = t - since >= checkinOverdueMs(kind);
-      if (overdue && (!route || route.startsWith("waiting for"))) {
+      const unansweredRoute = !route || route.startsWith("waiting for");
+      if (state.outreach && unansweredRoute) {
+        // the care team has chased it: say so, and that her answers are still missing
+        title = `Care team reached out ${fmtRelative(state.outreach.t, t)}: ${outreachText(state.outreach)}. Still waiting for her answers.`;
+      } else if (overdue && unansweredRoute) {
         // nothing in the app calls her: an unanswered check-in becomes the care team's job
         title = `No answer to her check-in for ${fmtRelative(since, t).replace(/ ago$/, "")}. Her care team should reach out.`;
       } else if (!route || route.startsWith("waiting for")) {
@@ -374,7 +395,11 @@ export function checkinOverdue(state: PatientState, t: number): boolean {
 
 export function attentionRank(state: PatientState, t?: number): number {
   if (state.status === "routed") return state.acknowledged_t === null ? 5 : 3;
-  if (state.level >= 2) return t !== undefined && checkinOverdue(state, t) ? 4.5 : 4;
+  if (state.level >= 2) {
+    // a check-in the care team has already chased drops below the ones nobody has touched
+    if (state.status === "checkin" && state.outreach) return 3.5;
+    return t !== undefined && checkinOverdue(state, t) ? 4.5 : 4;
+  }
   if (state.status === "under_care") return 1;
   if (state.level >= 1) return 2;
   return 0;
@@ -401,6 +426,9 @@ export function buildWardRows(
       syncT: lastSyncT(p, t, fp),
       scoredT: lastScoredT(p, t),
       waiting: checkinWaiting(state, t),
+      outreach: state.outreach ? { t: state.outreach.t, text: state.outreach.text ?? null } : null,
+      unanswered: checkinOverdue(state, t) && !state.outreach && (!state.route || state.route.startsWith("waiting for")),
+      quick: state.quick ?? null,
     };
   });
   rows.sort(

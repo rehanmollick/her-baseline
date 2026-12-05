@@ -8,6 +8,7 @@ import type { CuffResponse, LiveEvent, Patient, PatientState } from "@/lib/types
 import { criterionLabel, feverThresholdC, fmtTempBoth } from "./fmt";
 import { answersSummary, buildDayCells, buildEvents, cuffVerdict, type PatientEvent } from "./model";
 import { InCareBadge, LiveBadge, PanelHead } from "./parts";
+import { quickLine } from "./extra";
 
 // ---------------------------------------------------------------- Timeline
 
@@ -119,6 +120,7 @@ export function ResponsesPanel({
     kind === "hemorrhage" || cuffs.some((c) => c.heart_rate && c.systolic && c.heart_rate / c.systolic >= 0.9);
   const fever = feverThresholdC(RULES);
   const verdict = cuffVerdict(cuffs, kind);
+  const quick = quickLine(state.quick);
   const liveCuffs = hasLive && cuffs.length > 1 && cuffs.every((c) => c.t === cuffs[0].t);
   return (
     <section className="card p-4 sm:p-5" data-testid="responses-panel">
@@ -135,7 +137,12 @@ export function ResponsesPanel({
           <div>
             <div className="eyebrow">Check-in: {spec.title}</div>
             <p className="mt-0.5 text-[0.86rem] text-muted">Why she was asked: “{spec.why}”</p>
-            {state.answers ? (
+            {state.answers && quick ? (
+              <p className="mt-2 rounded-lg border-[1.5px] border-ink bg-surface-2 px-3 py-2 text-[0.95rem] font-bold leading-snug" data-testid="quick-answer">
+                {quick}.
+                <span className="mt-0.5 block text-[0.84rem] font-normal text-ink-2">Her own words for the night. It routes like answering no to every question; nothing goes to the care team unless a later night or reading does.</span>
+              </p>
+            ) : state.answers ? (
               <>
                 <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
                   {spec.questions.map((q) => {

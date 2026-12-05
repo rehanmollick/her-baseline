@@ -1,14 +1,14 @@
 // View model for the patient page: event list, day strip, care state, schedule comparison and
 // the handover note. Everything is derived from the artifacts through stateAt.
 
-import { checkinOverdue } from "@/lib/derive";
+import { checkinOverdue, checkinOverdueMs } from "@/lib/derive";
 import { DAY_MS } from "@/lib/config";
 import { capitalize, dateKeyToMs, daysPostpartum, fmtDateKey, fmtDateTime, fmtRelative, fmtTime, levelName, localDateKey } from "@/lib/format";
 import { RULES, evaluateBp, shockIndex } from "@/lib/rules";
 import { stateAt } from "@/lib/state";
 import type { Answers, CareEvent, CheckinKind, CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response, TimelineEntry, Urgency } from "@/lib/types";
 import { criterionLabel, feverThresholdC, fmtDuration, fmtSignal, fmtSigned, fmtTempBoth, plural } from "./fmt";
-import { ackIntervalLine, hardLimits, persistentSingle, persistentTitle, prospective, routeCause, routedLine, steppedLine, urgencyShort, vignetteExtras, type RouteHistory } from "./extra";
+import { ackIntervalLine, fmtInterval, hardLimits, outreachWhat, pulseUntrusted, quickLine, rawTrust, untrustedReason, UNTRUSTED_DRIFT, persistentSingle, persistentTitle, prospective, routeCause, routedLine, steppedLine, urgencyShort, vignetteExtras, type RouteHistory } from "./extra";
 
 const URG: Record<string, number> = { same_day: 1, now: 2 };
 const urgRank = (u: Urgency) => (u ? (URG[u] ?? 0) : 0);
@@ -38,8 +38,45 @@ export function careInfo(p: PatientIndex, state: PatientState, t: number, live: 
   const inCare = state.status === "under_care" || (state.status === "routed" && state.acknowledged_t !== null);
   // only care events that belong to the current episode
   const from = state.status === "routed" ? (state.acknowledged_t ?? Infinity) : -Infinity;
-  const relevant = all.filter((c) => c.t >= from);
+  // an outreach about an unanswered check-in is not a care note on a routed episode
+  const relevant = all.filter((c) => c.t >= from && c.type !== "care_outreach");
   return { inCare, latest: relevant.length ? relevant[relevant.length - 1] : null, ackT: state.acknowledged_t };
+}
+
+// ---------------------------------------------------------------- unanswered check-in
+
+export interface Unanswered {
+  sinceT: number;
+  /** how long the check-in may sit before it is the care team's to chase */
+  windowMs: number;
+  overdue: boolean;
+  outreach: { t: number; what: string } | null;
+}
+
+/** The open check-in, whether its window has passed, and any outreach the care team recorded. */
+export function unanswered(state: PatientState, t: number): Unanswered | null {
+  if (state.status !== "checkin") return null;
+  const sinceT = state.prompt?.since_t ?? state.episode?.start_t ?? null;
+  if (sinceT === null) return null;
+  const o = state.outreach ?? null;
+  return {
+    sinceT,
+    windowMs: checkinOverdueMs(state.prompt?.kind ?? state.episode?.kind),
+    overdue: checkinOverdue(state, t),
+    outreach: o && o.t <= t ? { t: o.t, what: outreachWhat(o.text) } : null,
+  };
+}
+
+/** "3 days", "14 h", "25 min" */
+function fmtFor(ms: number): string {
+  if (ms < 3600000) return `${Math.max(1, Math.round(ms / 60000))} min`;
+  if (ms < 2 * DAY_MS) return `${Math.round(ms / 3600000)} h`;
+  return `${Math.round(ms / DAY_MS)} days`;
+}
+
+/** "Care team reached out 10 min ago: left a message. Still waiting for her answers." */
+export function outreachLine(u: Unanswered, t: number): string | null {
+  return u.outreach ? `Care team reached out ${fmtRelative(u.outreach.t, t)}: ${u.outreach.what}. Still waiting for her answers.` : null;
 }
 
 /** Header line under the level chip. */
@@ -62,8 +99,12 @@ export function statusLine(state: PatientState, care: CareInfo, t: number, night
         : `Not yet acknowledged · routed ${fmtRelative(route.first.t, t)}`;
     case "under_care":
       return "In care · episode closed by the care team, monitoring continues";
-    case "checkin":
+    case "checkin": {
+      const u = unanswered(state, t);
+      if (u?.outreach) return `Check-in unanswered · care team reached out ${fmtRelative(u.outreach.t, t)}`;
+      if (u?.overdue) return `Check-in unanswered for ${fmtFor(t - u.sinceT)} · the care team's to chase`;
       return "Check-in sent to her phone; waiting for her";
+    }
     case "reassured":
       return "She answered; nothing to route. Still watching";
     case "watch":
@@ -154,7 +195,7 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
             t: r.t,
             kind: "answers",
             title: "She answered the check-in",
-            detail: answersSummary(r.kind, r.answers) + (temp !== null && temp !== undefined ? ` · Thermometer reading ${fmtTempBoth(temp)}` : ""),
+            detail: (quickLine(r.quick) ?? answersSummary(r.kind, r.answers)) + (temp !== null && temp !== undefined ? ` · Thermometer reading ${fmtTempBoth(temp)}` : ""),
             live: isLive,
           });
         } else {
@@ -182,8 +223,10 @@ export function buildEvents(p: PatientIndex, t: number, live: LiveEvent[]): Pati
               ? `Care team acknowledged${routedFirstT !== null && prev?.status === "routed" && prev.acknowledged_t === null ? `, ${fmtIntervalMin(c.t - routedFirstT)} after ${routedStepped ? "first routing" : "routing"}` : ""}`
               : c.type === "care_resolved"
                 ? "Care team closed the episode"
-                : "Care team note",
-          detail: c.text,
+                : c.type === "care_outreach"
+                  ? `Care team reached out about the unanswered check-in: ${outreachWhat(c.text)}`
+                  : "Care team note",
+          detail: c.type === "care_outreach" ? (st.status === "checkin" ? "Still waiting for her answers." : null) : c.text,
           live: c.live,
           inCare: true,
         });
@@ -386,11 +429,21 @@ export function actionCopy(p: PatientIndex, state: PatientState, care: CareInfo,
             : "Call her today. Her patterns have changed and her answers fit a pattern her care team should check. Her app is asking her to call the same day.",
       };
     case "checkin":
-      if (t !== undefined && checkinOverdue(state, t)) {
-        return {
-          headline: "No answer yet: reach out to her",
-          body: "Her check-in has been waiting for more than 12 hours. Nothing in the app calls her, so an unanswered check-in becomes the care team's to chase: a phone call or message to ask the same questions.",
-        };
+      if (t !== undefined) {
+        const u = unanswered(state, t);
+        const line = u ? outreachLine(u, t) : null;
+        if (u && line) {
+          return {
+            headline: "Reached out. Waiting for her answers",
+            body: `Her check-in has been on her phone for ${fmtFor(t - u.sinceT)}. If she answers, the routing follows her answers as usual.`,
+          };
+        }
+        if (u?.overdue) {
+          return {
+            headline: "No answer yet: reach out to her",
+            body: `Her check-in has been waiting for ${fmtFor(t - u.sinceT)}; this kind is the care team's to chase after ${fmtInterval(u.windowMs)}. Nothing in the app calls her: a phone call or message to ask the same questions, then record it here.`,
+          };
+        }
       }
       return {
         headline: RULES.checkins[kind ?? "general"]?.needs_cuff ? "Waiting for her check-in and cuff readings" : "Waiting for her check-in answers",
@@ -444,7 +497,8 @@ export function handoverNote(args: {
   const r = night?.result ?? null;
   const kind = state.episode?.kind ?? null;
   const spec = kind ? RULES.checkins[kind] : null;
-  const action = actionCopy(p, state, care, night);
+  const action = actionCopy(p, state, care, night, t);
+  const un = unanswered(state, t);
   const L: string[] = [];
   L.push(`HANDOVER NOTE (SBAR) · ${p.display} · ${fmtDateTime(t)} Central (demo clock)`);
   L.push(p.source === "simulated" ? "Simulated patient. Not a real person." : "Real band data. Hackathon wearer, not a postpartum patient.");
@@ -461,6 +515,9 @@ export function handoverNote(args: {
     const iv = ackIntervalLine(route, care.ackT);
     L.push(`- ${care.ackT !== null ? `Acknowledged by the care team at ${fmtDateTime(care.ackT)}.${iv ? ` ${iv}.` : ""}` : "Not yet acknowledged by the care team."}`);
   }
+  if (un?.outreach) L.push(`- Care team reached out at ${fmtDateTime(un.outreach.t)} (${fmtRelative(un.outreach.t, t)}): ${un.outreach.what}. Still waiting for her answers.`);
+  else if (un?.overdue) L.push(`- Check-in unanswered for ${fmtFor(t - un.sinceT)} (on her phone since ${fmtDateTime(un.sinceT)}); the care team's to chase after ${fmtInterval(un.windowMs)}. No outreach recorded yet.`);
+  else if (state.outreach && state.outreach.t <= t) L.push(`- Care team reached out at ${fmtDateTime(state.outreach.t)} about the check-in: ${outreachWhat(state.outreach.text)}.`);
   if (care.inCare && care.latest) L.push(`- Latest care note (${fmtDateTime(care.latest.t)}): ${care.latest.text}`);
   L.push("");
 
@@ -507,13 +564,21 @@ export function handoverNote(args: {
         }.${pro ? ` Prospective (earlier nights only${pro.n !== null ? `, ${pro.n} nights` : ""}): ${fmtSigned(pro.drift, 1)}, ${pro.positive ? "positive" : "not positive"}.` : ""} A screen suggests a cuff check; it is not a measurement.`,
       );
     }
+    if (pulseUntrusted(night)) {
+      const tr = rawTrust(night);
+      L.push(`- Pulse-shape drift: ${UNTRUSTED_DRIFT}${tr ? ` (${untrustedReason(tr)})` : ""}. The night is kept out of her pulse-shape baseline.`);
+    }
     if (r.streak > 0) L.push(`- ${plural(r.streak, "night")} away from baseline${r.streak > 1 ? " in a row" : ""}.`);
   }
   if (spec && state.answers) {
-    L.push(`- Her answers (${spec.title}):`);
-    for (const q of spec.questions) {
-      const a = state.answers[q.id];
-      L.push(`    ${a ? "YES" : a === false ? "no " : "-  "}  ${q.text}`);
+    const ql = quickLine(state.quick);
+    if (ql) L.push(`- Her answers (${spec.title}): ${ql}.`);
+    else {
+      L.push(`- Her answers (${spec.title}):`);
+      for (const q of spec.questions) {
+        const a = state.answers[q.id];
+        L.push(`    ${a ? "YES" : a === false ? "no " : "-  "}  ${q.text}`);
+      }
     }
     if (state.temperature_c !== null && state.temperature_c !== undefined) {
       const fever = feverThresholdC(RULES);

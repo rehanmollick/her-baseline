@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CHART, linePath, scale, useWidth } from "@/components/charts/util";
-import { prospective, rRatio, wavelengthAgreement } from "@/components/clinician/patient/extra";
+import { prospective, pulseUntrusted, rawTrust, rRatio, trustSentence, UNTRUSTED_DRIFT, wavelengthAgreement } from "@/components/clinician/patient/extra";
 import { fmtSigned } from "@/components/clinician/patient/fmt";
 import { fmtDateKey } from "@/lib/format";
 import { useSnippets } from "@/lib/hooks";
@@ -180,7 +180,7 @@ function ChannelLegend({ snippet, show }: { snippet: PpgSnippet; show: Channel[]
               <line x1="0" x2="22" y1="4" y2="4" stroke={st.stroke} strokeWidth={st.width + 0.6} strokeDasharray={st.dash} />
             </svg>
             <span className="text-ink-2">{CHANNEL_LABEL[c]}</span>
-            <span>pulse is {norm[c]!.acPct.toFixed(norm[c]!.acPct < 0.1 ? 3 : 2)}% of raw counts</span>
+            <span>ripple {norm[c]!.acPct.toFixed(norm[c]!.acPct < 0.1 ? 3 : 2)}% of raw counts in these 12 s</span>
           </span>
         );
       })}
@@ -198,21 +198,26 @@ const FEATURE_INFO: Record<string, { name: string; unit: string; digits: number;
   apg_d_a: { name: "Second-derivative d/a", unit: "", digits: 2 },
 };
 
+const NO_DATES: string[] = [];
+
 /** One night's average beat over her baseline beat (median of her other nights). */
 export function BeatMicroscope({
   templates,
   date,
   night,
   height = 210,
+  exclude = NO_DATES,
 }: {
   templates: Record<string, BeatTemplate>;
   date: string;
   night: Night | null;
   height?: number;
+  /** nights whose raw signal was not trusted: kept out of the baseline beat, as the engine does */
+  exclude?: string[];
 }) {
   const [ref, width] = useWidth<HTMLDivElement>(420);
   const tpl = templates[date];
-  const others = useMemo(() => Object.entries(templates).filter(([d, v]) => d !== date && v.points?.length === tpl?.points?.length).map(([, v]) => v.points), [templates, date, tpl]);
+  const others = useMemo(() => Object.entries(templates).filter(([d, v]) => d !== date && !exclude.includes(d) && v.points?.length === tpl?.points?.length).map(([, v]) => v.points), [templates, date, tpl, exclude]);
   if (!tpl || others.length < 2) return <div className="rounded-lg border border-dashed border-hairline-strong p-4 text-muted">No average beat for this night.</div>;
   const n = tpl.points.length;
   const median = Array.from({ length: n }, (_, i) => {
@@ -241,6 +246,7 @@ export function BeatMicroscope({
   const outside = tpl.points.filter((v, i) => v < lo[i] - 1e-9 || v > hi[i] + 1e-9).length;
   const feats = night?.pulse_drift_detail?.features ?? [];
   const rise = feats.find((f) => f.feature === "rise_frac");
+  const untrusted = pulseUntrusted(night);
   return (
     <div>
       <div ref={ref} className="w-full overflow-hidden rounded-lg border border-hairline bg-surface-2">
@@ -307,6 +313,7 @@ export function BeatMicroscope({
         ) : (
           <>This night&apos;s beat stays inside the range of the other nights.</>
         )}
+        {untrusted ? " The raw signal was not trusted on this night, so the beat is drawn for inspection only: no drift is computed from it and it is kept out of the baseline for other nights." : exclude.length ? ` The baseline leaves out ${exclude.map((d) => fmtDateKey(d)).join(", ")} (raw signal untrusted).` : ""}
       </p>
       {feats.length ? (
         <table className="tnum mt-2 w-full text-[0.84rem]">
@@ -364,6 +371,13 @@ function drift(night: Night | null): number | null {
 
 export function DriftBadge({ night, threshold, simulated = false }: { night: Night | null; threshold: number; simulated?: boolean }) {
   const d = drift(night);
+  if (pulseUntrusted(night)) {
+    return (
+      <span className="tnum" data-testid="drift-untrusted">
+        Pulse-shape drift <strong>{UNTRUSTED_DRIFT}</strong>
+      </span>
+    );
+  }
   if (d === null) return <span className="text-muted">No pulse-shape result for this night (no raw PPG export).</span>;
   const pro = prospective(night);
   return (
@@ -387,26 +401,51 @@ export function DriftBadge({ night, threshold, simulated = false }: { night: Nig
   );
 }
 
-/** Trust badge: do the three wavelengths, each processed on its own, give the same heart rate? */
+/** Trust badge. Trusted needs BOTH: the three wavelengths, each processed on its own, agree on the
+ * heart rate (stillness, not motion) AND the pulse is not far below her own usual size (band fit). */
 export function WavelengthBadge({ night, compact = false }: { night: Night | null; compact?: boolean }) {
   const w = wavelengthAgreement(night);
-  if (!w) return null;
+  const t = rawTrust(night);
+  const ts = trustSentence(night);
+  if (!w && !ts) return null;
+  const untrusted = ts !== null && !ts.trusted;
+  const label = ts ? (ts.trusted ? "Trusted" : "Untrusted") : "Agreement";
+  const text = ts ? ts.text : `3 wavelengths agree on ${w!.agree} of ${w!.checked} still bursts (${w!.pct}%)`;
   return (
-    <div className={`tnum ${compact ? "mt-1.5" : "mt-2 rounded-lg border border-hairline-strong bg-surface px-3 py-2"}`} data-testid="wavelength-agreement">
-      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.86rem] text-ink">
-        <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-ink px-2 py-[1px] text-[0.72rem] font-bold uppercase tracking-wider">
+    <div
+      className={`tnum ${compact ? "mt-1.5" : `mt-2 rounded-lg border px-3 py-2 ${untrusted ? "border-[1.5px] border-dashed border-ink bg-surface-2" : "border-hairline-strong bg-surface"}`}`}
+      data-testid="wavelength-agreement"
+      data-trusted={ts ? (ts.trusted ? "1" : "0") : ""}
+    >
+      <span className="text-[0.86rem] leading-snug text-ink">
+        <span
+          className={`mr-2 inline-flex items-center gap-1 rounded-full border-[1.5px] px-2 py-[1px] align-middle text-[0.72rem] font-bold uppercase tracking-wider ${untrusted ? "border-dashed border-ink bg-surface text-ink" : "border-ink"}`}
+        >
           <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
-            <path d="M2 6.4 4.8 9 10 3.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            {untrusted ? (
+              <path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            ) : (
+              <path d="M2 6.4 4.8 9 10 3.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            )}
           </svg>
-          Trust
+          {label}
         </span>
-        <strong>
-          3 wavelengths agree on {w.agree} of {w.checked} still bursts ({w.pct}%)
-        </strong>
+        <strong>{text.charAt(0).toUpperCase() + text.slice(1)}</strong>
       </span>
       <span className={`block text-[0.8rem] leading-snug text-muted ${compact ? "" : "mt-0.5"}`}>
-        Each wavelength is processed on its own; agreement means the pulse is real, not motion.{" "}
-        {!compact && w.spread !== null ? `Agreement means heart rate within 2 bpm; median spread ${w.spread.toFixed(2)} bpm. ` : ""}
+        {untrusted && w ? `The three wavelengths still agreed on ${w.agree} of ${w.checked} bursts, so agreement alone did not catch this; pulse size did. ` : ""}
+        {untrusted
+          ? compact
+            ? ""
+            : `${t?.floorPct !== null && t?.floorPct !== undefined ? `Floor for this wearer: ${t.floorPct.toFixed(2)}%. ` : ""}The night is also kept out of the baseline for other nights. `
+          : compact
+            ? "Agreement rules out motion; pulse size checks the fit. Trust needs both. "
+            : `Each wavelength is processed on its own. Agreement (heart rate within 2 bpm${w && w.spread !== null ? `; median spread ${w.spread.toFixed(2)} bpm` : ""}) rules out motion; pulse size${
+                t?.floorPct !== null && t?.floorPct !== undefined ? ` above her floor of ${t.floorPct.toFixed(2)}%` : ""
+              } checks the band's fit. Trust needs both. `}
+        {!compact && t?.pulsePct !== null && t?.pulsePct !== undefined
+          ? `Pulse size is the night's median over ${t.checked ?? "its"} still bursts (infrared), not the 12 seconds drawn above: single bursts vary. `
+          : ""}
         <Link className="link" href="/sensor-bio">
           How we use Sensor Bio
         </Link>
@@ -455,8 +494,10 @@ export function PpgViewer({
       </div>
     );
   }
-  const snippetDates = ppg.snippets.map((s) => s.date).filter((d) => !latestDate || d <= latestDate);
-  const clockDefault = snippetDates.length ? ppg.snippets[nearestSnippet(ppg.snippets.filter((s) => snippetDates.includes(s.date)), latestDate)].date : (dates[dates.length - 1] ?? null);
+  const snippetsUpto = ppg.snippets.filter((s) => !latestDate || s.date <= latestDate);
+  const snippetDates = snippetsUpto.map((s) => s.date);
+  // open on the latest night that has a raw snippet at or before the clock (Dec 1 once the clock is past it)
+  const clockDefault = snippetDates.length ? snippetDates[snippetDates.length - 1] : (dates[dates.length - 1] ?? null);
   const date = pick && pick.forClock === latestDate && (dates.includes(pick.date) || snippetDates.includes(pick.date)) ? pick.date : clockDefault;
   if (!date) {
     return <div className="rounded-lg border border-dashed border-hairline-strong p-6 text-muted">No raw PPG has been recorded before this point on the demo clock.</div>;
@@ -464,26 +505,38 @@ export function PpgViewer({
   const snippet = ppg.snippets.find((s) => s.date === date) ?? null;
   const night = nights.find((n) => n.date === date) ?? null;
   const allDates = [...new Set([...dates, ...snippetDates])].sort();
+  const untrustedDates = nights.filter((n) => pulseUntrusted(n)).map((n) => n.date);
+  const choose = (d: string) => setPick({ date: d, forClock: latestDate });
   const avail = snippet ? CHANNELS.filter((c) => Array.isArray(snippet[c]) && (snippet[c] as number[]).length > 0) : [];
   const shown = show.filter((c) => avail.includes(c));
   const peaks = snippet?.beat_peaks?.length ?? 0;
 
   return (
     <div>
+      {snippetsUpto.length ? (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="ppg-snippet-nights">
+          <span className="eyebrow mr-1">Raw 12 s snippets</span>
+          {snippetsUpto.map((sn) => (
+            <button key={sn.date} type="button" className="btn btn-sm !px-2.5 text-left" aria-pressed={sn.date === date} data-testid={`ppg-snippet-${sn.date}`} onClick={() => choose(sn.date)}>
+              <span className="tnum font-bold">{fmtDateKey(sn.date)}</span>
+              {sn.note ? <span className="font-normal text-ink-2">{sn.note}</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <span className="eyebrow mr-1">Night</span>
+        <span className="eyebrow mr-1">Average beat, any night</span>
         {allDates.map((d) => {
           const n = nights.find((x) => x.date === d);
-          const hasSnip = snippetDates.includes(d);
+          const bad = untrustedDates.includes(d);
           return (
-            <button key={d} type="button" className="btn btn-sm tnum !px-2.5" aria-pressed={d === date} onClick={() => setPick({ date: d, forClock: latestDate })} title={hasSnip ? "Raw snippet and average beat" : "Average beat only"}>
+            <button key={d} type="button" className="btn btn-sm tnum !px-2.5" aria-pressed={d === date} onClick={() => choose(d)} title={bad ? "Raw signal untrusted on this night: no drift computed" : snippetDates.includes(d) ? "Raw snippet and average beat" : "Average beat only"}>
               {fmtDateKey(d)}
               {n?.pulse_screen_positive ? <span className="rounded bg-ink px-1 text-[0.69rem] font-bold uppercase text-white">pos</span> : null}
-              {hasSnip ? <span aria-hidden className="text-muted">∿</span> : null}
+              {bad ? <span className="rounded border border-dashed border-ink px-1 text-[0.69rem] font-bold uppercase text-ink">untrusted</span> : null}
             </button>
           );
         })}
-        <span className="text-[0.78rem] text-muted">∿ has a raw 12 s snippet</span>
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="min-w-0">
@@ -534,7 +587,7 @@ export function PpgViewer({
             </>
           ) : (
             <div className="rounded-lg border border-dashed border-hairline-strong p-4 text-[0.92rem] text-muted">
-              No raw snippet was exported for {fmtDateKey(date)}; the average beat on the right comes from the whole night&apos;s raw PPG. Nights marked ∿ have a snippet.
+              No raw snippet was exported for {fmtDateKey(date)}; the average beat on the right comes from the whole night&apos;s raw PPG. The snippet row above lists the nights that have one.
             </div>
           )}
         </div>
@@ -542,7 +595,7 @@ export function PpgViewer({
           <div className="mb-2 text-[0.92rem] font-bold">
             Beat microscope <span className="font-normal text-muted">· that night&apos;s average beat over her baseline beat</span>
           </div>
-          <BeatMicroscope templates={ppg.templates} date={date} night={night} />
+          <BeatMicroscope templates={ppg.templates} date={date} night={night} exclude={untrustedDates} />
           <p className="mt-2 text-[0.9rem]">
             <DriftBadge night={night} threshold={threshold} />
           </p>
@@ -556,11 +609,14 @@ export function PpgViewer({
 export function PpgCompact({
   patientId,
   night,
+  nights,
   latestDate,
   threshold = 2,
 }: {
   patientId: string;
   night: Night | null;
+  /** all her nights, so the strip can show the trust result of the snippet's own night */
+  nights?: Night[];
   latestDate: string | null;
   threshold?: number;
 }) {
@@ -568,8 +624,9 @@ export function PpgCompact({
   if (ppg.loading || ppg.snippets.length === 0) return null;
   const upto = ppg.snippets.filter((s) => !latestDate || s.date <= latestDate);
   if (!upto.length) return null;
-  const snippet = upto[nearestSnippet(upto, latestDate)];
+  const snippet = upto[upto.length - 1];
   const same = snippet.date === latestDate;
+  const snipNight = same ? night : (nights?.find((n) => n.date === snippet.date) ?? null);
   return (
     <div>
       <PpgStrip snippet={snippet} show={CHANNELS} height={104} compact />
@@ -577,10 +634,11 @@ export function PpgCompact({
         <ChannelNames />
         <span className="tnum">
           12 s from the night of {fmtDateKey(snippet.date)}
-          {same ? "" : " (nearest night with a snippet)"} · {snippet.beat_peaks?.length ?? 0} beats found
+          {same ? "" : " (latest night with a raw snippet)"}
+          {snippet.note ? ` · ${snippet.note}` : ""} · {snippet.beat_peaks?.length ?? 0} beats found
         </span>
       </div>
-      {same ? <WavelengthBadge night={night} compact /> : null}
+      <WavelengthBadge night={snipNight} compact />
       <p className="mt-2 text-[0.9rem]">
         <span className="text-muted">Night of {night ? fmtDateKey(night.date) : "n/a"}: </span>
         <DriftBadge night={night} threshold={threshold} />

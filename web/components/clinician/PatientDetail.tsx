@@ -64,7 +64,7 @@ export function PatientDetail({ id }: { id: string }) {
                 <DataTag tag={patient.tag} size="sm" />
               </div>
               <div className="mt-2">
-                <PpgCompact patientId={patient.id} night={night} latestDate={night?.date ?? null} threshold={index?.pulse_threshold} />
+                <PpgCompact patientId={patient.id} night={night} nights={patient.nights} latestDate={night?.date ?? null} threshold={index?.pulse_threshold} />
               </div>
               <a href="#raw-ppg" className="link mt-1.5 inline-block text-[0.86rem]">
                 Open the beat microscope ↓
@@ -110,6 +110,7 @@ export function PatientDetail({ id }: { id: string }) {
             pulseThreshold={index?.pulse_threshold}
             route={route}
             onAcknowledge={() => live.addCareAck(ACK_TEXT)}
+            onOutreach={(text) => live.addCareOutreach(text)}
           />
           {ppgFirst ? null : ppgStrip}
           <div className="card flex flex-wrap items-center justify-between gap-3 p-3.5">
@@ -134,6 +135,7 @@ export function PatientDetail({ id }: { id: string }) {
           </div>
           <ChartCaption tag={patient.tag} className="mt-2.5 border-t border-hairline pt-2.5">
             {simulated ? simNote : `${patient.tag_detail}.`}
+            {patient.signals_available.includes("temp") ? " Skin temperature is wrist skin, not core temperature: do not read it against thermometer thresholds." : ""}
             {patient.signals_available.includes("spo2") ? " Blood oxygen is an estimate from the band, not a clinical SpO2 measurement." : ""}
             {!simulated && patient.nights.some((n) => n.sensorbio_scores?.recovery !== undefined) ? " Grey bars: Sensor Bio recovery score, /v1/scores, shown for comparison; it is not an input to the engine." : ""}
           </ChartCaption>

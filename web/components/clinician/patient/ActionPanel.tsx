@@ -5,7 +5,7 @@ import { LevelChip } from "@/components/ui/LevelChip";
 import { fmtRelative, levelColors } from "@/lib/format";
 import type { Night, Patient, PatientState, TimelineEntry } from "@/lib/types";
 import { criterionKind } from "./fmt";
-import { actionCopy, handoverNote, scheduleComparison, scheduleLine, type CareInfo } from "./model";
+import { actionCopy, handoverNote, outreachLine, scheduleComparison, scheduleLine, unanswered, type CareInfo } from "./model";
 import { ackIntervalLine, routedLine, steppedLine, type RouteHistory } from "./extra";
 import { InCareBadge, LiveBadge } from "./parts";
 
@@ -21,6 +21,7 @@ export function ActionPanel({
   pulseThreshold,
   route = null,
   onAcknowledge,
+  onOutreach,
 }: {
   patient: Patient;
   state: PatientState;
@@ -32,6 +33,8 @@ export function ActionPanel({
   /** when she was first routed and when the current urgency was reached */
   route?: RouteHistory | null;
   onAcknowledge: () => void;
+  /** record that the care team reached out about an unanswered check-in */
+  onOutreach?: (text: string) => void;
 }) {
   const [handover, setHandover] = useState(false);
   const kind = state.episode?.kind ?? null;
@@ -43,6 +46,47 @@ export function ActionPanel({
   const routed = state.status === "routed";
   const acked = routed && state.acknowledged_t !== null;
   const ackLine = ackIntervalLine(route, state.acknowledged_t);
+  const un = unanswered(state, t);
+  const reached = un ? outreachLine(un, t) : null;
+  const showOutreach = Boolean(un && (un.overdue || un.outreach) && onOutreach);
+  // "what was said": a note the care team wrote, not the bare acknowledgement click
+  const said = care.latest && !(care.latest.type === "care_ack" && care.latest.live) ? care.latest : null;
+
+  // once acknowledged, the in-care state and what was said lead the panel (visible without scrolling)
+  const ackBlock = routed ? (
+          acked ? (
+            <div className="mt-3 rounded-lg border-[1.5px] border-ink bg-surface p-3" data-testid="ack-state">
+              <div className="tnum flex flex-wrap items-center gap-2 text-[0.98rem] font-bold">
+                <InCareBadge>In care</InCareBadge>
+                <span>In care · acknowledged {fmtRelative(state.acknowledged_t as number, t)}</span>
+                {care.latest?.live ? <LiveBadge /> : null}
+              </div>
+              {ackLine ? (
+                <p className="tnum mt-1 text-[0.92rem] font-bold" data-testid="ack-interval">
+                  {ackLine}.
+                </p>
+              ) : null}
+              {said ? (
+                <p className="mt-1.5 text-[0.95rem] leading-snug text-ink" data-testid="care-said">
+                  <span className="eyebrow mr-2">What was said</span>
+                  {said.text} <span className="tnum text-[0.84rem] text-muted">({fmtRelative(said.t, t)})</span>
+                </p>
+              ) : care.latest ? (
+                <p className="mt-1 text-[0.92rem] text-ink-2">{care.latest.text}</p>
+              ) : null}
+              <p className="mt-1 text-[0.84rem] text-muted">Her phone now says her care team is on this.</p>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-ink-2 p-3">
+              <button type="button" className="btn btn-primary" data-testid="ack-button" onClick={onAcknowledge}>
+                Acknowledge
+              </button>
+              <span className="min-w-0 flex-1 text-[0.9rem] text-ink-2">
+                <strong>Not yet acknowledged by the care team.</strong> Acknowledging tells her phone that someone is on this.
+              </span>
+            </div>
+          )
+        ) : null;
 
   return (
     <section className="card overflow-hidden" data-testid="action-panel" data-acknowledged={acked ? "1" : "0"}>
@@ -57,6 +101,7 @@ export function ActionPanel({
         <div className="font-title mt-2 text-[1.5rem] font-medium leading-snug" data-testid="action-headline">
           {headline}
         </div>
+        {routed && acked ? ackBlock : null}
         <p className="mt-1.5 text-[0.96rem]">{body}</p>
 
         {route ? (
@@ -80,32 +125,29 @@ export function ActionPanel({
           </div>
         ) : null}
 
-        {routed ? (
-          acked ? (
-            <div className="mt-3 rounded-lg border-[1.5px] border-ink bg-surface p-3" data-testid="ack-state">
-              <div className="tnum flex flex-wrap items-center gap-2 text-[0.98rem] font-bold">
-                <InCareBadge>In care</InCareBadge>
-                <span>In care · acknowledged {fmtRelative(state.acknowledged_t as number, t)}</span>
-                {care.latest?.live ? <LiveBadge /> : null}
-              </div>
-              {ackLine ? (
-                <p className="tnum mt-1 text-[0.92rem] font-bold" data-testid="ack-interval">
-                  {ackLine}.
-                </p>
-              ) : null}
-              {care.latest ? <p className="mt-1 text-[0.92rem] text-ink-2">{care.latest.text}</p> : null}
-              <p className="mt-1 text-[0.84rem] text-muted">Her phone now says her care team is on this.</p>
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-ink-2 p-3">
-              <button type="button" className="btn btn-primary" data-testid="ack-button" onClick={onAcknowledge}>
-                Acknowledge
+        {routed && !acked ? ackBlock : null}
+
+        {showOutreach && un ? (
+          <div className={`mt-3 rounded-lg p-3 ${un.outreach ? "border-[1.5px] border-ink bg-surface" : "border border-dashed border-ink-2"}`} data-testid="outreach-task" data-reached={un.outreach ? "1" : "0"}>
+            {reached ? (
+              <p className="tnum text-[0.95rem] font-bold leading-snug" data-testid="outreach-line">
+                {reached}
+              </p>
+            ) : (
+              <p className="text-[0.92rem] leading-snug text-ink-2">
+                <strong className="text-ink">Task for the care team: reach out to her.</strong> Record what happened; it goes on the timeline and the handover note.
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {un.outreach ? <span className="text-[0.84rem] text-muted">Another attempt:</span> : null}
+              <button type="button" className={`btn ${un.outreach ? "btn-sm" : "btn-primary"}`} data-testid="outreach-reached" onClick={() => onOutreach?.("Reached her")}>
+                Reached her
               </button>
-              <span className="min-w-0 flex-1 text-[0.9rem] text-ink-2">
-                <strong>Not yet acknowledged by the care team.</strong> Acknowledging tells her phone that someone is on this.
-              </span>
+              <button type="button" className={`btn ${un.outreach ? "btn-sm" : ""}`} data-testid="outreach-message" onClick={() => onOutreach?.("Left a message")}>
+                Left a message
+              </button>
             </div>
-          )
+          </div>
         ) : null}
 
         {sched ? (

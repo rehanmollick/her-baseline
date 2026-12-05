@@ -6,13 +6,32 @@ import { Mark } from "@/components/ui/AppShell";
 import { liveResponses, type Live } from "@/lib/clock";
 import { DISCLAIMER, PRODUCT_NAME } from "@/lib/config";
 import { daysPostpartum } from "@/lib/format";
+import { checkinWaiting } from "@/lib/derive";
 import { RULES, applyResponses } from "@/lib/rules";
 import type { Patient, PatientState } from "@/lib/types";
 import { CheckinFlow } from "./CheckinFlow";
 import { CuffFlow, type CuffStage } from "./CuffFlow";
 import { Consent, History } from "./Info";
 import { Result } from "./Result";
-import { CARE_LINE_TEL, NIGHT_LINE, greeting, isNightHour, latestNight, nextStep, nightIsStale, sleepSentence } from "./copy";
+import {
+  CARE_LINE_TEL,
+  FIT_COACH,
+  NIGHT_LINE,
+  NOTHING_SENT,
+  NUDGE_TITLE,
+  OVERDUE_LINE,
+  ROUGH_NIGHT_THANKS,
+  bandWasLoose,
+  greeting,
+  isNightHour,
+  latestNight,
+  nextStep,
+  nightIsStale,
+  outreachLine,
+  roughNightLabel,
+  sleepSentence,
+  waitStage,
+} from "./copy";
 import { BigButton, Card, DemoAction, PhoneIcon, RowLink, TextAction } from "./parts";
 import {
   clearCuffPlaces,
@@ -111,7 +130,9 @@ export function MotherApp({
 
   // The clock can move under any screen. A flow that no longer applies falls back to home.
   let view: Screen = screen;
-  if (screen.name === "checkin" && !(state.prompt && spec)) view = { name: "home" };
+  // She can also reopen the questions after the one-tap "rough night" answer.
+  const saidRoughNight = state.status === "reassured" && state.quick === "rough_night";
+  if (screen.name === "checkin" && !((state.prompt || saidRoughNight) && spec)) view = { name: "home" };
   if (screen.name === "cuff" && !(state.episode && spec && needsCuff && state.level >= 2)) view = { name: "home" };
 
   // Her place in the blood pressure flow. It only counts while it matches the readings on file.
@@ -227,8 +248,41 @@ export function MotherApp({
           : "Welcome";
 
     const calmHome = !step && state.status !== "reassured" && state.status !== "under_care";
+    // The one-tap answer is only for the unspecific check-in. A targeted pattern needs her real answers.
+    const quickOffer = firstAsk && kind === "general";
+    // A check-in she has not opened yet softens with time; it never gets louder. The bleeding check keeps its own title.
+    const waiting = firstAsk ? checkinWaiting(state, t) : null;
+    const stage = waiting ? waitStage(waiting.sinceT, waiting.windowMs, t) : "fresh";
+    const outreach = firstAsk && state.outreach && state.outreach.t <= t ? state.outreach : null;
+    const gotThrough = /^reached/i.test(outreach?.text ?? "");
+    const waitLine = outreach ? outreachLine(outreach, t) : stage === "overdue" ? OVERDUE_LINE : null;
+    const softened = (stage !== "fresh" || Boolean(outreach)) && kind !== "hemorrhage";
+    // Real bands only: simulated nights carry no raw pulse check, so their calm home never changes.
+    const fitCoach = calmHome && sleep && bandWasLoose(lastNight);
     let status: ReactNode;
-    if (state.status === "reassured") {
+    if (saidRoughNight) {
+      status = (
+        <Card testId="status-card" className="!p-5">
+          <div className="flex items-center gap-4">
+            <SteadyMark />
+            <div>
+              <h2 className="font-title text-[1.6rem] font-medium leading-tight" data-testid="status-title">
+                Got it
+              </h2>
+              <p className="text-[1.05rem] leading-snug text-ink-2">Nothing more to do right now.</p>
+            </div>
+          </div>
+          <p className="mt-3.5 text-[1.05rem] leading-snug text-ink" data-testid="rough-night-thanks">
+            {ROUGH_NIGHT_THANKS}
+          </p>
+          <div className="mt-1 flex">
+            <TextAction testId="quick-full-instead" onClick={() => setScreen({ name: "checkin" })} className="!justify-start !px-0 text-left">
+              Answer the full questions instead
+            </TextAction>
+          </div>
+        </Card>
+      );
+    } else if (state.status === "reassured") {
       status = (
         <Card testId="status-card" className="!p-5">
           <div className="flex items-center gap-4">
@@ -298,7 +352,12 @@ export function MotherApp({
         </div>
 
         {step ? (
-          <div className="rounded-[22px] border-2 border-accent bg-surface p-5" data-testid="checkin-card" data-step={step.action}>
+          <div
+            className={`rounded-[22px] bg-surface p-5 ${softened ? "border-[1.5px] border-hairline-strong" : "border-2 border-accent"}`}
+            data-testid="checkin-card"
+            data-step={step.action}
+            data-wait={outreach ? "outreach" : stage}
+          >
             <p className="text-[0.84rem] font-bold uppercase tracking-[0.07em] text-accent-strong">
               {step.action === "questions"
                 ? `${spec?.questions.length ?? 3} short questions · about 1 minute`
@@ -306,7 +365,14 @@ export function MotherApp({
                   ? "Blood pressure · about 10 minutes"
                   : "Blood pressure"}
             </p>
-            <h2 className="font-title mt-1 text-[1.7rem] font-medium leading-[1.15]">{step.title}</h2>
+            <h2 className="font-title mt-1 text-[1.7rem] font-medium leading-[1.15]" data-testid="checkin-title">
+              {softened ? NUDGE_TITLE : step.title}
+            </h2>
+            {waitLine ? (
+              <p className="mt-2 text-[1.08rem] leading-snug text-ink" data-testid="checkin-waiting">
+                {waitLine}
+              </p>
+            ) : null}
             <p className="mt-2 text-[1.08rem] leading-snug text-ink-2" data-testid="checkin-why">
               {step.body}
             </p>
@@ -326,6 +392,11 @@ export function MotherApp({
                       : "This is a check, not an alarm. It takes about a minute, and your answers go to your care team."}
               </p>
             ) : null}
+            {step.action === "questions" ? (
+              <p className="mt-1.5 text-[0.92rem] leading-snug text-muted" data-testid="nothing-sent">
+                {NOTHING_SENT}
+              </p>
+            ) : null}
             <BigButton
               className="mt-4"
               testId="checkin-start"
@@ -333,6 +404,29 @@ export function MotherApp({
             >
               {step.button}
             </BigButton>
+            {quickOffer ? (
+              <BigButton
+                className="mt-2.5 !text-[1.05rem]"
+                variant="secondary"
+                testId="quick-rough-night"
+                onClick={() => {
+                  live.addCheckin("general", {}, null, "rough_night");
+                  setScreen({ name: "home" });
+                }}
+              >
+                {roughNightLabel(postpartum)}
+              </BigButton>
+            ) : null}
+            {outreach && !gotThrough ? (
+              <a
+                href={CARE_LINE_TEL}
+                data-testid="call-back"
+                className="mt-1.5 flex min-h-[48px] items-center justify-center gap-2 text-[1rem] font-semibold !text-accent underline decoration-[1.5px] underline-offset-4"
+              >
+                <PhoneIcon size={18} />
+                Call your care team back
+              </a>
+            ) : null}
           </div>
         ) : null}
 
@@ -347,6 +441,11 @@ export function MotherApp({
             <p className="mt-1.5 text-[1.05rem] leading-snug text-ink-2" data-testid="night-line">
               {NIGHT_LINE}
             </p>
+            {fitCoach ? (
+              <p className="mt-3 border-t border-hairline pt-3 text-[1.02rem] leading-snug text-ink-2" data-testid="fit-coach">
+                {FIT_COACH}
+              </p>
+            ) : null}
           </Card>
         ) : (
           <Card testId="last-night">

@@ -28,7 +28,7 @@ const SIGNALS = [
   ["Blood oxygen", "/v1/sleep", "Baseline signal, shown as an estimate"],
   ["Skin temperature", "Raw export, one value a minute", "Baseline signal (team wearer only)"],
   ["Raw PPG: green, red, infrared at 50 Hz", "Raw export", "Beat detection, personal pulse-shape drift (the blood pressure check prompt), red/IR ratio R, pulse amplitude"],
-  ["Three heart rates per burst, one per wavelength", "Raw export", "Trust check: the pulse is trusted when green, red and infrared agree"],
+  ["Three heart rates per burst, one per wavelength", "Raw export", "Trust rule: a burst is trusted when green, red and infrared agree and the pulse is large enough; an untrusted night gives no pulse-shape drift"],
   ["Accelerometer at 50 Hz", "Raw export", "Finds still periods so only clean PPG is used"],
   ["Heart rate and breathing through the day", "/v1/biometrics", "Continuous trace, fast daytime pattern"],
   ["Steps", "/v1/steps", "Activity trend"],
@@ -131,6 +131,7 @@ export function SensorBio() {
   const hrPairs = (rv?.pairs ?? []).filter((p) => typeof p.raw_hr === "number" && typeof p.api_hr === "number");
   const allHigher = hrPairs.length > 0 && hrPairs.every((p) => (p.raw_hr as number) > (p.api_hr as number));
   const ba = model?.band_application;
+  const within: number[] = index?.recovery_agreement?.within_person_spearman ?? [];
   // The classifier steps from the model card, minus its "positive night" rule: the app does not use
   // the classifier's probability on the wrist. The last steps say what it uses instead.
   const classifierSteps = steps.slice(3).filter((x) => !/^A positive night/i.test(x));
@@ -181,6 +182,8 @@ export function SensorBio() {
           } Central. Cached locally; the demo runs offline`}
         />
       </div>
+
+      <WavelengthAgreement />
 
       <section className="card p-4 sm:p-6" data-testid="endpoints">
         <h2 className="section-title">Endpoints called</h2>
@@ -245,7 +248,7 @@ export function SensorBio() {
             {[
               ...steps.slice(0, 2),
               ...pre,
-              "Each burst is processed once per wavelength; when green, red and infrared heart rates agree within 2 bpm the pulse is trusted",
+              "Trust rule: each burst is processed once per wavelength; it is trusted when green, red and infrared heart rates agree within 2 bpm and the infrared pulse is at least 40% of her own median size. A night with too few trusted bursts gets no pulse-shape drift value and stays out of the drift baselines",
               ...classifierSteps,
               ...driftSteps,
             ].map((s, i) => (
@@ -355,8 +358,6 @@ export function SensorBio() {
         </section>
       ) : null}
 
-      <WavelengthAgreement />
-
       {index?.recovery_agreement ? (
         <section className="card p-4 sm:p-6" data-testid="recovery-agreement">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -367,8 +368,17 @@ export function SensorBio() {
             <DataTag tag="Real band data" />
           </div>
           <p className="mt-2 max-w-[90ch] text-[0.98rem]">{index.recovery_agreement.note}</p>
-          <p className="mt-1 text-[0.92rem] text-muted">
-            {index.recovery_agreement.n_nights} real nights across the bands in the ward, pooled. Recovery score from /v1/scores.
+          <p className="tnum mt-1 text-[0.92rem] text-muted" data-testid="recovery-within">
+            {index.recovery_agreement.n_nights} real nights across the bands in the ward. Recovery score from /v1/scores.{" "}
+            {within.length ? (
+              <strong className="text-ink-2">
+                Within each person: median {signed(index.recovery_agreement.within_person_median ?? medianOf(within))}, range{" "}
+                {signed(Math.min(...within))} to {signed(Math.max(...within))}, {within.length} people.
+              </strong>
+            ) : null}{" "}
+            {within.length
+              ? "Pooling mixes differences between people with change within a person, so the within-person figure is the one to read; the pooled one is shown beside it."
+              : ""}
           </p>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
             {(["0", "1", "2"] as const).map((lv) => {
@@ -386,8 +396,11 @@ export function SensorBio() {
             <div className="rounded-xl border border-hairline bg-surface p-3">
               <div className="eyebrow">Rank correlation</div>
               <div className="tnum mt-2 text-[2rem] font-bold leading-none">{index.recovery_agreement.spearman}</div>
-              <div className="mt-1 text-[0.88rem] font-bold">our score vs recovery</div>
-              <div className="text-[0.82rem] text-muted">Spearman; negative means the engine tends to flag the nights recovery scores low</div>
+              <div className="mt-1 text-[0.88rem] font-bold">our score vs recovery, pooled</div>
+              <div className="tnum text-[0.82rem] text-muted">
+                Spearman; negative means the engine tends to flag the nights recovery scores low
+                {within.length ? `. Within each person the median is ${signed(index.recovery_agreement.within_person_median ?? medianOf(within))}` : ""}
+              </div>
             </div>
           </div>
           <RecoveryPair />
@@ -503,8 +516,11 @@ function RecoveryPair() {
     <div className="mt-5" data-testid="recovery-pair">
       <h3 className="font-title text-[1.2rem] font-medium leading-tight">Where the two differ, and why</h3>
       <p className="tnum mt-1 max-w-[90ch] text-[0.9rem] text-muted">
-        Two nights picked from the patient files: recovery in the bottom quarter (at or under {q1}) while the engine stayed quiet, and
-        recovery above the median ({median}) while the engine raised a watch. A layer on top of the recovery score, not a rival to it.
+        Chosen by a fixed rule, not by hand, from all {rows.length} scored real nights with a recovery score. First card: among nights
+        with recovery in the bottom quarter (at or under {q1}) where the engine took no action, the one with the lowest recovery score,
+        preferring nights where no signal moved at all. Second card: among nights with recovery above the median ({median}) where the
+        engine raised a watch, the one with the highest recovery score, preferring nights whose reason is written in real units. Ties go to the later night. A layer on top of the recovery
+        score, not a rival to it.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         {cell(lowQuiet, "Recovery low, engine quiet", "Recovery asks how ready she is for the day. The engine asks whether several signals left her own range together; on this night they did not.")}
@@ -512,6 +528,13 @@ function RecoveryPair() {
       </div>
     </div>
   );
+}
+
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(v).toFixed(2)}`;
+function medianOf(xs: number[]): number {
+  const a = [...xs].sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 
 function Stat({ big, label, sub, small = false }: { big: string; label: string; sub?: string; small?: boolean }) {

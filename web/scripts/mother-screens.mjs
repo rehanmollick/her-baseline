@@ -1,6 +1,7 @@
 // Walks the mother's app like a presenter would and saves screenshots at desktop and phone sizes.
 // Usage (dev server on :3000):  node scripts/mother-screens.mjs [baseUrl]
 // Output: ../qa/screens/cycle2-mother/{desktop,phone}/NN-name.jpg  (override the folder name with OUT_NAME)
+// Short run, new states only:  ONLY=new node scripts/mother-screens.mjs   (writes ../qa/screens/cycle3-mother)
 //
 // Presenter shortcuts (cuff-skip-wait, cuff-fill-script, demo-redo) are NOT inside
 // [data-testid=mother-app] any more: they are portalled into [data-testid=presenter-controls]
@@ -15,7 +16,9 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = process.argv[2] || "http://localhost:3000";
 const index = JSON.parse(fs.readFileSync(path.join(here, "../public/artifacts/index.json"), "utf8"));
-const OUT = path.resolve(here, "../../qa/screens", process.env.OUT_NAME || "cycle2-mother");
+// ONLY=new runs just the cycle-3 walks (one-tap rough night, the waiting check-in, the fit coach) into cycle3-mother.
+const ONLY_NEW = process.env.ONLY === "new";
+const OUT = path.resolve(here, "../../qa/screens", process.env.OUT_NAME || (ONLY_NEW ? "cycle3-mother" : "cycle2-mother"));
 fs.rmSync(OUT, { recursive: true, force: true });
 const patientFile = (id) => JSON.parse(fs.readFileSync(path.join(here, `../public/artifacts/patients/${id}.json`), "utf8"));
 const MIN = 60 * 1000;
@@ -295,6 +298,188 @@ async function run(vp) {
     await tid("home").waitFor();
     return text.replace(/\s+/g, " ").trim();
   };
+
+  // ---------- cycle 3: one-tap "rough night", the waiting check-in, the fit coach ----------
+  const localT = (y, m, d, h, min = 0) => Date.UTC(y, m - 1, d, h, min) - index.tz_offset_min * MIN;
+  const noCondition = async (label) =>
+    check(!/mastitis|sepsis|preeclampsia|hypertension|infection|hemorrhage|heart failure|cardiomyopathy/i.test(await app.innerText()), `${vp.name} ${label}: names a condition`);
+  async function newWalks() {
+    // S-04, the general check-in: Start is still the first action, the one-tap answer is second.
+    await open("S-04", moment("S-04", /first check-in/i));
+    await tid("checkin-card").waitFor();
+    {
+      const order = await tid("checkin-card").evaluate((el) => [...el.querySelectorAll("button, a")].map((b) => b.getAttribute("data-testid")));
+      check(order[0] === "checkin-start" && order[1] === "quick-rough-night", `${vp.name} S-04: Start should come first, then the one-tap answer: ${order}`);
+      check((await tid("quick-rough-night").innerText()).trim() === "Rough night, the baby was up. I'm fine.", `${vp.name} S-04: one-tap wording`);
+      check((await tid("nothing-sent").innerText()).trim() === "Nothing is sent until you finish.", `${vp.name} S-04: "Nothing is sent until you finish." missing`);
+      check((await tid("call-any-time").count()) === 1, `${vp.name} S-04: "Call your care team any time" missing on home`);
+      check((await tid("checkin-card").getAttribute("data-wait")) === "fresh", `${vp.name} S-04: a new check-in should not read as waiting`);
+    }
+    await tapTargets("S-04 general card");
+    await shot("s04-general-card-with-one-tap");
+    await tid("quick-rough-night").click();
+    await tid("rough-night-thanks").waitFor();
+    check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} S-04: one tap should reassure`);
+    check((await app.getAttribute("data-level")) !== "3", `${vp.name} S-04: one tap must not route`);
+    check(
+      (await tid("rough-night-thanks").innerText()).trim() ===
+        "Thanks. Your care team can see you said it was a rough night. If that changes, the full check-in is still here.",
+      `${vp.name} S-04: rough-night thanks wording`,
+    );
+    check((await tid("reassured-why").count()) === 0, `${vp.name} S-04: one tap should not claim "your answers say you are okay"`);
+    {
+      const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), LIVE_KEY);
+      const r = (stored["S-04"] || []).at(-1);
+      check(r && r.type === "checkin" && r.kind === "general" && r.quick === "rough_night" && Object.keys(r.answers || {}).length === 0, `${vp.name} S-04: stored one-tap answer: ${JSON.stringify(r)}`);
+    }
+    await tapTargets("S-04 rough night reassured");
+    await noCondition("S-04 rough night");
+    await shot("s04-rough-night-reassured");
+    // It survives a reload, and the clinician link still goes to her record.
+    await reload();
+    await tid("rough-night-thanks").waitFor();
+    if (!vp.isMobile) {
+      const link = page.getByTestId("care-link");
+      check((await link.getAttribute("href")) === "/patient/S-04", `${vp.name} S-04: care link href`);
+      await link.click();
+      await page.waitForURL(/\/patient\/S-04/);
+      await page.waitForTimeout(1500);
+      // The patient page belongs to the clinician build: a note, not a failure of the phone.
+      const body = await page.locator("body").innerText();
+      const said = body.split("\n").filter((l) => /rough night/i.test(l));
+      console.log(said.length ? `  clinician view says: ${said.slice(0, 3).join(" | ")}` : `  note: the clinician view does not mention the rough night yet`);
+      n += 1;
+      await page.screenshot({ path: path.join(dir, `${String(n).padStart(2, "0")}-s04-rough-night-clinician-view.jpg`), type: "jpeg", quality: 82 });
+      await page.goBack();
+      await app.waitFor();
+      await tid("rough-night-thanks").waitFor();
+    }
+    // "Answer the full questions instead" reopens the same questions; her full answers replace the one tap.
+    await tid("quick-full-instead").click();
+    await tid("checkin-flow").waitFor();
+    await shot("s04-rough-night-full-questions-instead");
+    await answer([false, false, true]);
+    await tid("home").waitFor();
+    check((await tid("home").getAttribute("data-status")) === "reassured", `${vp.name} S-04: full answers after the one tap should still reassure`);
+    check((await tid("rough-night-thanks").count()) === 0 && (await tid("reassured-why").count()) === 1, `${vp.name} S-04: full answers should replace the one-tap card`);
+
+    // Targeted check-ins never offer the one tap.
+    await open("S-04", moment("S-04", /targeted check-in/i));
+    await tid("checkin-card").waitFor();
+    check((await tid("quick-rough-night").count()) === 0, `${vp.name} S-04 targeted: the one-tap answer must not be offered`);
+    await open("S-01", moment("S-01", /check-in sent/i));
+    await tid("checkin-card").waitFor();
+    check((await tid("quick-rough-night").count()) === 0, `${vp.name} S-01 infection check-in: the one-tap answer must not be offered`);
+    check((await tid("nothing-sent").count()) === 1, `${vp.name} S-01: "Nothing is sent until you finish." missing`);
+    await shot("s01-infection-card-no-one-tap");
+    await open("S-02", moment("S-02", /cuff reading requested/i));
+    await tid("checkin-card").waitFor();
+    check((await tid("quick-rough-night").count()) === 0, `${vp.name} S-02 cuff check-in: the one-tap answer must not be offered`);
+    await shot("s02-cuff-card-no-one-tap");
+    await open("S-03", moment("S-03", /pattern flagged/i));
+    if (await tid("checkin-card").count()) check((await tid("quick-rough-night").count()) === 0, `${vp.name} S-03 bleeding check: the one-tap answer must not be offered`);
+
+    // R-01, real band: no baby in the sentence.
+    const r01Ask = patientFile("R-01").timeline.find((e) => e.level >= 2).t;
+    await open("R-01", r01Ask + 30 * MIN);
+    await tid("checkin-card").waitFor();
+    check((await tid("quick-rough-night").innerText()).trim() === "Rough night. I'm fine.", `${vp.name} R-01: one-tap wording for a wearer with no delivery date`);
+    check((await tid("checkin-title").innerText()).trim() === "A quick check-in", `${vp.name} R-01: a new check-in keeps its title`);
+    await shot("r01-general-card-with-one-tap");
+
+    // Waiting past half of the 12-hour window: a softer card, the same Start.
+    await open("R-01", r01Ask + 7 * HOUR);
+    await tid("checkin-card").waitFor();
+    check((await tid("checkin-card").getAttribute("data-wait")) === "nudge", `${vp.name} R-01 +7h: expected the nudge`);
+    check((await tid("checkin-title").innerText()).trim() === "Still here when you have a minute.", `${vp.name} R-01 +7h: nudge title`);
+    check((await tid("checkin-waiting").count()) === 0, `${vp.name} R-01 +7h: no care-team line before the window has passed`);
+    check((await app.getAttribute("data-level")) === "2", `${vp.name} R-01 +7h: still level 2`);
+    await tapTargets("R-01 nudge");
+    await shot("r01-checkin-waiting-half-window");
+
+    // Past the window (the next morning): she is told a call may come.
+    const r01Late = Math.min(index.demo.end, localT(2026, 12, 5, 9));
+    await open("R-01", r01Late);
+    await tid("checkin-card").waitFor();
+    check(r01Late - r01Ask >= 12 * HOUR, `${vp.name} R-01: the late moment is not past the 12-hour window`);
+    check((await tid("checkin-card").getAttribute("data-wait")) === "overdue", `${vp.name} R-01 late: expected the overdue card`);
+    check(
+      (await tid("checkin-waiting").innerText()).trim() === "Your care team may call or message you to check in. You can still answer here.",
+      `${vp.name} R-01 late: overdue wording`,
+    );
+    {
+      const t = (await app.innerText()).toLowerCase();
+      for (const w of ["overdue", "urgent", "alert", "warning", "911", "missed"]) check(!t.includes(w), `${vp.name} R-01 late: the waiting card contains "${w}"`);
+      const order = await tid("checkin-card").evaluate((el) => [...el.querySelectorAll("button, a")].map((b) => b.getAttribute("data-testid")));
+      check(order[0] === "checkin-start", `${vp.name} R-01 late: Start should stay the first action: ${order}`);
+    }
+    await shot("r01-checkin-waiting-past-window");
+    await tid("checkin-start").click();
+    await tid("question-text").waitFor();
+
+    // The care team left a message yesterday afternoon.
+    const leftT = r01Ask + 13 * HOUR > r01Late ? r01Late - HOUR : localT(2026, 12, 4, 16, 15);
+    await openSeeded("R-01", r01Late, [{ t: leftT, type: "care_outreach", text: "Left a message" }]);
+    await tid("checkin-card").waitFor();
+    check((await tid("checkin-card").getAttribute("data-wait")) === "outreach", `${vp.name} R-01 outreach: expected the outreach card`);
+    {
+      const line = (await tid("checkin-waiting").innerText()).trim();
+      check(/^Your care team tried to reach you (today|yesterday) at \d+:\d\d [AP]M\. Please call them back or answer here\.$/.test(line), `${vp.name} R-01 outreach wording: ${line}`);
+      check((await tid("call-back").getAttribute("href")) === "tel:+15555550100", `${vp.name} R-01 outreach: call-back link`);
+    }
+    await tapTargets("R-01 outreach");
+    await noCondition("R-01 outreach");
+    await shot("r01-checkin-care-team-tried");
+    // "Reached her": they got through, so the phone does not say "tried".
+    await openSeeded("R-01", r01Late, [{ t: leftT, type: "care_outreach", text: "Reached her" }]);
+    await tid("checkin-card").waitFor();
+    check(/^Your care team spoke with you /.test((await tid("checkin-waiting").innerText()).trim()), `${vp.name} R-01 reached: wording`);
+    check((await tid("call-back").count()) === 0, `${vp.name} R-01 reached: no call-back link when they got through`);
+
+    // R-32: three days without an answer.
+    await open("R-32", localT(2026, 12, 4, 12));
+    if (await tid("checkin-card").count()) {
+      check((await tid("checkin-card").getAttribute("data-wait")) === "overdue", `${vp.name} R-32 day 3: expected the overdue card`);
+      await shot("r32-checkin-unanswered-three-days");
+    } else {
+      console.log(`  note: R-32 has no open check-in at Dec 4 noon in these artifacts`);
+    }
+
+    // At 3 am the waiting check-in is no louder than the usual night line.
+    await open("R-01", localT(2026, 12, 5, 3));
+    await tid("night-brief-line").waitFor();
+    check((await tid("night-brief-line").innerText()).trim() === "This can wait until morning. Or do it now: about a minute.", `${vp.name} R-01 3 am: night line changed`);
+    check((await tid("checkin-waiting").count()) === 0, `${vp.name} R-01 3 am: the night brief should not carry the care-team line`);
+    await shot("r01-checkin-waiting-3am-brief");
+
+    // Fit coach: the evening after the one night the real band's pulse signal was weak.
+    await open("R-01", localT(2026, 12, 1, 18));
+    await tid("home").waitFor();
+    check((await tid("checkin-card").count()) === 0, `${vp.name} R-01 Dec 1: expected a calm home`);
+    check(
+      (await tid("fit-coach").innerText()).trim() === "Your band was a little loose last night, so some readings were skipped. Sliding it one notch tighter helps.",
+      `${vp.name} R-01 Dec 1: fit-coach wording`,
+    );
+    await shot("r01-fit-coach-dec1");
+    // Only for that night: the next evening it is gone. Never on a check-in home, never for a simulated mother.
+    await open("R-01", localT(2026, 12, 2, 18));
+    check((await tid("fit-coach").count()) === 0, `${vp.name} R-01 Dec 2: the fit coach should be gone`);
+    await open("R-01", r01Ask + 30 * MIN);
+    check((await tid("fit-coach").count()) === 0, `${vp.name} R-01 check-in: no fit coach beside a check-in`);
+    await open("S-01", moment("S-01", /before/i));
+    const l0 = await neutral();
+    check((await tid("fit-coach").count()) === 0, `${vp.name} S-01: no fit coach for a simulated mother`);
+    await open("S-01", moment("S-01", /^watch/i));
+    check((await neutral()) === l0, `${vp.name} S-01: level 1 phone text differs from level 0`);
+  }
+
+  if (ONLY_NEW) {
+    await newWalks();
+    check(/Not a medical device\. Demonstration only\./.test(await page.locator("body").innerText()), `${vp.name}: disclaimer missing`);
+    check(errors.length === 0, `${vp.name}: console errors: ${errors.slice(0, 5).join(" | ")}`);
+    await browser.close();
+    return;
+  }
 
   // ---------- S-01: quiet, watch (still calm), check-in, live answers, same-day result ----------
   await open("S-01", moment("S-01", /before/i));
@@ -1025,6 +1210,8 @@ async function run(vp) {
   await tid("open-history").click();
   await tid("history").waitFor();
   await shot("history-real-band");
+
+  await newWalks();
 
   // ---------- the call-now screens at the size the demo video is recorded (1440x810) ----------
   if (!vp.isMobile) {

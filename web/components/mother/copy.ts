@@ -1,7 +1,7 @@
 // Words for the mother's app. Plain, short, kind. Flag and route, never diagnose:
 // nothing in this file names a condition as a conclusion.
 
-import { getTzOffsetMin } from "@/lib/format";
+import { fmtShortDate, fmtTime, getTzOffsetMin, startOfLocalDay } from "@/lib/format";
 import type { Answers, CuffResponse, Night, Patient, PatientState } from "@/lib/types";
 
 export const CARE_LINE_LABEL = "Care team line";
@@ -282,4 +282,49 @@ export function nextStep(
     action: "cuff_entry",
     button: "Add a reading",
   };
+}
+
+// ---- the one-tap answer, the waiting check-in and the fit coach ----
+
+/** The one-tap answer on the general check-in. A wearer with no delivery date has no baby in the sentence. */
+export function roughNightLabel(postpartum: boolean): string {
+  return postpartum ? "Rough night, the baby was up. I'm fine." : "Rough night. I'm fine.";
+}
+export const ROUGH_NIGHT_THANKS =
+  "Thanks. Your care team can see you said it was a rough night. If that changes, the full check-in is still here.";
+export const NOTHING_SENT = "Nothing is sent until you finish.";
+
+/** How long her check-in has been waiting, against the care team's own window for that kind. */
+export type WaitStage = "fresh" | "nudge" | "overdue";
+export function waitStage(sinceT: number, windowMs: number, t: number): WaitStage {
+  const waited = t - sinceT;
+  if (waited >= windowMs) return "overdue";
+  if (waited >= windowMs / 2) return "nudge";
+  return "fresh";
+}
+export const NUDGE_TITLE = "Still here when you have a minute.";
+export const OVERDUE_LINE = "Your care team may call or message you to check in. You can still answer here.";
+
+/** "today at 2:10 PM", "yesterday at 9:00 AM", "on Dec 3 at 4:15 PM" */
+export function whenInWords(then: number, now: number): string {
+  const days = Math.round((startOfLocalDay(now) - startOfLocalDay(then)) / (24 * 3600 * 1000));
+  const time = fmtTime(then);
+  if (days <= 0) return `today at ${time}`;
+  if (days === 1) return `yesterday at ${time}`;
+  return `on ${fmtShortDate(then)} at ${time}`;
+}
+
+/** The care team has reached out about this check-in. If they got through, it does not say "tried". */
+export function outreachLine(outreach: { t: number; text?: string | null }, now: number): string {
+  const when = whenInWords(outreach.t, now);
+  if (/^reached/i.test(outreach.text ?? "")) return `Your care team spoke with you ${when}. You can still answer here.`;
+  return `Your care team tried to reach you ${when}. Please call them back or answer here.`;
+}
+
+/** Real bands only: the night's pulse signal was weak against her own usual, which points at a loose band. */
+export const FIT_COACH = "Your band was a little loose last night, so some readings were skipped. Sliding it one notch tighter helps.";
+export function bandWasLoose(night: Night | null): boolean {
+  // raw_trust is only on the real wearer's nights (R-01); read it without assuming the shared type lists it.
+  const trust = (night as { raw_trust?: { weak_pulse?: boolean } | null } | null)?.raw_trust;
+  return trust?.weak_pulse === true;
 }

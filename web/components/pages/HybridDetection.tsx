@@ -9,6 +9,8 @@ interface Row {
   watch_on_night_1: number;
   checkin_by_night_2: number;
   checkin_by_night_3: number;
+  interval_95_by_night_3_pct?: [number, number];
+  any_three_nights?: { trials: number; checkin_by_night_3: number; interval_95_pct?: [number, number] };
   change_at_peak: { hr: number; resp: number; temp: number; spo2: number; hrv_pct: number };
 }
 interface Hybrid {
@@ -34,6 +36,8 @@ export function HybridDetection() {
   }, []);
   if (!d || !d.rows.length) return null;
   const n = d.rows[0].trials;
+  const anyN = d.rows.find((r) => r.any_three_nights)?.any_three_nights?.trials ?? null;
+  const ci = (iv?: [number, number]) => (iv ? <span className="block text-[0.82rem] font-normal text-muted">about {iv[0]}% to {iv[1]}%</span> : null);
   const bar = (k: number, total: number) => (
     <div className="flex items-center gap-2">
       <div className="h-2.5 w-[110px] overflow-hidden rounded-full bg-hairline" aria-hidden>
@@ -59,30 +63,55 @@ export function HybridDetection() {
         engine. <strong className="tnum">{n}</strong> such runs exist across <span className="tnum">{d.bands}</span> bands.
       </p>
       <div className="mt-4 overflow-x-auto">
-        <table className="table-hb tnum min-w-[760px]">
+        <table className="table-hb tnum min-w-[900px]">
           <thead>
             <tr>
               <th>Change at its peak (third night)</th>
               <th>Watch on night 1</th>
               <th>Check-in by night 2</th>
-              <th>Check-in by night 3</th>
+              <th>Check-in by night 3 (95% interval)</th>
+              {anyN !== null ? <th>Any three nights: new check-in by night 3</th> : null}
             </tr>
           </thead>
           <tbody>
             {d.rows.map((r) => (
               <tr key={r.scale} className={r.scale === 1 ? "bg-accent-soft" : ""}>
                 <td>
-                  <span className="font-bold">
-                    +{r.change_at_peak.hr.toFixed(1)} bpm, +{r.change_at_peak.resp.toFixed(1)} breaths/min, HRV {r.change_at_peak.hrv_pct}%
-                  </span>
-                  <span className="text-muted">
-                    {" "}
-                    · {Math.round(r.scale * 100)}% of the simulated patient&apos;s change{r.scale === 1 ? " (S-01)" : ""}
-                  </span>
+                  {r.scale === 0 ? (
+                    <>
+                      <span className="font-bold">Nothing added</span>
+                      <span className="text-muted"> · 0%: the same runs, unchanged</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold">
+                        +{r.change_at_peak.hr.toFixed(1)} bpm, +{r.change_at_peak.resp.toFixed(1)} breaths/min, HRV {r.change_at_peak.hrv_pct}%
+                      </span>
+                      <span className="text-muted">
+                        {" "}
+                        · {Math.round(r.scale * 100)}% of the simulated patient&apos;s change{r.scale === 1 ? " (S-01)" : ""}
+                      </span>
+                    </>
+                  )}
                 </td>
                 <td>{bar(r.watch_on_night_1, r.trials)}</td>
                 <td>{bar(r.checkin_by_night_2, r.trials)}</td>
-                <td>{bar(r.checkin_by_night_3, r.trials)}</td>
+                <td>
+                  {bar(r.checkin_by_night_3, r.trials)}
+                  {ci(r.interval_95_by_night_3_pct)}
+                </td>
+                {anyN !== null ? (
+                  <td>
+                    {r.any_three_nights ? (
+                      <>
+                        {bar(r.any_three_nights.checkin_by_night_3, r.any_three_nights.trials)}
+                        {ci(r.any_three_nights.interval_95_pct)}
+                      </>
+                    ) : (
+                      "n/a"
+                    )}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
@@ -92,7 +121,12 @@ export function HybridDetection() {
         The change builds over the three nights the way the sepsis-derived shape does (about{" "}
         {Math.round(100 * (d.share_of_peak_on_each_night.hr?.[0] ?? 0))}%, {Math.round(100 * (d.share_of_peak_on_each_night.hr?.[1] ?? 0))}% and 100% of
         the peak for heart rate). Runs where the real nights were already flagged are left out, so nothing pre-existing
-        counts as a catch. {n} runs is a small number. {d.note}
+        counts as a catch. <strong>{n} runs is a small number</strong>: the interval beside each &ldquo;by night 3&rdquo; count is the 95% range that
+        count is compatible with. The 0% row is {n} of the same runs with nothing added, so it is 0 by construction.
+        {anyN !== null
+          ? ` The last column drops the "clean" requirement: the change is injected on any three consecutive nights (${anyN} runs), including nights that were already a watch, and only a new check-in counts, one the unchanged nights did not already have. That background is harder to read as clean and easier to tip over, which is why its counts are higher.`
+          : ""}{" "}
+        {d.note}
       </p>
     </section>
   );

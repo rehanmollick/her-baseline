@@ -190,6 +190,8 @@ export interface Night {
   sensorbio_scores?: { recovery?: number; sleep?: number; activity?: number } | null;
   raw_ppg?: { channel?: string; n_clean_beats?: number; hr_bpm?: number | null; r_ratio?: number | null; abstained?: boolean } | null;
   pulse_screen_positive?: boolean | null;
+  /** Still bursts that night where green, red and infrared gave the same heart rate (team wearer only). */
+  wavelength_agreement?: { agree: number; checked: number; share: number; median_spread_bpm?: number | null } | null;
   steps?: number | null;
   late_workout?: boolean;
   sources: Record<string, string>;
@@ -237,6 +239,9 @@ export interface WardIndex {
   recovery_agreement?: {
     n_nights: number;
     spearman: number | null;
+    /** One Spearman coefficient per person, sorted, and their median. */
+    within_person_spearman?: number[];
+    within_person_median?: number | null;
     median_recovery_by_level: Record<string, { nights: number; median_recovery: number }>;
     note: string;
   } | null;

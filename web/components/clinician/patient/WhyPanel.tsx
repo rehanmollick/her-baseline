@@ -2,13 +2,15 @@
 
 import { CHART } from "@/components/charts/util";
 import { DataTag } from "@/components/ui/DataTag";
-import { LevelChip } from "@/components/ui/LevelChip";
 import { capitalize, fmtDateKey, fmtDateTime, fmtRelative } from "@/lib/format";
 import type { Night, Patient, PatientState, SignalResult, TimelineEntry } from "@/lib/types";
 import { fmtDuration, fmtSignal, fmtSigned, plural } from "./fmt";
 import type { CareInfo } from "./model";
-import { bandLimitsShortNote, hardLimits, persistentSingle, persistentTitle, prospective } from "./extra";
-import { InCareBadge } from "./parts";
+import { bandLimitsLine, bandLimitsShortNote, hardLimits, persistentSingle, persistentTitle, prospective, pulseUntrusted, rawTrust, untrustedReason, UNTRUSTED_DRIFT } from "./extra";
+import { InCareBadge, SignalsChip } from "./parts";
+
+/** The band reads wrist skin; staff must not compare it with the thermometer tiers (38.0, 39.0 °C). */
+const WRIST_NOTE = "wrist skin, not core temperature";
 
 const PULSE_FEATURE_NAMES: Record<string, string> = {
   rise_time_s: "rise time",
@@ -54,7 +56,9 @@ function BigTile({
   badge,
   children,
   className = "",
+  testid,
 }: {
+  testid?: string;
   label: string;
   value: string;
   unit?: string;
@@ -66,7 +70,7 @@ function BigTile({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl border-2 border-ink bg-surface px-3 py-2.5 ${className}`} data-moved="1">
+    <div className={`rounded-xl border-2 border-ink bg-surface px-3 py-2.5 ${className}`} data-moved="1" data-testid={testid}>
       <div className="text-[0.86rem] font-bold leading-tight text-ink-2">{label}</div>
       <div className="tnum mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="text-[2rem] font-bold leading-none">{value}</span>
@@ -99,6 +103,7 @@ function SmallTile({ s }: { s: SignalResult }) {
         {w.moved ? <span className={`ml-auto self-center ${BADGE}`}>Moved</span> : null}
       </div>
       <div className="tnum mt-0.5 text-[0.76rem] leading-tight text-muted">usually {f.range}</div>
+      {s.key === "temp" ? <div className="text-[0.76rem] leading-tight text-muted" data-testid="wrist-note">{WRIST_NOTE}</div> : null}
       <div className={`text-[0.76rem] leading-tight ${w.moved ? "font-bold text-ink" : "text-muted"}`}>
         <span aria-hidden>{w.glyph} </span>
         {w.text}
@@ -173,6 +178,9 @@ export function WhyPanel({
   const limits = hardLimits(r);
   const persistent = intraday ? null : persistentSingle(r);
   const pro = prospective(night);
+  const untrusted = pulseUntrusted(night);
+  const trust = rawTrust(night);
+  const limitsLine = bandLimitsLine();
   const driverCount = (pulseDriver ? 1 : 0) + evidence.filter((x) => x.p).length + limits.length;
   if (persistent?.signal) {
     // the signal that has been off for nights running leads the tiles
@@ -213,10 +221,9 @@ export function WhyPanel({
     <section className="card p-4 sm:p-5" data-testid="why-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {!inCare && !intraday && r ? <LevelChip level={r.level} size="sm" /> : null}
+          {!inCare && !intraday && r ? <SignalsChip level={r.level} /> : null}
           <h2 className="eyebrow">
-            {title}
-            {!inCare && !intraday && r && r.level >= 1 ? ", from signals alone" : ""} · {night ? `night of ${fmtDateKey(night.date)}, scored ${fmtRelative(night.t, t)}` : "no night scored yet"}
+            {title} · {night ? `night of ${fmtDateKey(night.date)}, scored ${fmtRelative(night.t, t)}` : "no night scored yet"}
           </h2>
         </div>
         <DataTag tag={patient.tag} size="sm" />
@@ -240,7 +247,7 @@ export function WhyPanel({
       {intraday ? (
         <div className={`mt-3 ${inCare ? "" : "rounded-xl border border-hairline-strong bg-surface-2 p-3.5"}`} data-testid="intraday">
           <div className="flex flex-wrap items-center gap-3">
-            {inCare ? <div className="eyebrow">Daytime pattern that flagged</div> : <LevelChip level={intraday.level} size="sm" />}
+            {inCare ? <div className="eyebrow">Daytime pattern that flagged</div> : <SignalsChip level={intraday.level} />}
             <span className="tnum text-[0.84rem] text-muted">
               {inCare ? "" : "Daytime pattern, flagged at "}
               {fmtDateTime(intraday.t)}
@@ -272,6 +279,7 @@ export function WhyPanel({
                     </span>
                   </div>
                   <div className="mt-1.5 text-[0.84rem] leading-tight text-muted">not raised, so less like an infection pattern</div>
+                  <div className="text-[0.8rem] leading-tight text-muted">{WRIST_NOTE}</div>
                 </div>
               ) : null}
             </div>
@@ -317,6 +325,7 @@ export function WhyPanel({
               ))}
               {pulseDriver && night ? (
                 <BigTile
+                  testid="drift-tile"
                   className={soloPulse ? "col-span-2 md:col-span-1" : "col-span-2"}
                   label="Pulse-shape drift"
                   value={fmtSigned(night.pulse_drift as number, 1)}
@@ -330,11 +339,8 @@ export function WhyPanel({
                   }
                   line2={simulated ? "cuff asked after 2 positive nights" : `positive at +${thr.toFixed(1)} or more${pro ? `; prospective ${pro.positive ? "positive" : "not positive"}` : ""}`}
                   badge={
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      <span className={`rounded px-1.5 py-[1px] text-[0.69rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>
-                        {night.pulse_screen_positive ? "Positive" : "Not positive"}
-                      </span>
-                      {simulated ? <DataTag tag="Simulated" size="sm" /> : null}
+                    <span className={`shrink-0 rounded px-1.5 py-[1px] text-[0.69rem] font-bold uppercase tracking-wider ${night.pulse_screen_positive ? "bg-ink text-white" : "border border-hairline-strong text-muted"}`}>
+                      {night.pulse_screen_positive ? "Positive" : "Not positive"}
                     </span>
                   }
                 >
@@ -378,9 +384,31 @@ export function WhyPanel({
                     line1={`usually ${f.range}`}
                     line2={lead && persistent?.nights ? `${w.text}, ${persistent.nights} nights running` : w.text}
                     badge={lead ? <span className={BADGE}>{persistent?.nights ? `${persistent.nights} nights` : "Persistent"}</span> : undefined}
-                  />
+                  >
+                    {s.key === "temp" ? (
+                      <div className="mt-0.5 text-[0.8rem] leading-tight text-muted" data-testid="wrist-note">
+                        {WRIST_NOTE}
+                      </div>
+                    ) : null}
+                  </BigTile>
                 );
               })}
+            </div>
+          ) : null}
+
+          {untrusted ? (
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border-[1.5px] border-dashed border-ink bg-surface-2 px-3 py-2.5" data-testid="drift-tile" data-untrusted="1">
+              <div className="min-w-0">
+                <div className="text-[0.86rem] font-bold leading-tight text-ink-2">Pulse-shape drift</div>
+                <div className="mt-0.5 text-[1.15rem] font-bold leading-tight">{UNTRUSTED_DRIFT}</div>
+              </div>
+              <p className="tnum min-w-0 flex-1 basis-[22rem] text-[0.86rem] leading-snug text-ink-2">
+                {trust ? `${capitalize(untrustedReason(trust))}. ` : ""}
+                The engine drops the drift for this night and keeps the night out of her pulse-shape baseline. The nightly signals below come from Sensor Bio&apos;s own processing and are scored as usual.{" "}
+                <a className="link" href="#raw-ppg">
+                  See the raw signal ↓
+                </a>
+              </p>
             </div>
           ) : null}
 
@@ -425,6 +453,11 @@ export function WhyPanel({
                 </>
               )}
               {r.downgraded_from ? <dd className="text-muted">Would have scored “{r.downgraded_from}”; stepped down because confidence was low.</dd> : null}
+              {limitsLine ? (
+                <dd className="tnum mt-1 text-[0.8rem] leading-snug text-muted" data-testid="band-limits-line">
+                  {limitsLine}
+                </dd>
+              ) : null}
             </div>
             <div>
               <dt className="eyebrow">Confidence</dt>
@@ -454,6 +487,8 @@ export function WhyPanel({
                         <strong className="text-ink">{night.pulse_screen_positive ? "Positive" : "Not positive"}</strong>: drift {fmtSigned(night.pulse_drift as number, 1)} (positive at +{thr.toFixed(1)} or more).{" "}
                         {simulated ? "Simulated drift." : ""}
                       </>
+                    ) : untrusted ? (
+                      `${UNTRUSTED_DRIFT}.`
                     ) : night.pulse_ood || night.raw_ppg?.abstained ? (
                       "Abstained: too few nights of raw PPG for a personal pulse-shape baseline."
                     ) : (

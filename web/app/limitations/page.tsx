@@ -69,6 +69,13 @@ export default function Page() {
             What the app uses instead is <strong>personal pulse-shape drift</strong>: how far a night&apos;s pulse shape has moved from her own pulse-shape baseline, along the direction the classifier learned. <PulseDriftFact />
           </li>
           <li>A positive real night shows the computation runs on real raw PPG. It is not evidence that drift tracks blood pressure, and it has never been checked against a cuff.</li>
+          <li>
+            <strong>The trust rule is ours and has one person behind it.</strong> A burst is trusted when green, red and infrared agree on
+            the heart rate and the infrared pulse is at least 40% of her own median pulse size; a night with too few trusted bursts gets no
+            pulse-shape drift value and stays out of the drift baselines. On the team wearer it marks one night (Dec 1) and no other.
+            Agreement alone did not flag that night, and keeping only the trusted bursts does not correct its heart rate, so the rule
+            withholds a number; it does not repair one. The 40% floor was chosen after seeing that night.
+          </li>
           <li>On simulated patients the drift values are simulated and labeled as such.</li>
           <li>Drift can only suggest a cuff reading. The cuff and her symptoms, not the band, are what route her.</li>
           <li>The honest numbers are on the <Link className="link" href="/model-card">model card</Link>.</li>
@@ -86,6 +93,11 @@ export default function Page() {
           <li>
             Thermometer tiers{TEMP ? `: ${TEMP.same_day_c.toFixed(1)} °C or more routes the same day, ${TEMP.now_c.toFixed(1)} °C or more routes now, and under ${TEMP.low_c.toFixed(1)} °C with a changed pattern routes the same day` : ""}.
             The reading is typed in by her and is optional; a reading in the wrong unit or a broken thermometer is not caught beyond a range check.
+          </li>
+          <li>
+            The one-tap answer &ldquo;Rough night, I&apos;m fine&rdquo; routes like answering no to every question: nothing goes to the care team
+            beyond the note that she said so. It is her word, unverified, and a woman who is unwell can tap it too; the next flagged night
+            asks again, and the symptom questions stay one tap away.
           </li>
           <li>The blood loss pattern is rules only. It flags the pattern; it does not predict bleeding.</li>
         </ul>

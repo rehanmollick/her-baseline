@@ -7,6 +7,7 @@ import { PRODUCT_NAME } from "@/lib/config";
 import { usePresentation } from "@/lib/presentation";
 import { DemoClock } from "./DemoClock";
 import { Footer } from "./Footer";
+import { GuidedTour } from "./GuidedTour";
 
 export const NAV_PRIMARY = [
   { href: "/", label: "Clinician ward" },
@@ -168,7 +169,7 @@ export function TopNav() {
                   href={n.href}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-10 shrink-0 items-center rounded-full px-3.5 py-1.5 text-[0.92rem] font-bold no-underline transition-colors sm:min-h-0 ${
-                    active ? "bg-accent text-white" : "text-ink hover:bg-accent-soft"
+                    active ? "bg-accent !text-white" : "text-ink hover:bg-accent-soft"
                   }`}
                 >
                   {n.label}
@@ -184,7 +185,7 @@ export function TopNav() {
                   href={n.href}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-10 shrink-0 items-center rounded-full px-2.5 py-1.5 text-[0.86rem] no-underline transition-colors sm:min-h-0 ${
-                    active ? "bg-accent-soft font-bold text-accent-strong" : "text-muted hover:bg-accent-soft hover:text-ink"
+                    active ? "bg-accent-soft font-bold !text-accent-strong" : "text-muted hover:bg-accent-soft hover:text-ink"
                   }`}
                 >
                   {n.label}
@@ -291,7 +292,7 @@ export function PresentationToggle({ className = "" }: { className?: string }) {
       data-testid="presentation-toggle"
       title="Scale the whole app to 125% for a projector"
       className={`cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-[2px] text-[0.76rem] font-bold leading-tight transition-colors ${
-        on ? "border-accent bg-accent text-white" : "border-hairline-strong bg-surface text-ink-2 hover:border-accent hover:text-accent-strong"
+        on ? "border-accent bg-surface text-accent-strong hover:bg-accent-soft" : "border-hairline-strong bg-surface text-ink-2 hover:border-accent hover:text-accent-strong"
       } ${className}`}
     >
       <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden>
@@ -307,7 +308,9 @@ export function PresentationToggle({ className = "" }: { className?: string }) {
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   return (
-    <div className="sticky bottom-0 z-40 mt-auto">
+    <div className="sticky bottom-0 z-40 mt-auto" data-testid="bottom-bar">
+      {/* The guided demo docks here, directly above the clock, so it never covers the page. */}
+      <GuidedTour />
       {showsClock(pathname) ? <DemoClock /> : null}
       <div className="relative">
         <Footer />

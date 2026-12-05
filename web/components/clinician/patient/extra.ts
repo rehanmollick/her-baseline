@@ -105,6 +105,13 @@ export function rRatio(night: Night | null | undefined): number | null {
 
 // ---------------------------------------------------------------- extra vignette lines
 
+const VIGNETTE_LABEL: Record<string, string> = {
+  medications: "Medications",
+  blood_loss_at_delivery: "Blood loss at delivery",
+  hemoglobin_at_discharge: "Hemoglobin at discharge",
+  home_cuff: "Home cuff",
+};
+
 const KNOWN_VIGNETTE = new Set(["age", "delivery", "feeding", "risk_factors", "summary", "next_scheduled_contact"]);
 
 /** Any further lines the artifact's vignette carries (medications, blood loss, hemoglobin, cuff...).
@@ -116,7 +123,7 @@ export function vignetteExtras(v: unknown): { label: string; value: string }[] {
     if (KNOWN_VIGNETTE.has(k) || raw === null || raw === undefined) continue;
     const value = Array.isArray(raw) ? strList(raw).join("; ") : typeof raw === "string" || typeof raw === "number" ? String(raw) : "";
     if (!value) continue;
-    const label = k.replace(/_/g, " ");
+    const label = VIGNETTE_LABEL[k] ?? k.replace(/_/g, " ");
     out.push({ label: label.charAt(0).toUpperCase() + label.slice(1), value });
   }
   return out;
@@ -226,4 +233,98 @@ export function wavelengthAgreement(night: Night | null | undefined): Wavelength
   if (!w || typeof w.agree !== "number" || typeof w.checked !== "number" || w.checked <= 0) return null;
   const share = typeof w.share === "number" ? w.share : w.agree / w.checked;
   return { agree: w.agree, checked: w.checked, pct: Math.round(share * 100), spread: typeof w.median_spread_bpm === "number" ? w.median_spread_bpm : null };
+}
+
+// ---------------------------------------------------------------- raw-signal trust (agreement AND pulse size)
+
+export interface RawTrust {
+  trusted: boolean;
+  weakPulse: boolean;
+  /** median pulse size on this night's still bursts, percent of raw counts */
+  pulsePct: number | null;
+  /** the wearer's own median pulse size across nights */
+  ownPct: number | null;
+  floorPct: number | null;
+  trustedBursts: number | null;
+  checked: number | null;
+}
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** `night.raw_trust` from the engine: trusted needs the three wavelengths to agree AND a pulse that
+ * is not far below the wearer's own usual size. Null when the artifact has no trust result. */
+export function rawTrust(night: Night | null | undefined): RawTrust | null {
+  const n = night as unknown as { raw_trust?: Record<string, unknown> | null; pulse_untrusted?: unknown } | null | undefined;
+  const r = n?.raw_trust;
+  if (!r || typeof r !== "object") {
+    return n?.pulse_untrusted === true ? { trusted: false, weakPulse: false, pulsePct: null, ownPct: null, floorPct: null, trustedBursts: null, checked: null } : null;
+  }
+  return {
+    trusted: r.trusted !== false && n?.pulse_untrusted !== true,
+    weakPulse: r.weak_pulse === true,
+    pulsePct: num(r.median_pulse_pct),
+    ownPct: num(r.own_median_pulse_pct),
+    floorPct: num(r.pulse_floor_pct),
+    trustedBursts: num(r.trusted_bursts),
+    checked: num(r.bursts_checked),
+  };
+}
+
+/** The engine dropped this night's pulse-shape drift because the raw signal was not trusted. */
+export function pulseUntrusted(night: Night | null | undefined): boolean {
+  const t = rawTrust(night);
+  return t !== null && !t.trusted;
+}
+
+export const UNTRUSTED_DRIFT = "Not computed: raw signal untrusted";
+
+const pct = (v: number) => `${v.toFixed(2)}%`;
+
+/** "weak pulse 0.11% against her usual 0.54%: the band was probably loose" (or a plain fallback). */
+export function untrustedReason(t: RawTrust): string {
+  if (t.pulsePct !== null && t.ownPct !== null && (t.weakPulse || (t.floorPct !== null && t.pulsePct < t.floorPct))) {
+    return `weak pulse ${pct(t.pulsePct)} against her usual ${pct(t.ownPct)}: the band was probably loose`;
+  }
+  if (t.trustedBursts !== null && t.checked !== null) return `only ${t.trustedBursts} of ${t.checked} still bursts passed both checks`;
+  return "the raw signal did not pass the trust checks";
+}
+
+/** One sentence for the trust badge, from agreement and pulse size together. */
+export function trustSentence(night: Night | null | undefined): { trusted: boolean; text: string } | null {
+  const t = rawTrust(night);
+  const w = wavelengthAgreement(night);
+  if (!t) return null;
+  if (!t.trusted) return { trusted: false, text: `${untrustedReason(t)}. No pulse-shape drift is computed for this night.` };
+  const parts: string[] = [];
+  if (w) parts.push(`3 wavelengths agree on ${w.agree} of ${w.checked} still bursts`);
+  if (t.pulsePct !== null) parts.push(`pulse size ${pct(t.pulsePct)}${t.ownPct !== null ? ` (her usual ${pct(t.ownPct)})` : ""}`);
+  return { trusted: true, text: parts.join("; ") || "the raw signal passed both checks" };
+}
+
+// ---------------------------------------------------------------- absolute limits, stated once
+
+/** "Absolute limits on any single night: sleeping heart rate 110 bpm, breathing rate 26. Our limits, ..." */
+export function bandLimitsLine(): string | null {
+  const b = (RULES as unknown as { band_limits?: { sleeping_hr_bpm?: unknown; sleeping_resp_brpm?: unknown } }).band_limits;
+  const hr = num(b?.sleeping_hr_bpm);
+  const resp = num(b?.sleeping_resp_brpm);
+  if (hr === null && resp === null) return null;
+  const parts = [hr !== null ? `sleeping heart rate ${hr} bpm` : "", resp !== null ? `breathing rate ${resp}` : ""].filter(Boolean);
+  return `Absolute limits on any single night: ${parts.join(", ")}. Our limits, below the awake Maternal Early Warning Criteria.`;
+}
+
+// ---------------------------------------------------------------- one-tap answer, care-team outreach
+
+export const QUICK_ROUGH_NIGHT = "She answered with one tap: rough night, I'm fine (no symptom questions answered)";
+
+/** The line for a one-tap answer; null when she answered the questions. */
+export function quickLine(quick: string | null | undefined): string | null {
+  if (!quick) return null;
+  return quick === "rough_night" ? QUICK_ROUGH_NIGHT : `She answered with one tap: ${quick.replace(/_/g, " ")} (no symptom questions answered)`;
+}
+
+/** What the nurse recorded, lower-cased for the middle of a sentence: "left a message". */
+export function outreachWhat(text: string | null | undefined): string {
+  const s = (text ?? "").trim().replace(/\.$/, "");
+  return s ? s.charAt(0).toLowerCase() + s.slice(1) : "no detail recorded";
 }

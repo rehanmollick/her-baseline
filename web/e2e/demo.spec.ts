@@ -155,7 +155,12 @@ test("guided demo walks every step and lands each story on the right state", asy
     if (i === 1) await expect(page.getByTestId("patient-detail").filter({ visible: true })).toContainText("Watch");
     if (i === 3) await expect(page.getByTestId("checkin-card").filter({ visible: true })).toBeVisible();
     if (i === 4) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/breast infection, same-day call/i);
-    if (i === 9) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
+    // step 6: the tour presses Acknowledge itself; step 7: her phone says so
+    if (i === 5) await expect(page.getByTestId("action-panel").filter({ visible: true })).toHaveAttribute("data-acknowledged", "1");
+    if (i === 6) await expect(page.getByText(/care team is on this/i).filter({ visible: true }).first()).toBeVisible();
+    if (i === 7) await expect(tour).toContainText(/Back to Nov 26, on a real band/);
+    if (i === 10) await expect(page.getByTestId("action-headline").filter({ visible: true })).toContainText(/severe-range blood pressure/i);
+    if (i === 11) await expect(page.getByTestId("tour-link")).toBeVisible();
     if (i === 13) await expect(page.getByTestId("quiet-headline").filter({ visible: true })).toBeVisible();
     if (i === 14) await expect(page).toHaveURL(/sensor-bio/);
     seen.push(new URL(page.url()).pathname);

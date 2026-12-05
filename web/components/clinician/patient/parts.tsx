@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { DataTag } from "@/components/ui/DataTag";
+import { levelName } from "@/lib/format";
 
 export function PanelHead({ title, sub, tag, eyebrow, right }: { title: string; sub?: string; tag?: string; eyebrow?: string; right?: ReactNode }) {
   return (
@@ -27,6 +28,21 @@ export function InCareBadge({ children = "In care", className = "" }: { children
         <path d="M2 6.4 4.8 9 10 3.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       {children}
+    </span>
+  );
+}
+
+const SIGNAL_TONE = ["bg-l0-bg text-l0 border-[#c9d3cf]", "bg-l1-bg text-l1 border-[#ebcf8c]", "bg-l2-bg text-l2 border-[#f2b994]"] as const;
+const SIGNAL_DOT = ["bg-[var(--l0-solid)]", "bg-[var(--l1-solid)]", "bg-[var(--l2-solid)]"] as const;
+
+/** What the band's signals alone say: Quiet, Watch or Check-in. Labelled so it does not read as a
+ * second, disagreeing level next to the header (signals stop at a check-in; her answers route). */
+export function SignalsChip({ level, prefix = "Signals alone" }: { level: number; prefix?: string }) {
+  const lv = Math.max(0, Math.min(2, Math.round(level)));
+  return (
+    <span data-testid="signals-chip" data-level={lv} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.78rem] font-bold leading-tight ${SIGNAL_TONE[lv]}`}>
+      <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${SIGNAL_DOT[lv]}`} />
+      {prefix}: {levelName(lv)}
     </span>
   );
 }
