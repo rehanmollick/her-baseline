@@ -221,7 +221,7 @@ export function WhyPanel({
     <section className="card p-4 sm:p-5" data-testid="why-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {!inCare && !intraday && r ? <SignalsChip level={r.level} /> : null}
+          {!inCare && !intraday && r ? <SignalsChip level={r.level} current={state.level} /> : null}
           <h2 className="eyebrow">
             {title} · {night ? `night of ${fmtDateKey(night.date)}, scored ${fmtRelative(night.t, t)}` : "no night scored yet"}
           </h2>

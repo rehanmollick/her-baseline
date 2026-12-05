@@ -43,6 +43,14 @@ Newest first.
 
 **Next for me:** act on the re-score, sync the newest nights, keep cycling critique → fix → verify until the Sunday 10 AM freeze, then bug fixes, final video and docs only.
 
+## Sat Dec 5, 5:10 AM CT
+**Cycle 9: second first-time judge, 81/100 again** (creativity 27, SDK 22, demo 17, polish 15). File: `qa/naive-judge-20261205-0500.md`. Same score as the first naive judge even after the home-page fixes, for new reasons: a Next-only judge never saw the check-in or cuff entry happen, the ending buried the number, and pulse shape was shown before saying what it is for. The gap between informed critics (90) and naive judges (81) is the main risk for unattended judging.
+- Fixed: guided demo steps 4 and 11 now have "Play her answers" / "Play her readings": the demo taps and types on her phone at a readable pace and ends on her result screen (Skip is beside it). The last step leads with the numbers and offers "See all three seats". Step 8 opens by saying what pulse shape is for. The home pitch has a "play the week" link.
+- Fixed: the patient page chip now reads "Band alone reached: Check-in; her answers lowered it to Watch" instead of looking like a second verdict.
+- Also from review 6: rows no longer collide while re-ranking; small wording fixes.
+- Not done (decision): opening the ward on a busy moment instead of the quiet default. The quiet ward is the product's claim and the pitch starts there; the play link and the pause-on-route cover the "dead" first screen.
+- 73 Python tests, 19 web unit tests, 6 end-to-end walks green.
+
 ## Sat Dec 5, 4:50 AM CT
 **Cycle 8: two ideas from critique 6 built.**
 - **Three seats** (`/together`, in the menu): her phone, the hand-off page and the care team's row side by side on one clock. A tap in any seat changes the other two. It is in the video (97 s) and is the suggested closing shot in the pitch notes.

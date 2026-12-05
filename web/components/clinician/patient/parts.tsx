@@ -37,12 +37,16 @@ const SIGNAL_DOT = ["bg-[var(--l0-solid)]", "bg-[var(--l1-solid)]", "bg-[var(--l
 
 /** What the band's signals alone say: Quiet, Watch or Check-in. Labelled so it does not read as a
  * second, disagreeing level next to the header (signals stop at a check-in; her answers route). */
-export function SignalsChip({ level, prefix = "Band alone reached" }: { level: number; prefix?: string }) {
+export function SignalsChip({ level, prefix = "Band alone reached", current }: { level: number; prefix?: string; current?: number }) {
   const lv = Math.max(0, Math.min(2, Math.round(level)));
+  // When her answers moved the level away from what the band alone reached, say so in the chip,
+  // so it does not read as a second verdict next to the header.
+  const moved = current === undefined || Math.round(current) === lv ? "" : current < lv ? `; her answers lowered it to ${levelName(Math.round(current))}` : "; her answers and readings raised it";
   return (
     <span data-testid="signals-chip" data-level={lv} title="How far the band's signals got on their own. Anything above a check-in comes from her answers and readings, shown in the header." className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.78rem] font-bold leading-tight ${SIGNAL_TONE[lv]}`}>
       <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${SIGNAL_DOT[lv]}`} />
       {prefix}: {levelName(lv)}
+      {moved}
     </span>
   );
 }
