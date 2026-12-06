@@ -191,6 +191,13 @@ test("her urgent Call always reaches someone: the care line if the clinic set on
   // no care line for this test; whatever the clinic had is put back at the end
   const had = ((await (await care.request.get("/api/clinic")).json()).care_line as string | null) ?? "";
   await care.request.post("/api/clinic", { data: { care_line: "" } });
+  // a server with HB_CARE_LINE always has a number to fall back on, so there is no 911-only screen to test
+  const fallback = ((await (await care.request.get("/api/clinic")).json()).care_line as string | null) ?? null;
+  if (fallback) {
+    await care.request.post("/api/clinic", { data: { care_line: had } });
+    await close();
+    test.skip(true, "HB_CARE_LINE is set on this server");
+  }
   const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
   await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
   await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
@@ -225,6 +232,8 @@ test("the clinic sets its care line in the console, and her Call dials it", asyn
   await care.getByTestId("care-line-input").fill("+1 512 555 0100"); // a reserved fictional number
   await care.getByTestId("care-line-save").click();
   await expect(care.getByTestId("care-line")).toContainText("Her Call buttons dial this number");
+  // wait for the saved number itself: with HB_CARE_LINE set, the sentence above shows before the save lands
+  await expect.poll(async () => ((await (await care.request.get("/api/clinic")).json()).care_line as string | null) ?? "").toBe("+1 512 555 0100");
   await phone.goto("/app");
   await phone.getByTestId("call-care").click();
   await expect(phone.getByTestId("calling-number")).toHaveAttribute("href", "tel:+15125550100");
