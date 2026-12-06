@@ -13,7 +13,7 @@ export function Conversation({ patientId, events, onSent }: { patientId: string;
   const [busy, setBusy] = useState(false);
   const msgs = events.filter((e) => e.type === "message" || e.type === "care_message").slice(0, 20).reverse();
   return (
-    <section className="rounded-[18px] bg-white p-5 ring-1 ring-black/[0.06]" data-testid="conversation">
+    <section id="conversation" className="scroll-mt-6 rounded-[18px] bg-white p-5 ring-1 ring-black/[0.06]" data-testid="conversation">
       <div className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">Messages</div>
       {msgs.length ? (
         <ul className="mt-3 space-y-2">

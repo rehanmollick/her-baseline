@@ -144,7 +144,13 @@ function Chart() {
         </div>
       ) : (
         <div className="mt-5">
-          <CheckinList checkins={data.checkins} />
+          <CheckinList
+            checkins={data.checkins}
+            onMessage={() => {
+              setTab("overview");
+              setTimeout(() => document.getElementById("conversation")?.scrollIntoView({ behavior: "smooth" }), 60);
+            }}
+          />
         </div>
       )}
     </main>
