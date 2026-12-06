@@ -68,17 +68,24 @@ export default function Trends() {
           );
         })}
         <section className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]" data-testid="trend-sleep">
-          <div className="text-[14px] font-semibold">Sleep</div>
+          <div className="flex items-baseline justify-between">
+            <div className="text-[14px] font-semibold">Sleep</div>
+            {nights.length ? (
+              <div className="tnum text-[14px] text-ink-2" data-testid="sleep-last">
+                {fmtHours(nights[nights.length - 1].asleep_hours)} asleep
+              </div>
+            ) : null}
+          </div>
           <div className="mt-3 flex h-24 items-end gap-1.5">
             {nights.map((n) => (
-              <div key={n.date} className="flex flex-1 flex-col items-center gap-1" title={`${nightLabel(n.date)}: ${n.asleep_hours.toFixed(1)} h`}>
-                <div className="w-full rounded-t-md bg-[#6f66e0]/70" style={{ height: `${Math.min(100, (n.asleep_hours / 10) * 100)}%` }} />
+              <div key={n.date} className="flex h-full flex-1 flex-col justify-end" title={`${nightLabel(n.date)}: ${n.asleep_hours.toFixed(1)} h`}>
+                <div data-testid="sleep-bar" className="w-full rounded-t-md bg-[#6f66e0]/70" style={{ height: `${Math.min(100, (n.asleep_hours / 10) * 100)}%` }} />
               </div>
             ))}
           </div>
           <div className="mt-1 flex justify-between text-[11px] text-muted">
             <span>{nights[0] ? nightLabel(nights[0].date).replace("Night of ", "") : ""}</span>
-            <span>last night</span>
+            <span>{nights.length ? nightLabel(nights[nights.length - 1].date).replace("Night of ", "") : ""}</span>
           </div>
         </section>
         <section className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]">
@@ -95,4 +102,9 @@ export default function Trends() {
       </div>
     </main>
   );
+}
+
+function fmtHours(h: number): string {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 }

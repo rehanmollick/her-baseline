@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { careWords, Header, latestCare, ScreenSkeleton, SendError, SettingsLink } from "@/components/app/common";
+import { careWords, Header, latestCare, nightLabel, ScreenSkeleton, SendError, SettingsLink } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
 import { BigButton, Chevron, PhoneIcon } from "@/components/app/screens";
 import { modeOf, openCheckin, ORB_LABEL, ORB_SUB, ORB_TONE } from "@/components/app/state";
@@ -43,7 +43,7 @@ export default function Today() {
           {ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
-          {mode === "baseline" && last && now - last.t > 36 * 3600_000 ? `No new night since ${fmtShortDate(last.t)}.` : ORB_SUB[mode]}
+          {mode === "baseline" && last && now - last.t > 36 * 3600_000 ? `No new night since the ${nightLabel(last.date).replace("Night", "night")}.` : ORB_SUB[mode]}
         </div>
       </div>
       <div className="mt-5 space-y-3 px-5">

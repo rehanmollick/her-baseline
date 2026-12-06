@@ -4,8 +4,9 @@
 // blood pressure reading whenever she wants, and her care team one tap away.
 // A quiet watch is for the care team only, so nothing here ever hints at one.
 
+import { nightLabel } from "@/components/app/common";
 import { useState, type ReactNode } from "react";
-import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
+import { fmtTime, localDateKey } from "@/lib/format";
 import type { DailyEvent, Night } from "@/lib/types";
 
 export const MOODS = [
@@ -65,7 +66,7 @@ export function LastNightCard({ night, onOpen, now }: { night: Night; onOpen: ()
       <Card>
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{stale ? "Latest night" : "Last night"}</span>
-          <span className="text-[13px] text-muted">{fmtShortDate(night.t)}</span>
+          <span className="text-[13px] text-muted">{nightLabel(night.date).replace("Night of ", "")}</span>
         </div>
         <p className="mt-1.5 text-[17px] font-medium leading-snug text-ink" data-testid="last-night-words">
           {herNightWords(night)}
@@ -249,7 +250,7 @@ export function NightSheet({ night, onClose }: { night: Night; onClose: () => vo
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="night-sheet">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
-        <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{fmtShortDate(night.t)}</div>
+        <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{nightLabel(night.date)}</div>
         <h3 className="font-title mt-1 text-[28px] leading-tight">{herNightWords(night)}</h3>
         <div className="mt-5 grid grid-cols-3 gap-2">
           {[

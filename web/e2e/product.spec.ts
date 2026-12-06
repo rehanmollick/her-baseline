@@ -59,6 +59,11 @@ test("her app: tabs, settings and consent persist", async ({ page }) => {
   for (const [tab, id] of [["Trends", "trends"], ["Check-ins", "checkins"], ["Care team", "care-tab"]]) {
     await page.getByTestId("tabs").getByText(tab).click();
     await expect(page.getByTestId(id)).toBeVisible();
+    if (id === "trends") {
+      // every night of sleep draws as a bar with a height
+      const box = await page.getByTestId("sleep-bar").first().boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThan(10);
+    }
   }
   await page.goto("/app/settings");
   await page.getByTestId("consent-mood").click();
