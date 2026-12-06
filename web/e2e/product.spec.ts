@@ -86,6 +86,9 @@ test("Signal tab: the raw-PPG pipeline on the wearer's real data, drawn as compu
   await expect(raw.getByTestId("motion-bin").first()).toBeAttached();
   await expect(page.getByTestId("shape-features")).toContainText("Reflection index");
   await expect(page.getByTestId("panel-oxygen")).toContainText("Not SpO2");
+  // our heart rate from raw PPG, checked against Sensor Bio's own API value, night by night
+  await expect(page.getByTestId("hr-validation")).toContainText("Sensor Bio API");
+  await expect(page.getByTestId("panel-agreement")).toContainText("still bursts");
   // a simulated mother says plainly that she has no raw signal
   await page.goto("/care/patients/S-02?tab=signal");
   await expect(page.getByTestId("signal-tab")).toContainText("no raw light signal");
