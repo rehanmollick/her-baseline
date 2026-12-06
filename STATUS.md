@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 1:21 AM CT
+- **Accessibility:** WCAG 2 A/AA clean on every main screen of both apps, checked by axe in a new e2e spec.
+  - The muted gray went from #80848c to #63676e, and the alert red from #e5484d to #cf3238, so both pass 4.5:1 contrast on every background they sit on.
+  - The Signal tab's night picker is a real tab list.
+  - Dim captions in the dark panels went from 40–45% to 55% white.
+- **Tests:** e2e 25, unit 30, engine 75. CI is green.
+
 ## Sun Dec 6, 1:10 AM CT
 - **Check-in reminder:** one push to her phone halfway to overdue (6 h, or 2 h for a cuff check), never once the check-in is already the care team's. It shows on the care timeline, not in her feed.
 - **Her check-in reasons in plain words,** e.g. "The shape of your pulse changed on 2 nights, which can come with rising blood pressure".
