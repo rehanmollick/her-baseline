@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 1:35 AM CT
+- **Worklist from the keyboard:** j/k move, a acknowledges, Enter opens. The cursor follows the flag when acknowledging re-sorts the list. There's a hint on desktop and an e2e test.
+- **Engine worker resilience is tested:** after a SIGKILL the next call starts a fresh worker, and a scoring call in flight fails within milliseconds instead of hanging for the 30 s timeout.
+- **Left alone on purpose:** `lib/derive.ts`, `lib/state.ts` and `lib/stats.ts` (about 1,000 lines from the demo-clock era). The app never imports them, but they carry their own passing tests (a port of the engine's state logic), and the brief says to keep the existing tests. Your call whether they go.
+- **Tests:** e2e 27, unit 32, engine 75.
+
 ## Sun Dec 6, 1:31 AM CT
 - **The check-in flow and both sign-in screens are WCAG A/AA clean too.** axe checks the intro, question, cuff and outcome screens inside the severe-reading test.
   - Question progress is a real progressbar.
