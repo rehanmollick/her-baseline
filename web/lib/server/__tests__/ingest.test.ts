@@ -147,6 +147,15 @@ describe("ingest", () => {
     expect(out.status).not.toBe("routed");
   });
 
+  it("recovers from an ingest that stored nights but failed before scoring them: every night is acted on", async () => {
+    const nights = seed["R-34"];
+    const ins = db().prepare("INSERT INTO nights (patient_id, date, t, input, source, ingested_at) VALUES ('R-34', ?, ?, ?, 'seed', ?)");
+    for (const n of nights) ins.run(n.date, n.end_ms, JSON.stringify(n), Date.now()); // stored, never scored
+    await ingest({ patient: "R-34", source: "seed", nights, backfill: true });
+    const events = (db().prepare("SELECT COUNT(*) AS n FROM events WHERE patient_id = 'R-34' AND type = 'night'").get() as { n: number }).n;
+    expect(events).toBe(nights.length);
+  }, 60_000);
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();
