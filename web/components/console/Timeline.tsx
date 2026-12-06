@@ -1,5 +1,6 @@
 "use client";
 
+import { nightLabel } from "@/components/app/common";
 import { MoodFace } from "@/components/her/Daily";
 import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
@@ -9,8 +10,12 @@ const DOT: Record<string, string> = { engine: "#80848c", rules: "#e5484d", her: 
 function text(e: EventView): string {
   const d = e.data ?? {};
   switch (e.type) {
-    case "night":
-      return `Night scored: ${d.level ? `level ${d.level}, ${String(d.reason ?? d.headline)}` : String(d.headline ?? "within her usual range")}`;
+    case "night": {
+      const label = d.date ? nightLabel(String(d.date)) : "Night";
+      if (!d.level) return `${label}: ${String(d.headline ?? "within her usual range").replace(/\.$/, "").toLowerCase()}`;
+      const grade = d.grade === "strong" ? "clear multi-signal change" : d.grade === "mild" ? "mild change" : Number(d.level) >= 2 ? "change" : "one signal, held";
+      return `${label}: ${grade} (level ${d.level}), ${String(d.reason ?? d.headline).replace(/^./, (c) => c.toLowerCase())}`;
+    }
     case "watch_opened":
       return `Quiet watch opened: ${d.reason}`;
     case "checkin_sent":

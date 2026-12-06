@@ -28,7 +28,8 @@ test("the real wearer's two weeks, with the engine's reasoning on his rough nigh
   const nightEvents = d.events.filter((e: { type: string }) => e.type === "night");
   expect(nightEvents.length).toBeGreaterThanOrEqual(14);
   await page.goto("/care/patients/R-01?tab=timeline");
-  await expect(page.getByTestId("timeline")).toContainText("Night scored");
+  await expect(page.getByTestId("timeline")).toContainText("Night of Nov 25: mild change");
+  await expect(page.getByTestId("timeline")).toContainText("Night of Nov 28: clear multi-signal change");
 });
 
 test("patients: search, filter and sort", async ({ page }) => {
