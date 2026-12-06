@@ -44,7 +44,7 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 | POST | `/api/patients/:id/messages` | `{ text }` | Writes to her: her Care team thread, and a notification |
 | GET | `/api/patients/:id/export` | | Every night with its signals and the engine's level, grade, score, confidence and rule |
 | POST | `/api/sync` | `{ patient }` or `{ all: true }` | Pulls from the Sensor Bio API now (posts to `/api/ingest`) |
-| POST | `/api/presenter` | `{ op: "advance" \| "inject" \| "reset" \| "status", patient?, scenario? }` | The simulator's controls. Simulated patients only |
+| POST | `/api/presenter` | `{ op: "advance" \| "inject" \| "reset" \| "status", patient?, scenario? }` | The simulator's controls. `advance` and `inject` touch simulated patients only. `reset` puts everyone back to a clean demo: the simulated mothers on their baseline, real bands rebuilt from their stored nights. It never calls Sensor Bio. |
 
 ## Live and health
 

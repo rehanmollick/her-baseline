@@ -49,7 +49,7 @@ Every endpoint is listed in [`docs/API.md`](docs/API.md).
   - Responses are pseudonymized before anything is stored. Member IDs live only in a gitignored map.
 - **Raw export** (team wearer only): PPG at 50 Hz in green, red and infrared, plus the accelerometer.
   - `engine/herbaseline/ppg` gates by wrist stillness and finds beats on each wavelength.
-  - It keeps only beats that match their burst's median shape, averages a beat template per night, and scores pulse-shape drift against her own nights.
+  - It keeps only beats that match their burst's median shape, averages a beat template per night, and scores pulse-shape drift against her own earlier nights only, never later ones (`engine/tests/test_drift_no_lookahead.py`).
   - It also computes the red/IR ratio of ratios R, shown only as her change from her own median and never on a night the quality gate rejects. It isn't calibrated for this sensor, so it isn't SpO2.
   - `signal_lab.py` records what that pipeline did on every night for the Signal tab.
 
@@ -86,6 +86,8 @@ npm run dev                       # http://localhost:3000  ->  /app and /care
 - **Presenter:** `/presenter` (not linked anywhere) drives the simulator and shows her phone next to the console.
   - *Inject* adds a condition (preeclampsia, mastitis, hemorrhage, heart failure).
   - *+1 night* posts her next night.
+  - *Reset demo* puts everyone back to a clean start. Both simulated mothers go back on their baseline. Real bands are rebuilt from every night we hold, re-scored, and cleared of flags, check-ins and messages. The care line and push subscriptions stay.
+- **Demo and submission docs:** [`docs/demo-path.md`](docs/demo-path.md) (the 90-second click path), [`docs/pitch.md`](docs/pitch.md) (3-minute script and appendix), [`docs/devpost.md`](docs/devpost.md).
 
 | Command | What it does |
 |---|---|
@@ -128,7 +130,7 @@ qa/screens/proof/  screenshots of the current build, item by item, with an index
 
 ## The engine in one paragraph
 
-For each night it takes sleeping heart rate, heart rate variability, breathing rate, skin temperature and blood oxygen. Each is compared with a robust personal baseline (median and MAD over the previous 14 nights, with a noise floor per signal) and signed so that positive means worse. A night counts only when at least two signals are clearly off, or three slightly. "Usually A to B" in the UI is exactly the band the scoring uses, so a sentence can never contradict its flag. Nights under 4.5 hours of total sleep are stepped down one grade rather than silenced, and a hard late workout lowers confidence. Flagged nights are kept out of later baselines so a building illness cannot drag the baseline with it. Beside the baseline there are four plain rules: an absolute limit on one night (sleeping heart rate 110, breathing rate 26) sends a check-in whatever her baseline; the same single signal off three nights running becomes a watch; a value within one display unit of the band edge does not count as moved; and an unanswered check-in gets one reminder on her phone halfway there, then becomes the care team's to chase after 12 hours (4 for a cuff check). A rule set, not a classifier, then names the pattern to decide which questions to ask. Everything the UI says about a flag comes from the explanation object the engine returns.
+For each night it takes sleeping heart rate, heart rate variability, breathing rate, skin temperature and blood oxygen. Each is compared with a robust personal baseline (median and MAD over the previous 14 nights, with a noise floor per signal) and signed so that positive means worse. A signal has moved at 1.25σ from her baseline and is clearly off at 1.5σ. A night counts only when at least two signals are clearly off, or three moved. (At 1.0σ, 31 of 112 healthy volunteers' real nights reached Watch or above; at 1.25σ it's 15, with the three ground-truth nights unchanged.) "Usually A to B" in the UI is exactly the band the scoring uses, so a sentence can never contradict its flag. Nights under 4.5 hours of total sleep are stepped down one grade rather than silenced, and a hard late workout lowers confidence. Flagged nights are kept out of later baselines so a building illness cannot drag the baseline with it. Beside the baseline there are four plain rules: an absolute limit on one night (sleeping heart rate 110, breathing rate 26) sends a check-in whatever her baseline; the same single signal off three nights running becomes a watch; a value within one display unit of the band edge does not count as moved; and an unanswered check-in gets one reminder on her phone halfway there, then becomes the care team's to chase after 12 hours (4 for a cuff check). A rule set, not a classifier, then names the pattern to decide which questions to ask. Everything the UI says about a flag comes from the explanation object the engine returns.
 
 Three real nights from our wearer are regression tests: a few drinks (mild watch), a long drive plus a hard late workout (clear multi-signal flag), and a short late sleep (low confidence, stepped down, never a check-in).
 
@@ -145,11 +147,13 @@ Three real nights from our wearer are regression tests: a few drinks (mild watch
 ## Limits
 
 - Not validated on postpartum patients. The simulated patients show that the logic works on trajectories we wrote ourselves, which is weaker evidence than real cases.
-- The pulse-shape classifier was trained on seated fingertip recordings and reaches a cross-validated AUC of about 0.70, no better than age, sex, BMI and heart rate alone. On real wrist data it abstains, because the wrist pulse during sleep is outside its training data. So the app scores personal pulse-shape drift instead: change against her own pulse-shape baseline, along the direction the classifier learned. Of our wearer's 10 trusted raw-PPG nights one is positive, the night after a few drinks. Drift is unvalidated against cuff readings. It can only suggest a cuff check; it does not measure blood pressure.
+- The pulse-shape classifier was trained on seated fingertip recordings and reaches a cross-validated AUC of about 0.70, no better than age, sex, BMI and heart rate alone. On real wrist data it abstains, because the wrist pulse during sleep is outside its training data. So the app scores personal pulse-shape drift instead: change against her own earlier nights' pulse shape, along the direction the classifier learned. Five of our wearer's trusted raw-PPG nights have enough earlier nights to score; one is positive, the night after a few drinks. Drift is unvalidated against cuff readings. It can only suggest a cuff check; it does not measure blood pressure.
 - Skin temperature is not in the REST API, so only the raw-export wearer has it.
 - New mothers sleep in fragments. The engine pools every sleep session of the day into one night (asleep-time-weighted) and steps nights under 4.5 hours of total sleep down one grade. Raw-signal features still come from the longest session only.
 - The check-in questions and routing rules follow published warning signs (ACOG, AWHONN POST-BIRTH, Maternal Early Warning Criteria) but have not been reviewed by an obstetric team.
-- False-alarm and detection numbers measured by the code are in `web/public/artifacts/engine_stats.json`.
+- False alarms on real nights: 15 of 112 healthy volunteers' nights reach Watch or above, and two of the eight bands end on an open watch. Both show heart rate and breathing more than 2σ above usual.
+  - 40 of the 112 nights (each band's first nights) are scored in hindsight, because a live system would have nothing yet. All 15 watches fall on the 72 scored the live way.
+  - An infection injected onto real nights reaches a check-in by night 3 in 24 of 24 runs (14 of 24 at half size), and 0 of 24 with nothing injected (`web/public/artifacts/hybrid_detection.json`).
 - Sessions are fixed demo accounts (three mothers, three clinicians) on a signed cookie. There is no password or SSO.
-- On the free deploy the disk is ephemeral: a restart re-seeds the database from the real bands' seed and the simulator.
+- On the free deploy the disk is ephemeral: a restart re-seeds the database from the real bands' seed and the simulator. A care line set on the System page goes with it, so set `HB_CARE_LINE` in the host's environment to keep one across deploys.
 - The Sensor Bio stream cache is ephemeral there too, so each band's first sync after a restart is a full pull (about 175 API calls, ~25 s). Later pulls fetch only the last 3 days (about 50 calls). A manual pull within a minute of the last good one is refused.
