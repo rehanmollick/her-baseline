@@ -100,7 +100,11 @@ function statusOf(open: FlagView[], checkinStatus: string | null, lastNight: Nig
     if (top.status === "called") return { ...base, key: "called", word: "Called", tone: "care" };
     return { ...base, key: "routed", word: top.urgency === "emergency" ? "Emergency" : top.urgency === "now" ? "Call now" : "Call today", tone: 3 };
   }
-  if (top.kind === "checkin") return checkinStatus === "waiting" ? { ...base, key: "waiting", word: "Waiting for cuff", tone: 2 } : { ...base, key: "checkin", word: "Check-in sent", tone: 2 };
+  if (top.kind === "checkin") {
+    // past due, what the nurse needs to read is that she hasn't answered
+    if (top.overdue) return { ...base, key: checkinStatus === "waiting" ? "waiting" : "checkin", word: checkinStatus === "waiting" ? "No cuff reading" : "No answer", tone: 2 };
+    return checkinStatus === "waiting" ? { ...base, key: "waiting", word: "Waiting for cuff", tone: 2 } : { ...base, key: "checkin", word: "Check-in sent", tone: 2 };
+  }
   const calm = lastNight && (lastNight.downgraded_from || (lastNight.grade === "mild" && !lastNight.persistent_single));
   return { ...base, key: "watch", word: calm ? (lastNight?.downgraded_from ? "Short night" : "Mild night") : "Watching", tone: calm ? "calm" : 1 };
 }
