@@ -9,6 +9,7 @@ import { DAY_MS } from "@/lib/config";
 import { nameOf, subLineOf } from "@/lib/people";
 import type { Patient, PatientState } from "@/lib/types";
 import { HeroChart } from "@/components/care/HeroChart";
+import { HerFeed } from "@/components/care/HerFeed";
 import { plainHeadline, statusOf, toneColor, watchKind } from "@/components/care/loop";
 
 export function StatusPill({ state, patient, size = "md" }: { state: PatientState; patient: Patient; size?: "md" | "lg" }) {
@@ -57,6 +58,7 @@ export function CareActions({ patientId, state, size = "md" }: { patientId: stri
 }
 
 export function CareSide({ patient, state, t, evidence }: { patient: Patient; state: PatientState; t: number; evidence?: React.ReactNode }) {
+  const live = useLive(patient.id);
   const end = t + 1.5 * DAY_MS;
   const start = end - 10 * DAY_MS;
   return (
@@ -78,11 +80,14 @@ export function CareSide({ patient, state, t, evidence }: { patient: Patient; st
       <p key={plainHeadline(patient, state, t)} className="hb-rise mt-5 text-[1.25rem] font-medium leading-snug text-ink" data-testid="plain-headline">
         {plainHeadline(patient, state, t)}
       </p>
+      <div className="mt-4 empty:hidden">
+        <HerFeed live={live.responses} t={t} compact />
+      </div>
       {evidence ? <div className="mt-5">{evidence}</div> : null}
       <div className="card-night mt-5 px-5 pb-3 pt-4">
         <div className="mb-1 flex items-baseline justify-between">
           <div className="text-[0.9rem] font-medium text-white/85">Her nights vs her usual</div>
-          <div className="text-[0.74rem] text-white/40">up = further from her usual</div>
+          <div className="text-[0.74rem] text-white/40">{patient.source === "simulated" ? "Simulated" : "Real band"} · nightly</div>
         </div>
         <HeroChart patient={patient} t={t} start={start} end={end} height={evidence ? 190 : 250} />
       </div>

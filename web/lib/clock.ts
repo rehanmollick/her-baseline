@@ -8,7 +8,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { CLOCK_SPEEDS } from "./config";
 import { loadIndex } from "./data";
 import { setTzOffsetMin } from "./format";
-import { isCareEvent } from "./types";
+import { isResponse } from "./types";
 import type { Answers, CheckinKind, LiveEvent, Response } from "./types";
 
 const TICK_MS = 50;
@@ -67,7 +67,7 @@ export const DEFAULT_ACK_TEXT = "Acknowledged in the clinician view";
 
 /** Only her own responses (check-in answers and cuff readings), without live care events. */
 export function liveResponses(list: LiveEvent[] | null | undefined): Response[] {
-  return (list ?? []).filter((r): r is Response => !isCareEvent(r));
+  return (list ?? []).filter((r): r is Response => isResponse(r));
 }
 
 // The live state lives on the server (app/api/live). Every window holds a copy, updated by a
@@ -388,6 +388,12 @@ export interface Live {
   addResolved: (text?: string) => void;
   addCheckin: (kind: CheckinKind, answers: Answers, temperatureC?: number | null, quick?: string | null) => void;
   addCuff: (systolic: number, diastolic: number, heartRate?: number | null) => void;
+  /** How she feels today, 1 (rough) to 5 (great). */
+  addMood: (value: number) => void;
+  /** A blood pressure reading she takes on her own, outside any check-in. */
+  addBpLog: (systolic: number, diastolic: number) => void;
+  /** A short message to her care team. */
+  addMessage: (text: string) => void;
   reset: () => void;
 }
 
@@ -448,14 +454,17 @@ export function useLive(patientId: string | null | undefined): Live {
     (text?: string) => add({ t: Math.round(clock.t), type: "care_resolved", text: text ?? "Seen by the care team. Episode closed." }),
     [add],
   );
+  const addMood = useCallback((value: number) => add({ t: Math.round(clock.t), type: "mood", value }), [add]);
+  const addBpLog = useCallback((systolic: number, diastolic: number) => add({ t: Math.round(clock.t), type: "bp_log", systolic, diastolic }), [add]);
+  const addMessage = useCallback((text: string) => add({ t: Math.round(clock.t), type: "her_message", text }), [add]);
   const reset = useCallback(() => {
     if (!patientId) return;
     resetLiveFor(patientId);
   }, [patientId]);
 
   return useMemo(
-    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, reset }),
-    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, reset],
+    () => ({ responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, addMood, addBpLog, addMessage, reset }),
+    [responses, addCheckin, addCuff, addCareAck, addCareOutreach, addPartnerCalled, addNoAnswer, addResolved, addMood, addBpLog, addMessage, reset],
   );
 }
 

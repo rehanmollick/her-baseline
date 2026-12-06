@@ -68,8 +68,28 @@ export interface LiveCareEvent {
   text: string;
 }
 
-/** What the live list may contain: her responses plus live care events. */
-export type LiveEvent = Response | LiveCareEvent;
+/** Her everyday use of the app, outside any check-in: how she feels today, a blood pressure
+ *  reading she logs on her own, a message to her care team. Never part of a check-in's answers. */
+export interface DailyEvent {
+  t: number;
+  type: "mood" | "bp_log" | "her_message";
+  /** mood: 1 (rough) to 5 (great) */
+  value?: number;
+  systolic?: number;
+  diastolic?: number;
+  text?: string;
+}
+
+/** What the live list may contain: her responses, live care events and her everyday events. */
+export type LiveEvent = Response | LiveCareEvent | DailyEvent;
+
+export function isResponse(r: { type: string }): r is Response {
+  return r.type === "checkin" || r.type === "cuff";
+}
+
+export function isDailyEvent(r: { type: string }): r is DailyEvent {
+  return r.type === "mood" || r.type === "bp_log" || r.type === "her_message";
+}
 
 export function isCareEvent(r: { type: string }): r is LiveCareEvent {
   return r.type.startsWith("care_");
@@ -399,6 +419,8 @@ export interface PatientState {
   quick?: string | null;
   /** Thermometer reading she typed in during the check-in, if any (degrees Celsius). */
   temperature_c?: number | null;
+  /** The episode started from a blood pressure reading she logged on her own. */
+  self_logged?: boolean;
 }
 
 export interface StateVector {

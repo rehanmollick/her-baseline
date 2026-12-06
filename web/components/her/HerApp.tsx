@@ -9,11 +9,12 @@ import { careEvents } from "@/components/clinician/patient/model";
 import { useClock, useLive } from "@/lib/clock";
 import { daysPostpartum, fmtShortDate, fmtTime } from "@/lib/format";
 import { RULES } from "@/lib/rules";
-import { liveStateAt as stateAt } from "@/lib/liveState";
-import type { Answers, CheckinKind, Night, Patient, PatientState } from "@/lib/types";
+import { dailyEvents, liveStateAt as stateAt, loggedSitting } from "@/lib/liveState";
+import type { Answers, CheckinKind, DailyEvent, Night, Patient, PatientState } from "@/lib/types";
 import { greeting } from "@/components/mother/copy";
 import { personOf } from "@/lib/people";
 import { Orb, type OrbTone } from "./Orb";
+import { CareTeamCard, CuffIcon, LastNightCard, MessageSheet, MoodCard, moodToday, NightSheet, RowButton, WeekStrip } from "./Daily";
 
 type Screen =
   | { k: "home" }
@@ -23,7 +24,9 @@ type Screen =
   | { k: "cuff"; n: number }
   | { k: "route" }
   | { k: "result" }
-  | { k: "calling"; who: "care" | "911" };
+  | { k: "calling"; who: "care" | "911" }
+  | { k: "log"; n: number }
+  | { k: "logged" };
 
 type Mode = "baseline" | "checkin" | "clear" | "today" | "now" | "emergency" | "seen" | "closed";
 
@@ -119,6 +122,8 @@ export function HerApp({ patient }: { patient: Patient }) {
   const [screen, setScreen] = useState<Screen>({ k: "home" });
   const [answers, setAnswers] = useState<Answers>({});
   const [why, setWhy] = useState(false);
+  const [sheet, setSheet] = useState<null | { k: "night"; night: Night } | { k: "message" }>(null);
+  const daily = useMemo(() => dailyEvents(live.responses, t), [live.responses, t]);
 
   // ---- notifications: a new check-in or a care-team message slides in from the top
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -210,7 +215,15 @@ export function HerApp({ patient }: { patient: Patient }) {
     setScreen({ k: "route" });
   };
 
+  // a reading she takes on her own: the blood pressure rule decides, as in a check-in
+  const saveLog = (sys: number, dia: number) => {
+    live.addBpLog(sys, dia);
+    setScreen({ k: "logged" });
+  };
+  const sitting = loggedSitting(live.responses, t);
+
   const night = lastNight(patient, t);
+  const week = useMemo(() => patient.nights.filter((n) => n.t <= t).slice(-7), [patient.nights, t]);
   const ring = useMemo(
     () =>
       patient.nights
@@ -240,6 +253,13 @@ export function HerApp({ patient }: { patient: Patient }) {
             onCall={(who) => setScreen({ k: "calling", who })}
             onResult={() => setScreen({ k: "result" })}
             state={state}
+            mood={moodToday(daily, t)}
+            onMood={(v) => live.addMood(v)}
+            week={week}
+            onNight={(n) => setSheet({ k: "night", night: n })}
+            onLog={() => setScreen({ k: "log", n: 1 })}
+            onMessage={() => setSheet({ k: "message" })}
+            lastMessage={[...daily].reverse().find((e) => e.type === "her_message") ?? null}
           />
         ) : shown.k === "intro" && spec ? (
           <Intro title={spec.title} needsCuff={needsCuff} onStart={() => setScreen({ k: "q", i: 0 })} onBack={() => setScreen({ k: "home" })} onRough={needsCuff ? null : roughNight} />
@@ -255,6 +275,14 @@ export function HerApp({ patient }: { patient: Patient }) {
           <Rest n={shown.n} onReady={() => setScreen({ k: "cuff", n: shown.n })} onBack={() => setScreen({ k: "home" })} prev={state.cuff} />
         ) : shown.k === "cuff" ? (
           <Cuff n={shown.n} onSave={saveCuff} onBack={() => setScreen({ k: "home" })} />
+        ) : shown.k === "log" ? (
+          <Cuff n={shown.n} title={shown.n === 1 ? "Log a reading" : "Second reading"} onSave={saveLog} onBack={() => setScreen({ k: "home" })} />
+        ) : shown.k === "logged" ? (
+          state.status === "routed" && state.self_logged ? (
+            <Result state={state} mode={mode} onDone={() => setScreen({ k: "home" })} onCall={(who) => setScreen({ k: "calling", who })} onWhy={() => setWhy(true)} />
+          ) : (
+            <Logged sitting={sitting} onAgain={() => setScreen({ k: "log", n: (sitting?.readings.length ?? 0) + 1 })} onDone={() => setScreen({ k: "home" })} />
+          )
         ) : shown.k === "calling" ? (
           <Calling who={shown.who} onEnd={() => setScreen({ k: "home" })} />
         ) : (
@@ -263,6 +291,8 @@ export function HerApp({ patient }: { patient: Patient }) {
       </div>
 
       {why ? <WhySheet state={state} onClose={() => setWhy(false)} /> : null}
+      {sheet?.k === "night" ? <NightSheet night={sheet.night} onClose={() => setSheet(null)} /> : null}
+      {sheet?.k === "message" ? <MessageSheet onSend={(m) => live.addMessage(m)} onClose={() => setSheet(null)} /> : null}
     </div>
   );
 }
@@ -271,7 +301,7 @@ export function HerApp({ patient }: { patient: Patient }) {
 
 function StatusBar({ t }: { t: number }) {
   return (
-    <div className="absolute inset-x-0 top-0 z-30 flex h-[50px] items-center justify-between px-8 pt-1 text-[15px] font-semibold text-ink">
+    <div className="absolute inset-x-0 top-0 z-30 flex h-[50px] items-center justify-between bg-[#fbfaf7]/85 px-8 pt-1 text-[15px] font-semibold text-ink backdrop-blur-md">
       <span className="tnum">{t ? fmtTime(t).replace(/\s?[AP]M/, "") : ""}</span>
       <span className="flex items-center gap-1.5" aria-hidden>
         <svg width="18" height="12" viewBox="0 0 18 12">
@@ -383,7 +413,21 @@ function Home({
   onStart,
   onCall,
   onResult,
+  mood,
+  onMood,
+  week,
+  onNight,
+  onLog,
+  onMessage,
+  lastMessage,
 }: {
+  mood: number | null;
+  onMood: (v: number) => void;
+  week: Night[];
+  onNight: (n: Night) => void;
+  onLog: () => void;
+  onMessage: () => void;
+  lastMessage: DailyEvent | null;
   name: string | null;
   t: number;
   day: number | null;
@@ -410,7 +454,7 @@ function Home({
       </h1>
 
       <div className="mt-4 flex flex-col items-center">
-        <Orb tone={ORB[mode]} size={172} nights={ring} />
+        <Orb tone={ORB[mode]} size={150} nights={ring} />
         <div className="font-title mt-3 text-center text-[30px] leading-tight text-ink" data-testid="orb-label">
           {ORB_LABEL[mode]}
         </div>
@@ -459,32 +503,12 @@ function Home({
           </div>
         ) : null}
 
-        {night ? <LastNight night={night} /> : null}
+        {night ? <LastNightCard night={night} onOpen={() => onNight(night)} /> : null}
+        <MoodCard today={mood} onPick={onMood} />
+        {mode !== "checkin" ? <RowButton icon={<CuffIcon />} title="Log a blood pressure reading" sub="Anytime. Your care team sees it." onClick={onLog} testid="log-bp" /> : null}
+        {week.length ? <WeekStrip nights={week} onOpen={onNight} /> : null}
+        <CareTeamCard onMessage={onMessage} onCall={() => onCall("care")} lastMessage={lastMessage} />
       </div>
-    </div>
-  );
-}
-
-function LastNight({ night }: { night: Night }) {
-  const sig = (k: string) => night.result.signals.find((s) => s.key === k);
-  const hr = sig("hr");
-  const temp = sig("temp");
-  const items = [
-    { label: "Sleep", value: `${Math.floor(night.asleep_hours)}:${String(Math.round((night.asleep_hours % 1) * 60)).padStart(2, "0")}`, ok: true },
-    { label: "Heart", value: night.hr !== null ? `${Math.round(night.hr)}` : "–", ok: !hr || hr.direction !== "worse" },
-    { label: "Temp", value: temp ? (Math.abs(temp.delta) < 0.05 ? "±0.0°" : `${temp.delta > 0 ? "+" : "−"}${Math.abs(temp.delta).toFixed(1)}°`) : "–", ok: !temp || temp.direction !== "worse" },
-  ];
-  return (
-    <div className="grid grid-cols-3 gap-2" data-testid="last-night">
-      {items.map((x) => (
-        <div key={x.label} className="rounded-[18px] bg-white px-3 py-3 ring-1 ring-black/5">
-          <div className="text-[12px] font-medium text-muted">{x.label}</div>
-          <div className="tnum mt-0.5 flex items-center gap-1.5 text-[20px] font-semibold text-ink">
-            {x.value}
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: x.ok ? "#3fa37c" : "#ec7a45" }} />
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -600,7 +624,7 @@ function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => void; on
   );
 }
 
-function Cuff({ n, onSave, onBack }: { n: number; onSave: (sys: number, dia: number) => void; onBack: () => void }) {
+function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number) => void; onBack: () => void; title?: string }) {
   const [sys, setSys] = useState("");
   const [dia, setDia] = useState("");
   const [field, setField] = useState<"sys" | "dia">("sys");
@@ -648,7 +672,7 @@ function Cuff({ n, onSave, onBack }: { n: number; onSave: (sys: number, dia: num
       }
     >
       <div className="mt-4">
-        <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Reading {n}</div>
+        <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{title ?? `Reading ${n}`}</div>
         <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">What does your cuff say?</h2>
       </div>
       <div className="mt-6 flex items-stretch gap-2">
@@ -743,6 +767,39 @@ function Result({ state, mode, onDone, onCall, onWhy }: { state: PatientState; m
         ) : null}
         <BigButton tone={mode === "today" || urgent ? "soft" : "ink"} onClick={onDone} testid="result-done">
           {mode === "today" || urgent ? "Back" : "Done"}
+        </BigButton>
+      </div>
+    </div>
+  );
+}
+
+function Logged({ sitting, onAgain, onDone }: { sitting: ReturnType<typeof loggedSitting>; onAgain: () => void; onDone: () => void }) {
+  const lvl = sitting?.outcome.level ?? 1;
+  const again = lvl === 2;
+  return (
+    <div className="flex h-full flex-col px-6 pb-8 pt-[70px]" data-testid="logged" data-level={lvl}>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <Orb tone={again ? "checkin" : "baseline"} size={120} />
+        <h2 className="font-title mt-8 text-[36px] leading-[1.05] text-ink" data-testid="logged-title">
+          {again ? "Take one more reading" : "Saved. In range."}
+        </h2>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {sitting?.readings.map((r, k) => (
+            <span key={k} className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-black/5">
+              {r.systolic}/{r.diastolic}
+            </span>
+          ))}
+        </div>
+        <p className="mt-4 text-[16px] text-muted">{again ? "Rest 5 minutes, then repeat." : "Your care team can see it."}</p>
+      </div>
+      <div className="space-y-2">
+        {again ? (
+          <BigButton onClick={onAgain} testid="log-again">
+            Take second reading
+          </BigButton>
+        ) : null}
+        <BigButton tone={again ? "soft" : "ink"} onClick={onDone} testid="logged-done">
+          Done
         </BigButton>
       </div>
     </div>

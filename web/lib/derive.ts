@@ -4,7 +4,7 @@ import { ENGINE_Z_MILD, ENGINE_Z_STRONG } from "./config";
 import { capitalize, fmtRelative, lowerFirst } from "./format";
 import { RULES } from "./rules";
 import { stateAt } from "./state";
-import { isCareEvent } from "./types";
+import { isCareEvent, isResponse } from "./types";
 import type {
   CareEvent,
   Night,
@@ -555,7 +555,7 @@ export interface PatientEvent {
 
 /** Responses that count at time t: live ones replace the script once any exist. */
 export function effectiveResponses(p: PatientIndex, t: number, live: LiveEvent[]): { list: Response[]; live: boolean } {
-  const lv = live.filter((r): r is Response => !isCareEvent(r) && r.t <= t);
+  const lv = live.filter((r): r is Response => isResponse(r) && r.t <= t);
   if (lv.length) return { list: [...lv].sort((a, b) => a.t - b.t), live: true };
   return { list: (p.scripted ?? []).filter((r) => r.t <= t).sort((a, b) => a.t - b.t), live: false };
 }

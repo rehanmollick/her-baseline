@@ -14,6 +14,7 @@ import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import type { Night, Patient, PatientState } from "@/lib/types";
 import { Drawer } from "./Drawer";
+import { HerFeed } from "./HerFeed";
 import { devOf, HeroChart, movedKeys, SERIES, type SeriesKey } from "./HeroChart";
 import { loopSteps, plainHeadline, statusOf, toneColor, watchKind, type Step } from "./loop";
 import { nameOf, subLineOf } from "@/lib/people";
@@ -99,6 +100,10 @@ export function PatientPage({ id }: { id: string }) {
         {plainHeadline(patient, state, t)}
       </p>
 
+      <div className="mt-5 empty:hidden">
+        <HerFeed live={live.responses} t={t} />
+      </div>
+
       {/* the loop */}
       <Stepper steps={steps} />
 
@@ -112,7 +117,7 @@ export function PatientPage({ id }: { id: string }) {
       </section>
 
       {/* tiles */}
-      {night ? <Tiles patient={patient} night={night} t={t} /> : null}
+      {night ? <Tiles patient={patient} night={night} t={t} threshold={index?.pulse_threshold} /> : null}
 
       {patient.source === "real" ? <SyncButton id={patient.id} className="mt-6" /> : null}
 
@@ -140,13 +145,7 @@ export function PatientPage({ id }: { id: string }) {
 // ---------------------------------------------------------------- the loop as steps
 
 function Stepper({ steps }: { steps: Step[] }) {
-  if (!steps.length) {
-    return (
-      <div className="mt-6 flex items-center gap-3 text-[0.95rem] text-muted" data-testid="stepper">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#3fa37c]" /> Nothing to do. On her baseline.
-      </div>
-    );
-  }
+  if (!steps.length) return <div data-testid="stepper" />;
   return (
     <ol className="no-scrollbar mt-7 flex items-start overflow-x-auto pb-1" data-testid="stepper">
       {steps.map((s, i) => {
@@ -188,7 +187,16 @@ function valueOf(n: Night, key: SeriesKey): number | null {
   return typeof v === "number" ? v : null;
 }
 
-function Tiles({ patient, night, t }: { patient: Patient; night: Night; t: number }) {
+/** What a tile's number means against her own usual, in three words or fewer. */
+export function plainDev(key: string, z: number, up: boolean, threshold = 2): string {
+  if (key === "pulse") return z >= threshold * 1.5 ? "Well outside usual" : z >= threshold ? "Outside her usual" : "Her usual shape";
+  const a = Math.abs(z);
+  if (a < 1) return "Her usual";
+  const dir = up ? "above" : "below";
+  return a >= 2 ? `Well ${dir} usual` : `${dir[0].toUpperCase()}${dir.slice(1)} her usual`;
+}
+
+function Tiles({ patient, night, t, threshold }: { patient: Patient; night: Night; t: number; threshold?: number }) {
   const moved = movedKeys(night.result.level >= 1 ? night : null);
   const available = SERIES.filter((s) => valueOf(night, s.key) !== null && s.key !== ("spo2" as string));
   const order = [...available].sort((a, b) => Number(moved.includes(b.key)) - Number(moved.includes(a.key)));
@@ -212,9 +220,12 @@ function Tiles({ patient, night, t }: { patient: Patient; night: Night; t: numbe
                 {Math.abs(z) < 1 ? "→" : up ? "↑" : "↓"}
               </span>
             </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="tnum text-[1.9rem] font-semibold leading-none tracking-tight">{v.toFixed(meta.digits)}</span>
-              <span className="text-[0.78rem] text-muted">{meta.unit.replace("breaths/min", "/min")}</span>
+            <div className="mt-1.5 text-[1.3rem] font-semibold leading-tight tracking-tight" style={{ color: worse ? "#b4232b" : "#16171a" }} data-testid={`tile-words-${s.key}`}>
+              {plainDev(s.key, z, up, threshold)}
+            </div>
+            <div className="tnum mt-0.5 text-[0.8rem] text-muted">
+              {s.key === "pulse" ? "from raw PPG" : `${v.toFixed(meta.digits)} ${meta.unit.replace("breaths/min", "/min")}`}
+              {sig && s.key !== "pulse" ? <span> · usually {sig.usual_low.toFixed(meta.digits)}–{sig.usual_high.toFixed(meta.digits)}</span> : null}
             </div>
             <Spark values={vals} band={sig ? [sig.usual_low, sig.usual_high] : null} color={worse ? "#e5484d" : "#16171a"} threshold={s.key === "pulse" ? 2 : null} />
           </div>
@@ -268,8 +279,8 @@ function Why({ patient, state, night, threshold }: { patient: Patient; state: Pa
           ))}
           {night?.pulse_drift !== null && night?.pulse_drift !== undefined ? (
             <li className="tnum">
-              pulse-shape drift {night.pulse_drift.toFixed(1)}
-              {threshold ? `, flags at ${threshold}` : ""}
+              Pulse shape (from raw PPG): {plainDev("pulse", night.pulse_drift, true, threshold ?? 2).toLowerCase()}
+              <span className="text-muted"> (drift {night.pulse_drift.toFixed(1)}{threshold ? `, flags at ${threshold}` : ""})</span>
             </li>
           ) : null}
         </ul>

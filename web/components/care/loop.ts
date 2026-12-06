@@ -4,7 +4,7 @@
 import { CHIP } from "@/components/her/HerApp";
 import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
-import { isCareEvent } from "@/lib/types";
+import { isCareEvent, isResponse } from "@/lib/types";
 import type { CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response } from "@/lib/types";
 
 export type Tone = 0 | 1 | 2 | 3 | "care" | "calm";
@@ -218,8 +218,8 @@ export function loopSteps(p: Patient, s: PatientState, t: number, live: LiveEven
   }
   const kind = s.episode?.kind ?? null;
   const spec = kind ? RULES.checkins[kind] : null;
-  out.push({ key: "sent", t: epStart, label: spec?.needs_cuff ? "Cuff requested" : "Check-in sent", tone: 2, done: true });
-  const mine = live.filter((r): r is Response => !isCareEvent(r) && r.t >= epStart && r.t <= t).sort((a, b) => a.t - b.t);
+  out.push({ key: "sent", t: epStart, label: s.self_logged ? "She logged a reading" : spec?.needs_cuff ? "Cuff requested" : "Check-in sent", tone: 2, done: true });
+  const mine = live.filter((r): r is Response => isResponse(r) && r.t >= epStart && r.t <= t).sort((a, b) => a.t - b.t);
   const ans = [...mine].reverse().find((r) => r.type === "checkin");
   if (ans && ans.type === "checkin") {
     const yesQ = spec ? spec.questions.filter((q) => ans.answers[q.id]) : [];

@@ -108,11 +108,15 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
           </clipPath>
         </defs>
 
-        {/* her usual */}
-        <rect x={padL} y={y(1)} width={W - padL - padR} height={y(-1) - y(1)} rx={10} fill="url(#hb-band)" />
-        <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="#fff" strokeOpacity="0.12" strokeDasharray="2 5" />
-        <text x={padL + 10} y={y(1) + 15} fill="#fff" fillOpacity="0.38" fontSize="11" fontWeight="500" letterSpacing="0.06em">
-          HER USUAL
+        {/* her usual: a clear green band, labelled where the lines have not reached yet */}
+        <rect x={padL} y={y(1)} width={W - padL - padR} height={y(-1) - y(1)} rx={10} fill="#3fa37c" fillOpacity="0.16" data-testid="usual-band" />
+        <line x1={padL} x2={W - padR} y1={y(1)} y2={y(1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
+        <line x1={padL} x2={W - padR} y1={y(-1)} y2={y(-1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
+        <text x={W - padR - 10} y={(y(1) + y(-1)) / 2 + 4} textAnchor="end" fill="#8fe0b8" fillOpacity="0.95" fontSize="12" fontWeight="600" letterSpacing="0.04em" stroke="#141519" strokeWidth="5" strokeOpacity="0.9" paintOrder="stroke">
+          Her usual range
+        </text>
+        <text x={padL + 2} y={padT - 10} fill="#fff" fillOpacity="0.5" fontSize="11.5" fontWeight="500">
+          ↑ further from her usual
         </text>
 
         {/* flagged nights glow */}

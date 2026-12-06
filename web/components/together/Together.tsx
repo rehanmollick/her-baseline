@@ -27,7 +27,7 @@ function eventLine(r: LiveEvent): { who: string; text: string } {
   if (r.type === "care_noanswer") return { who: "Her phone", text: "She called the care line and nobody picked up." };
   if (r.type === "care_ack") return { who: "Care team", text: "Acknowledged" };
   if (r.type === "care_outreach") return { who: "Care team", text: r.text };
-  return { who: "Care team", text: r.text };
+  return { who: "Care team", text: ("text" in r && r.text) || "" };
 }
 
 function ClinicianSeat({ p, state, t, live }: { p: Patient; state: PatientState; t: number; live: Live }) {
