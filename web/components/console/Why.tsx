@@ -29,7 +29,34 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
             <span className="font-semibold">{night ? nightLabel(night.date) : ""} · {r.headline}</span>
             <span className="tnum text-muted">score {r.score} · grade {r.grade} · level {r.level}</span>
           </div>
-          <div className="overflow-x-auto">
+          {/* on a phone: one stacked row per signal */}
+          <ul className="tnum divide-y divide-black/[0.05] sm:hidden" data-testid="why-list">
+            {r.signals.map((s) => (
+              <li key={s.key} className="py-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{s.label}</span>
+                  <span style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
+                    {Math.abs(s.z).toFixed(2)} σ {s.value >= s.baseline_median ? "above" : "below"}
+                  </span>
+                </div>
+                <div className="text-[0.82rem] text-ink-2">
+                  {s.value} {s.unit.replace("breaths/min", "/min")} · usual {s.usual_low}–{s.usual_high}
+                </div>
+              </li>
+            ))}
+            {night?.pulse_drift !== undefined && night?.pulse_drift !== null ? (
+              <li className="py-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">Pulse shape (raw PPG)</span>
+                  <span style={{ color: night.pulse_screen_positive ? "#b4232b" : undefined }}>
+                    {night.pulse_screen_positive ? "past" : "under"} {threshold ?? 2}
+                  </span>
+                </div>
+                <div className="text-[0.82rem] text-ink-2">drift {night.pulse_drift.toFixed(2)} against her own beats</div>
+              </li>
+            ) : null}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[520px] text-left" data-testid="why-table">
               <thead className="text-[0.72rem] uppercase tracking-[0.05em] text-muted">
                 <tr>
