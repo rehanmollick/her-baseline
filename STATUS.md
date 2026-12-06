@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Sun Dec 6, 1:44 AM CT
+- **Check-ins tab:** each check-in says why it was sent ("Sent because: …"), and an unanswered one past due reads "No answer for 14 h: reach out", matching the flag card. The overdue rule is computed on the server, the same one the sweep uses.
+- **Live stream:**
+  - A dead connection now unsubscribes on the next heartbeat instead of throwing from a timer.
+  - The System page shows open live connections.
+  - A test checks that closing a tab releases its connection.
+- **Sensor Bio etiquette:** a manual pull within a minute of the last good one is refused (each pull is about 50 API calls). Checked on the live site: one R-05 pull went through, and the immediate second was refused.
+- **Found on the live site:** each band's first pull after a deploy is a full-history pull (177 calls, 26 s), because the free plan's disk is ephemeral and the stream cache starts empty. Fixing it needs either a persistent disk or shipping the pseudonymized streams in the image. Documented, not changed.
+- **Tests:** e2e 29, unit 34, engine 75.
+
 ## Sun Dec 6, 1:35 AM CT
 - **Worklist from the keyboard:** j/k move, a acknowledges, Enter opens. The cursor follows the flag when acknowledging re-sorts the list. There's a hint on desktop and an e2e test.
 - **Engine worker resilience is tested:** after a SIGKILL the next call starts a fresh worker, and a scoring call in flight fails within milliseconds instead of hanging for the 30 s timeout.
