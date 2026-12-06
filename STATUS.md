@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 4:56 AM CT
+- **Privacy: the engine's data files were public.** `/artifacts/patients/R-05.json` and the rest (the real bands' pseudonymized nights, raw-PPG summaries) could be downloaded without signing in, because static files skip the API's session checks.
+  - A Next proxy now requires a clinician session for `/artifacts/*`. Verified live: anonymous requests get 401.
+  - An e2e test covers anonymous users, mothers and clinicians.
+- **Removed** the five create-next-app placeholder icons from `public/`.
+
 ## Sun Dec 6, 4:50 AM CT
 - **An overdue check-in on the console has a "Message her" action** that opens the conversation (e2e test).
 - **Closed flags** keep their notes without a note box inviting more.
