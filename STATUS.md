@@ -19,7 +19,7 @@ A separate agent reviewed it as a Sensor Bio engineer would: the API use, raw-PP
 **Not changed: about the engine's scoring, which you asked me to keep. These are for your decision:**
 1. **Pulse-shape drift is computed leave-one-out over all her nights, future ones included** (`build.py:237,246`). The earlier-nights-only version is computed but unused. The threshold of 2.0 treats correlated features as independent, and the only positive night is also her highest-heart-rate night (a likely confound).
 2. **The engine flags normal nights too often:** a 1σ "moved" threshold. The reviewer's null simulation marked 12–13% of perfectly steady nights mild or strong. The project's own figures: 6.9% watches per night in the healthy simulation, 26% of real-band nights. Suggested: calibrate to a target false-watch rate per week, with a small-sample spread correction and a persistence requirement.
-3. **Re-scoring:** every ingest re-scores her whole history, so past grades can change silently. Suggested: log re-grades as events, with an engine version.
+3. **Re-scoring:** every ingest re-scores her whole history, so past grades can change. *Done since:* each re-grade is now logged on the care timeline ("re-scored as more nights came in: level 0 → 1"), with a unit test. An engine version on each result is still open.
 
 **The reviewer was impressed by:**
 - the GET-only allowlist client, with pseudonymization on arrival;

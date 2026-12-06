@@ -174,6 +174,18 @@ describe("ingest", () => {
     expect(pushLog().filter((x) => x.patient === "R-01").length).toBe(before); // and she was never pushed about it
   }, 60_000);
 
+  it("an older night whose grade moves when later nights arrive is logged, not changed silently", async () => {
+    const before = (db().prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'night_regraded'").get() as { n: number }).n;
+    // re-score R-34's history with one older night made unmistakably different: its grade moves
+    const nights = seed["R-34"];
+    const old = nights[2];
+    await ingest({ patient: "R-34", source: "sensorbio", nights: [nights[nights.length - 1]] });
+    db().prepare("UPDATE nights SET input = ? WHERE patient_id = 'R-34' AND date = ?").run(JSON.stringify({ ...old, hr: 118 }), old.date);
+    await ingest({ patient: "R-34", source: "sensorbio", nights: [nights[nights.length - 1]] });
+    const after = (db().prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'night_regraded'").get() as { n: number }).n;
+    expect(after).toBeGreaterThan(before);
+  }, 60_000);
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();

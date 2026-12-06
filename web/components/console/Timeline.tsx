@@ -24,6 +24,8 @@ function text(e: EventView): string {
       return `Quiet watch opened: ${d.reason}`;
     case "checkin_sent":
       return `Check-in sent to her phone: ${d.reason}`;
+    case "night_regraded":
+      return `${d.date ? nightLabel(String(d.date)) : "A night"} re-scored as more nights came in: level ${d.from} → ${d.to} (${d.grade})`;
     case "band_silent":
       return "No night from her band in over a day: she was asked to check it is charged and worn";
     case "checkin_withheld":

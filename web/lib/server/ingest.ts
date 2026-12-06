@@ -111,6 +111,7 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
   // 3 and 4. store results, then act on what is new
   const added = incoming.map((n) => n.date).filter((dt) => !before.has(dt));
   const changed: string[] = [];
+  const fresh0 = new Set(incoming.map((n) => n.date));
   let events = 0;
   tx(() => {
     const set = d.prepare("UPDATE nights SET result = ?, level = ?, grade = ?, score = ? WHERE patient_id = ? AND date = ?");
@@ -118,7 +119,11 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
       const r = results[i];
       set.run(JSON.stringify(r), r.level, r.grade, r.score, pid, n.date);
       const old = before.get(n.date);
-      if (old !== undefined && old !== null && old !== r.level) changed.push(n.date);
+      if (old !== undefined && old !== null && old !== r.level) {
+        changed.push(n.date);
+        // an older night's grade can move when her baseline gains nights: say so, never silently
+        if (!fresh0.has(n.date)) addEvent(pid, now, "night_regraded", "engine", { date: n.date, from: old, to: r.level, grade: r.grade });
+      }
     });
     // act only on nights that arrived now: history that merely re-scored never re-sends a check-in.
     // And only on her current night: sync re-posts recent days, and an older night that re-scored or
