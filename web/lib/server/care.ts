@@ -144,6 +144,8 @@ function routedReason(answers: Answers | null, readings: { systolic: number; dia
 }
 
 /** Run the clinical rules over everything she has given for this check-in, and act on the outcome. */
+const URGENCY_RANK = (u: unknown): number => (u === "emergency" ? 3 : u === "now" ? 2 : u === "same_day" ? 1 : 0);
+
 function evaluate(cid: number, t: number): Row {
   const d = db();
   const c = d.prepare("SELECT * FROM checkins WHERE id = ?").get(cid) as Row;
@@ -162,8 +164,24 @@ function evaluate(cid: number, t: number): Row {
   }
   if (status === "routed" && flag) {
     const reason = routedReason(answers, readings, (c.temperature_c as number | null) ?? null);
-    d.prepare("UPDATE flags SET kind = 'routed', level = 3, urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(o.emergency_first ? "emergency" : o.urgency, reason, t, flag.id as number);
-    addEvent(pid, t, "routed", "rules", { flag: flag.id, checkin: cid, urgency: o.urgency, emergency_first: Boolean(o.emergency_first), route: o.route, criterion: o.criterion, reason });
+    const urgency = o.emergency_first ? "emergency" : o.urgency;
+    if (c.status !== "routed") {
+      // first routing: the check-in becomes a call for the care team
+      d.prepare("UPDATE flags SET kind = 'routed', level = 3, urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(urgency, reason, t, flag.id as number);
+      addEvent(pid, t, "routed", "rules", { flag: flag.id, checkin: cid, urgency: o.urgency, emergency_first: Boolean(o.emergency_first), route: o.route, criterion: o.criterion, reason });
+    } else if (URGENCY_RANK(urgency) > URGENCY_RANK(flag.urgency)) {
+      // a later reading that is more urgent: back in front of the care team; a closed flag stays closed and a new one opens
+      if (flag.status === "resolved") {
+        const fid = Number(d.prepare("INSERT INTO flags (patient_id, kind, checkin_id, level, urgency, reason, opened_at, updated_at) VALUES (?, 'routed', ?, 3, ?, ?, ?, ?)").run(pid, cid, urgency, reason, t, t).lastInsertRowid);
+        addEvent(pid, t, "routed", "rules", { flag: fid, checkin: cid, urgency: o.urgency, emergency_first: Boolean(o.emergency_first), route: o.route, criterion: o.criterion, reason, escalated: true });
+      } else {
+        d.prepare("UPDATE flags SET urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(urgency, reason, t, flag.id as number);
+        addEvent(pid, t, "routed", "rules", { flag: flag.id, checkin: cid, urgency: o.urgency, emergency_first: Boolean(o.emergency_first), route: o.route, criterion: o.criterion, reason, escalated: true });
+      }
+    } else if (flag.status !== "resolved") {
+      // no more urgent: the latest readings, without resetting what the care team has done
+      d.prepare("UPDATE flags SET reason = ?, updated_at = ? WHERE id = ?").run(reason, t, flag.id as number);
+    }
   } else if (status === "reassured" && flag && flag.status !== "resolved") {
     resolveFlag(flag.id as number, t, `Stood down by the rules: ${o.route ?? "in range"}`, "rules", pid);
   }
@@ -222,7 +240,7 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
       if ((o.level ?? 0) >= 3) {
         const reason = `Logged ${s}/${di} on her own`;
         const existing = openFlag(patient, ["routed"]);
-        const rank = (u: unknown) => (u === "emergency" ? 3 : u === "now" ? 2 : u === "same_day" ? 1 : 0);
+        const rank = URGENCY_RANK;
         if (!existing) {
           const fid = Number(d.prepare("INSERT INTO flags (patient_id, kind, level, urgency, reason, opened_at, updated_at) VALUES (?, 'routed', 3, ?, ?, ?, ?)").run(patient, o.urgency, reason, t, t).lastInsertRowid);
           addEvent(patient, t, "routed", "rules", { flag: fid, urgency: o.urgency, route: o.route, criterion: o.criterion, reason, self_logged: true, readings: sitting, heart_rate: body.heart_rate ?? null });

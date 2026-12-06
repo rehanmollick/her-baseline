@@ -9,7 +9,7 @@ process.env.HB_DB_PATH = join(mkdtempSync(join(tmpdir(), "hb-")), "test.db");
 const { closeDb, db } = await import("../db");
 const { ingest } = await import("../ingest");
 const { ensurePatients } = await import("../registry");
-const { answerCheckin, actOnFlag, sweepOverdue } = await import("../care");
+const { answerCheckin, actOnFlag, sweepOverdue, addReading } = await import("../care");
 const { flags } = await import("../read");
 
 type Night = Record<string, unknown> & { date: string; end_ms: number };
@@ -117,6 +117,25 @@ describe("ingest", () => {
     sweepOverdue();
     const types = (db().prepare("SELECT type FROM events WHERE json_extract(data, '$.checkin') = ? ORDER BY id").all(cid) as { type: string }[]).map((e) => e.type);
     expect(types).toContain("checkin_overdue");
+  });
+
+  it("a routed check-in escalates only when a later reading is more urgent, and never undoes the care team's work", () => {
+    const cid = Number(db().prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES ('R-07', 'hypertensive', '2026-12-01', ?)").run(Date.now()).lastInsertRowid);
+    db().prepare("INSERT INTO flags (patient_id, kind, checkin_id, level, reason, opened_at, updated_at) VALUES ('R-07', 'checkin', ?, 2, 'test', ?, ?)").run(cid, Date.now(), Date.now());
+    const flag = () => db().prepare("SELECT id, status, urgency FROM flags WHERE checkin_id = ? ORDER BY id DESC LIMIT 1").get(cid) as { id: number; status: string; urgency: string };
+    answerCheckin(cid, { answers: { headache: false, vision: false, upper_pain: false, swelling: false } });
+    addReading("R-07", { systolic: 150, diastolic: 95, checkin: cid });
+    addReading("R-07", { systolic: 148, diastolic: 94, checkin: cid });
+    expect(flag()).toMatchObject({ status: "new", urgency: "same_day" });
+    actOnFlag(flag().id, { action: "acknowledge" }, "jlee");
+    addReading("R-07", { systolic: 152, diastolic: 96, checkin: cid }); // no more urgent
+    expect(flag()).toMatchObject({ status: "acknowledged", urgency: "same_day" });
+    addReading("R-07", { systolic: 166, diastolic: 112, checkin: cid }); // severe: escalate
+    expect(flag()).toMatchObject({ status: "new", urgency: "now" });
+    const first = flag().id;
+    actOnFlag(first, { action: "resolve" }, "jlee");
+    addReading("R-07", { systolic: 168, diastolic: 112, checkin: cid }); // same urgency after resolve: stays closed
+    expect(flag()).toMatchObject({ id: first, status: "resolved" });
   });
 
   it("survives a restart: close the database and everything is still there", () => {
