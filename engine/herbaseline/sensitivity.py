@@ -12,7 +12,7 @@ import datetime as dt
 import json
 from typing import Any
 
-from . import config, features
+from . import config
 from .build import _simulate, prepare_real_nights, pulse_threshold
 from .engine import core, levels, patterns, run
 from .sim.generator import SimPatient

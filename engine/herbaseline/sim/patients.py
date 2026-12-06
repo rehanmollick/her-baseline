@@ -1,7 +1,6 @@
 """The four simulated patients in the demo ward. All values are synthetic and labeled Simulated."""
 from __future__ import annotations
 
-import datetime as dt
 from typing import Any
 
 from .generator import Condition, SimPatient, at, load_shape, logistic_ramp, shape_value

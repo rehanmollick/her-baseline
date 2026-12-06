@@ -20,7 +20,6 @@ import numpy as np
 from .. import config, export, features
 from ..engine.intraday import detect_fast_pattern
 from . import band as BD
-from . import beats as B
 
 OUT = config.ARTIFACTS_DIR / "daytime_ppg.json"
 TZ = dt.timezone(dt.timedelta(hours=-6))

@@ -15,7 +15,7 @@ from typing import Any
 
 from . import config
 from .build import _simulate, pulse_threshold
-from .sim.generator import TZ, SimPatient
+from .sim.generator import SimPatient
 from .sim.patients import build_sim_patients
 
 N_SEEDS = 200
