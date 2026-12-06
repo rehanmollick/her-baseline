@@ -15,7 +15,7 @@ function text(e: EventView): string {
   const d = e.data ?? {};
   switch (e.type) {
     case "night": {
-      const label = d.date ? nightLabel(String(d.date)) : "Night";
+      const label = (d.date ? nightLabel(String(d.date)) : "Night") + (d.late ? " (arrived late, not acted on)" : "");
       if (!d.level) return `${label}: ${String(d.headline ?? "within her usual range").replace(/\.$/, "").toLowerCase()}`;
       const grade = d.grade === "strong" ? "clear multi-signal change" : d.grade === "mild" ? "mild change" : Number(d.level) >= 2 ? "change" : "one signal, held";
       return `${label}: ${grade} (level ${d.level}), ${String(d.reason ?? d.headline).replace(/^./, (c) => c.toLowerCase())}`;

@@ -10,7 +10,8 @@
 // One patient's ingests run one at a time; different patients run in parallel.
 
 import { publish } from "./bus";
-import { applyFastPattern, applyNight } from "./care";
+import { addEvent, applyFastPattern, applyNight } from "./care";
+import { nightReason } from "./words";
 import { db, tx } from "./db";
 import { fastPattern, score, type EngineNight, type EngineResult } from "./engine";
 
@@ -116,12 +117,23 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
       const old = before.get(n.date);
       if (old !== undefined && old !== null && old !== r.level) changed.push(n.date);
     });
-    // act only on nights that arrived now: history that merely re-scored never re-sends a check-in
+    // act only on nights that arrived now: history that merely re-scored never re-sends a check-in.
+    // And only on her current night: sync re-posts recent days, and an older night that re-scored or
+    // arrived late must not expire today's check-in or ask about the past. It is logged, not acted on.
     const fresh = new Set(incoming.map((n) => n.date));
+    const latestBefore = [...before.keys()].sort().pop() ?? "";
     all.forEach((n, i) => {
       if (!fresh.has(n.date)) return;
       if (before.has(n.date) && before.get(n.date) === results[i].level) return;
-      events += applyNight(pid, n, results[i] as EngineResult, req.backfill ? Number(n.end_ms) : now, Boolean(req.backfill));
+      const r = results[i] as EngineResult;
+      if (n.date < latestBefore) {
+        if (!before.has(n.date)) {
+          addEvent(pid, now, "night", "engine", { date: n.date, level: r.level, grade: r.grade, score: r.score, headline: r.headline, reason: r.level ? nightReason(r) : null, late: true });
+          events++;
+        }
+        return;
+      }
+      events += applyNight(pid, n, r, req.backfill ? Number(n.end_ms) : now, Boolean(req.backfill));
     });
   });
 

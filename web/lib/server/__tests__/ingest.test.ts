@@ -93,6 +93,23 @@ describe("ingest", () => {
     expect((db().prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'checkin_reminded' AND json_extract(data, '$.checkin') = ?").get(cid) as { n: number }).n).toBe(1);
   });
 
+  it("acts only on her current night: an older night that arrives late or re-scores is logged, not acted on", async () => {
+    const nights = seed["R-21"];
+    const gap = nights[nights.length - 3];
+    await ingest({ patient: "R-21", source: "seed", nights: nights.filter((n) => n !== gap), backfill: true });
+    const count = () => (db().prepare("SELECT COUNT(*) AS n FROM checkins WHERE patient_id = 'R-21'").get() as { n: number }).n;
+    const before = count();
+    // the missing night arrives late, and over the absolute heart-rate limit
+    await ingest({ patient: "R-21", source: "sensorbio", nights: [{ ...gap, hr: 118 }] });
+    expect(count()).toBe(before);
+    const late = db().prepare("SELECT json_extract(data, '$.late') AS late FROM events WHERE patient_id = 'R-21' AND type = 'night' AND json_extract(data, '$.date') = ?").get(gap.date) as { late: number } | undefined;
+    expect(late?.late).toBe(1);
+    // an older night already stored is re-posted with a value that changes its level
+    const older = nights[nights.length - 4];
+    await ingest({ patient: "R-21", source: "sensorbio", nights: [{ ...older, hr: 118 }] });
+    expect(count()).toBe(before);
+  }, 60_000);
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();
