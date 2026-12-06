@@ -37,3 +37,21 @@ jobs:
       - name: Type check (Next generates its route types first)
         run: cd web && npx next typegen && npx tsc --noEmit
       - run: npm --prefix web run lint
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # the server runs the Python engine worker and the simulator
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r engine/requirements.txt
+      - run: npm --prefix web ci
+      - run: cd web && npx playwright install --with-deps chromium
+      - name: End to end, against a production build with its own database
+        run: mkdir -p data/sim && cd web && npx playwright test
+        env:
+          HB_PYTHON: python
