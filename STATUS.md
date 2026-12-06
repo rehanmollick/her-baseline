@@ -11,6 +11,7 @@ A separate agent used both apps by clicking, as a tired new mother and as a nurs
 5. **Today said "Last night looked like you" for a night days old.** It now names the night it describes.
 6. **A logged reading didn't say it was saved.** It now says "Saved. One more, please", and why a second reading is wanted.
 7. **Nurses can record "No answer"**, and "Called her" is now "Reached her".
+- **Her Check-ins tab lists the readings she logged on her own.** Its empty state already said they would show there, and they didn't. Covered in the self-logged reading e2e test.
 - e2e test: she writes, it waits on the worklist, the team replies, and it clears. Totals: e2e 47, unit 55, engine 80.
 
 ## Sun Dec 6, 6:35 AM CT
