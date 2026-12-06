@@ -86,11 +86,11 @@ export default function CheckinFlow() {
           <div className="mt-4">
             <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{fmtShortDate(c.sentAt)}</div>
             <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">{spec.title}</h2>
-            <p className="mt-2 text-[16px] font-medium text-[#3f39b0]">{teamWord ?? (c.status === "reassured" ? "All clear. Your care team could see it." : "")}</p>
+            <p className="mt-2 text-[16px] font-medium text-[#6e1f4d]">{teamWord ?? (c.status === "reassured" ? "All clear. Your care team could see it." : "")}</p>
             {chips.length ? (
               <div className="mt-5 flex flex-wrap gap-2">
                 {chips.map((x) => (
-                  <span key={x} className="tnum rounded-full bg-white px-4 py-1.5 text-[16px] font-semibold text-ink ring-1 ring-black/5">
+                  <span key={x} className="tnum rounded-full bg-white px-4 py-1.5 text-[16px] font-semibold text-ink ring-1 ring-[#5d2d4c]/5">
                     {x}
                   </span>
                 ))}
@@ -226,8 +226,8 @@ function Thermometer({ onSave, onBack, busy, initialUnit }: { onSave: (c: number
           <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">Do you have a temperature reading?</h2>
         </div>
         <div className="mt-8 flex items-end justify-center gap-3">
-          <input value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal" placeholder={unit === "F" ? "98.6" : "37.0"} className="tnum w-[180px] border-b-2 border-ink bg-transparent text-center text-[56px] font-semibold text-ink outline-none placeholder:text-black/15" data-testid="temp-input" />
-          <div className="mb-3 flex rounded-full bg-black/[0.05] p-1">
+          <input value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal" placeholder={unit === "F" ? "98.6" : "37.0"} className="tnum w-[180px] border-b-2 border-ink bg-transparent text-center text-[56px] font-semibold text-ink outline-none placeholder:text-[#5d2d4c]/15" data-testid="temp-input" />
+          <div className="mb-3 flex rounded-full bg-[#5d2d4c]/[0.05] p-1">
             {(["F", "C"] as const).map((u) => (
               <button key={u} type="button" onClick={() => setUnit(u)} className={`cursor-pointer rounded-full px-3 py-1 text-[15px] font-semibold ${unit === u ? "bg-white shadow-sm" : "text-muted"}`}>
                 °{u}

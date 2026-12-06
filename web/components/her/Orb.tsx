@@ -5,13 +5,13 @@
 export type OrbTone = "baseline" | "checkin" | "today" | "now" | "care" | "waiting";
 
 const TONES: Record<OrbTone, { a: string; b: string; c: string; glow: string }> = {
-  baseline: { a: "#d9f3e6", b: "#7fcaa7", c: "#2f8f69", glow: "rgba(63,163,124,0.35)" },
-  checkin: { a: "#ffe9d6", b: "#f7b184", c: "#e2683a", glow: "rgba(236,122,69,0.35)" },
-  today: { a: "#fff0cf", b: "#f3be62", c: "#d9892a", glow: "rgba(226,163,54,0.38)" },
-  now: { a: "#ffdfe0", b: "#f28a8e", c: "#d3343a", glow: "rgba(207,50,56,0.42)" },
-  care: { a: "#e9e7ff", b: "#a9a3f2", c: "#5b54d6", glow: "rgba(91,84,214,0.35)" },
+  baseline: { a: "#dfeae3", b: "#7fcaa7", c: "#2f8f69", glow: "rgba(110,155,132,0.35)" },
+  checkin: { a: "#f5e6d2", b: "#e8b47e", c: "#a86f2e", glow: "rgba(185,129,58,0.35)" },
+  today: { a: "#f8ecd6", b: "#dcae5f", c: "#d9892a", glow: "rgba(201,150,63,0.38)" },
+  now: { a: "#f6dfe2", b: "#d98990", c: "#d3343a", glow: "rgba(207,50,56,0.42)" },
+  care: { a: "#f6e1ee", b: "#a9a3f2", c: "#8c2c64", glow: "rgba(140,44,100,0.35)" },
   // no data: neither well nor unwell
-  waiting: { a: "#f1f0ed", b: "#c9c7c1", c: "#8d8b85", glow: "rgba(120,118,112,0.25)" },
+  waiting: { a: "#f5e4ef", b: "#c9c7c1", c: "#8d8b85", glow: "rgba(120,118,112,0.25)" },
 };
 
 export function Orb({ tone, size = 220, nights = [] }: { tone: OrbTone; size?: number; nights?: ("in" | "out" | "none")[] }) {
@@ -23,7 +23,7 @@ export function Orb({ tone, size = 220, nights = [] }: { tone: OrbTone; size?: n
     <div className="relative grid place-items-center" style={{ width: ring, height: ring }} data-orb={tone}>
       {/* seven nights around the orb: filled when she slept on her baseline */}
       <svg width={ring} height={ring} className="absolute inset-0" aria-hidden>
-        <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" stroke="rgba(22,23,26,0.06)" strokeWidth="1.5" />
+        <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" stroke="rgba(45,29,44,0.06)" strokeWidth="1.5" />
         {dots.map((d, i) => {
           const a = (-90 + (i - (dots.length - 1) / 2) * 13) * (Math.PI / 180);
           const x = ring / 2 + r * Math.cos(a);
@@ -34,7 +34,7 @@ export function Orb({ tone, size = 220, nights = [] }: { tone: OrbTone; size?: n
               cx={x}
               cy={y}
               r={i === dots.length - 1 ? 4.2 : 3.2}
-              fill={d === "in" ? "#3fa37c" : d === "out" ? "#ec7a45" : "#d9d6ce"}
+              fill={d === "in" ? "#6e9b84" : d === "out" ? "#b9813a" : "#afa5bd"}
               style={{ transition: "fill 700ms var(--ease)" }}
             />
           );

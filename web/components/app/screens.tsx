@@ -10,7 +10,7 @@ export function Shell({ children, onBack, footer, step }: { children: ReactNode;
     <div className="flex h-full flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+10px)]">
       <div className="flex h-10 items-center justify-between">
         {onBack ? (
-          <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/5">
+          <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-[#5d2d4c]/5">
             <svg width="20" height="20" viewBox="0 0 20 20">
               <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -37,9 +37,9 @@ export function Shell({ children, onBack, footer, step }: { children: ReactNode;
 export function BigButton({ children, onClick, tone = "ink", testid, disabled }: { children: ReactNode; onClick: () => void; tone?: "ink" | "rose" | "honey" | "soft" | "white"; testid?: string; disabled?: boolean }) {
   const bg = {
     ink: "bg-ink text-white",
-    rose: "bg-[#cf3238] text-white shadow-[0_14px_30px_-12px_rgba(207,50,56,0.7)]",
-    honey: "bg-[#16171a] text-white",
-    soft: "bg-black/[0.05] text-ink",
+    rose: "bg-[#a53b43] text-white shadow-[0_14px_30px_-12px_rgba(207,50,56,0.7)]",
+    honey: "bg-[#2d1d2c] text-white",
+    soft: "bg-[#5d2d4c]/[0.05] text-ink",
     white: "bg-white text-ink",
   }[tone];
   return (
@@ -95,7 +95,7 @@ export function Intro({ title, needsCuff, onStart, onBack, onRough, reason = nul
         <h2 className="font-title mt-8 text-[36px] leading-[1.08] text-ink">{needsCuff ? "Let's check your blood pressure" : "How are you feeling?"}</h2>
         <p className="mt-3 text-[17px] text-muted">{needsCuff ? "A few questions, then your cuff." : title.replace(/\.$/, "") + "."}</p>
         {reason ? (
-          <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-[15px] leading-snug text-ink-2 ring-1 ring-black/[0.06]" data-testid="checkin-reason">
+          <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-[15px] leading-snug text-ink-2 ring-1 ring-[#5d2d4c]/[0.06]" data-testid="checkin-reason">
             <span className="font-semibold text-ink">Why your band asked: </span>
             {sentence(reason)}
           </p>
@@ -113,7 +113,7 @@ export function Question({ i, total, text, onAnswer, onBack, busy = false }: { i
           {text}
         </h2>
         <div className="mt-auto grid grid-cols-2 gap-3">
-          <button type="button" disabled={busy} onClick={() => onAnswer(false)} data-testid="answer-no" className="h-[132px] cursor-pointer disabled:cursor-wait disabled:opacity-50 rounded-[26px] bg-white text-[22px] font-semibold text-ink ring-1 ring-black/10 transition-transform active:scale-[0.97]">
+          <button type="button" disabled={busy} onClick={() => onAnswer(false)} data-testid="answer-no" className="h-[132px] cursor-pointer disabled:cursor-wait disabled:opacity-50 rounded-[26px] bg-white text-[22px] font-semibold text-ink ring-1 ring-[#5d2d4c]/10 transition-transform active:scale-[0.97]">
             No
           </button>
           <button type="button" disabled={busy} onClick={() => onAnswer(true)} data-testid="answer-yes" className="h-[132px] cursor-pointer disabled:cursor-wait disabled:opacity-50 rounded-[26px] bg-ink text-[22px] font-semibold text-white transition-transform active:scale-[0.97]">
@@ -148,8 +148,8 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <div className="relative grid h-[220px] w-[220px] place-items-center">
           <svg width="220" height="220" className="absolute inset-0 -rotate-90">
-            <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(22,23,26,0.07)" strokeWidth="10" />
-            <circle cx="110" cy="110" r={R} fill="none" stroke="#5b54d6" strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ transition: "stroke-dashoffset 1s linear" }} />
+            <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(45,29,44,0.07)" strokeWidth="10" />
+            <circle cx="110" cy="110" r={R} fill="none" stroke="#8c2c64" strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ transition: "stroke-dashoffset 1s linear" }} />
           </svg>
           <div className="tnum text-[46px] font-semibold tracking-tight text-ink">
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
@@ -160,7 +160,7 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
         {prev.length ? (
           <div className="mt-5 flex gap-2">
             {prev.map((c, k) => (
-              <span key={k} className="tnum rounded-full bg-black/[0.05] px-3 py-1 text-[15px] font-semibold text-ink-2">
+              <span key={k} className="tnum rounded-full bg-[#5d2d4c]/[0.05] px-3 py-1 text-[15px] font-semibold text-ink-2">
                 {c.systolic}/{c.diastolic}
               </span>
             ))}
@@ -197,7 +197,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
     }
   };
   const numField = (which: "sys" | "dia", value: string, setV: (v: string) => void, ref: React.RefObject<HTMLInputElement | null>, label: string) => (
-    <label className={`flex flex-1 flex-col items-center rounded-[24px] px-2 py-4 transition-colors [@media(max-height:700px)]:py-2 [@media(max-height:600px)]:py-1 ${field === which ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
+    <label className={`flex flex-1 flex-col items-center rounded-[24px] px-2 py-4 transition-colors [@media(max-height:700px)]:py-2 [@media(max-height:600px)]:py-1 ${field === which ? "bg-white ring-2 ring-ink" : "bg-[#5d2d4c]/[0.04]"}`}>
       <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
       <input
         ref={ref}
@@ -208,7 +208,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
         data-testid={which === "sys" ? "cuff-sys" : "cuff-dia"}
         onFocus={() => setField(which)}
         onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 3))}
-        className="tnum w-full bg-transparent text-center text-[56px] font-semibold leading-none tracking-tight [@media(max-height:700px)]:text-[44px] [@media(max-height:600px)]:text-[38px] text-ink outline-none placeholder:text-black/15"
+        className="tnum w-full bg-transparent text-center text-[56px] font-semibold leading-none tracking-tight [@media(max-height:700px)]:text-[44px] [@media(max-height:600px)]:text-[38px] text-ink outline-none placeholder:text-[#5d2d4c]/15"
       />
       <span className="text-[13px] text-muted">mmHg</span>
     </label>
@@ -236,10 +236,10 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
       </div>
       <div className="mt-6 flex items-stretch gap-2 [@media(max-height:700px)]:mt-3">
         {numField("sys", sys, setSys, sysRef, "Top")}
-        <span className="font-title self-center text-[44px] text-black/20">/</span>
+        <span className="font-title self-center text-[44px] text-[#5d2d4c]/20">/</span>
         {numField("dia", dia, setDia, diaRef, "Bottom")}
       </div>
-      <label className={`mt-2 flex items-center justify-between rounded-[18px] px-4 py-2.5 transition-colors ${field === "pulse" ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
+      <label className={`mt-2 flex items-center justify-between rounded-[18px] px-4 py-2.5 transition-colors ${field === "pulse" ? "bg-white ring-2 ring-ink" : "bg-[#5d2d4c]/[0.04]"}`}>
         <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Pulse, if shown</span>
         <input
           value={pulse}
@@ -249,7 +249,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
           data-testid="cuff-pulse"
           onFocus={() => setField("pulse")}
           onChange={(e) => setPulse(e.target.value.replace(/\D/g, "").slice(0, 3))}
-          className="tnum w-24 bg-transparent text-right text-[24px] font-semibold text-ink outline-none placeholder:text-black/20"
+          className="tnum w-24 bg-transparent text-right text-[24px] font-semibold text-ink outline-none placeholder:text-[#5d2d4c]/20"
         />
       </label>
       <div className="mt-auto grid grid-cols-3 gap-1.5 pt-5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:pt-3" aria-hidden>
@@ -257,7 +257,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
           k === "" ? (
             <span key="blank" />
           ) : (
-            <button key={k} type="button" tabIndex={-1} onClick={() => press(k)} className="h-[52px] cursor-pointer rounded-[16px] text-[24px] font-medium text-ink [@media(max-height:700px)]:h-[42px] [@media(max-height:700px)]:text-[22px] [@media(max-height:600px)]:h-[34px] transition-colors hover:bg-black/[0.04] active:bg-black/[0.08]">
+            <button key={k} type="button" tabIndex={-1} onClick={() => press(k)} className="h-[52px] cursor-pointer rounded-[16px] text-[24px] font-medium text-ink [@media(max-height:700px)]:h-[42px] [@media(max-height:700px)]:text-[22px] [@media(max-height:600px)]:h-[34px] transition-colors hover:bg-[#5d2d4c]/[0.04] active:bg-[#5d2d4c]/[0.08]">
               {k === "del" ? "⌫" : k}
             </button>
           ),
@@ -277,7 +277,7 @@ export function Calling({ who, onEnd, number, urgent = false }: { who: "care" | 
   }, [tel]);
   return (
     // above everything, the tab bar included: nothing may cover the way back
-    <div className="fixed inset-0 z-[70] mx-auto flex max-w-[520px] flex-col items-center bg-[#16171a] px-6 pb-[calc(env(safe-area-inset-bottom)+40px)] pt-[110px] text-center text-white" data-testid="calling" data-dial={dial ?? ""}>
+    <div className="fixed inset-0 z-[70] mx-auto flex max-w-[520px] flex-col items-center bg-[#2d1d2c] px-6 pb-[calc(env(safe-area-inset-bottom)+40px)] pt-[110px] text-center text-white" data-testid="calling" data-dial={dial ?? ""}>
       <div className="grid h-24 w-24 place-items-center rounded-full bg-white/10">
         <PhoneIcon />
       </div>
@@ -297,7 +297,7 @@ export function Calling({ who, onEnd, number, urgent = false }: { who: "care" | 
               ? "Your clinic hasn't added its number here. With a result like this, don't wait: call 911 or go to the nearest emergency department."
               : "Your clinic hasn't added its number here. Use the number on your discharge papers. If you feel very unwell, call 911."}
           </p>
-          <a href="tel:911" className={`mt-6 flex h-14 w-full max-w-[320px] items-center justify-center rounded-[18px] text-[17px] font-semibold no-underline ${urgent ? "bg-[#cf3238] text-white" : "bg-white/10 text-white"}`} data-testid="call-911-fallback">
+          <a href="tel:911" className={`mt-6 flex h-14 w-full max-w-[320px] items-center justify-center rounded-[18px] text-[17px] font-semibold no-underline ${urgent ? "bg-[#a53b43] text-white" : "bg-white/10 text-white"}`} data-testid="call-911-fallback">
             Call 911
           </a>
         </>

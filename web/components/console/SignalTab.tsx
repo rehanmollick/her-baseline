@@ -65,9 +65,9 @@ interface Lab {
 }
 
 const CH = [
-  { k: "green", label: "Green", color: "#5ef0a0" },
-  { k: "red", label: "Red", color: "#ff7a7a" },
-  { k: "ir", label: "Infrared", color: "#b48cff" },
+  { k: "green", label: "Green", color: "#a8cdb9" },
+  { k: "red", label: "Red", color: "#e08a91" },
+  { k: "ir", label: "Infrared", color: "#c9a3d8" },
 ] as const;
 
 function Panel({
@@ -85,7 +85,7 @@ function Panel({
 }) {
   return (
     <section
-      className="rounded-[18px] bg-[#111216] px-5 pb-4 pt-4 text-white ring-1 ring-white/[0.06]"
+      className="rounded-[18px] bg-[#2e1b3c] px-5 pb-4 pt-4 text-white ring-1 ring-white/[0.06]"
       data-testid={testid}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -138,13 +138,13 @@ function RawPanel({ w }: { w: NonNullable<Lab["window"]> }) {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="8" height="8" fill="#ff6b6b" fillOpacity="0.07" />
+            <rect width="8" height="8" fill="#e08a91" fillOpacity="0.07" />
             <line
               x1="0"
               y1="0"
               x2="0"
               y2="8"
-              stroke="#ff6b6b"
+              stroke="#e08a91"
               strokeOpacity="0.25"
               strokeWidth="2"
             />
@@ -303,13 +303,13 @@ function TemplatePanel({ night }: { night: Lab["nights"][number] }) {
           ...pts(night.template),
           ...pts(night.baseline_template).reverse(),
         ].join(" ")}
-        fill="#b48cff"
+        fill="#c9a3d8"
         fillOpacity="0.18"
       />
       <polyline
         points={p(night.baseline_template)}
         fill="none"
-        stroke="#8fe0b8"
+        stroke="#a8cdb9"
         strokeWidth="2"
         strokeDasharray="5 4"
         vectorEffect="non-scaling-stroke"
@@ -317,7 +317,7 @@ function TemplatePanel({ night }: { night: Lab["nights"][number] }) {
       <polyline
         points={p(night.template)}
         fill="none"
-        stroke="#b48cff"
+        stroke="#c9a3d8"
         strokeWidth="2.4"
         vectorEffect="non-scaling-stroke"
       />
@@ -353,7 +353,7 @@ function OxygenPanel({
           .filter(Boolean)
           .join(" ")}
         fill="none"
-        stroke="#7cc8ff"
+        stroke="#a9c1e8"
         strokeWidth="2"
       />
       {nights.map((n, i) => (
@@ -363,7 +363,7 @@ function OxygenPanel({
               cx={x(i)}
               cy={y(n.relative_oxygen_index)}
               r={n.date === pick ? 4.5 : 2.8}
-              fill={n.date === pick ? "#fff" : "#7cc8ff"}
+              fill={n.date === pick ? "#fff" : "#a9c1e8"}
             />
           ) : null}
           {/* signal quality: share of infrared beats kept */}
@@ -373,7 +373,7 @@ function OxygenPanel({
             width={14}
             height={(n.channels.ir?.kept_fraction ?? 0) * 40}
             rx={2}
-            fill="#b48cff"
+            fill="#c9a3d8"
             fillOpacity={n.date === pick ? 0.9 : 0.45}
           />
         </g>
@@ -434,7 +434,7 @@ function AgreementPanel({ a }: { a: Agreement }) {
                 width={bw * 0.55}
                 height={h}
                 rx={2}
-                fill={x.trusted_night ? "#5ef0a0" : "#ff7a7a"}
+                fill={x.trusted_night ? "#a8cdb9" : "#e08a91"}
                 fillOpacity="0.85"
               />
               <rect
@@ -443,7 +443,7 @@ function AgreementPanel({ a }: { a: Agreement }) {
                 width={bw * 0.25}
                 height={Math.max(1, hm)}
                 rx={1}
-                fill="#ff7a7a"
+                fill="#e08a91"
                 fillOpacity="0.5"
               />
               <text
@@ -464,18 +464,18 @@ function AgreementPanel({ a }: { a: Agreement }) {
       </svg>
       <div className="flex flex-wrap gap-4 text-[0.72rem] text-white/55">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-3 rounded-sm bg-[#5ef0a0]" />
+          <span className="h-2 w-3 rounded-sm bg-[#a8cdb9]" />
           still, trusted night
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-3 rounded-sm bg-[#ff7a7a]" />
+          <span className="h-2 w-3 rounded-sm bg-[#e08a91]" />
           untrusted night
           {a.trust_rule.untrusted_nights.length
             ? ` (${a.trust_rule.untrusted_nights.map((d) => nightLabel(d).replace("Night of ", "")).join(", ")})`
             : ""}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-1.5 rounded-sm bg-[#ff7a7a]/50" />
+          <span className="h-2 w-1.5 rounded-sm bg-[#e08a91]/50" />
           while moving
         </span>
       </div>
@@ -558,7 +558,7 @@ export function SignalTab({
     );
     return (
       <div className="space-y-4" data-testid="signal-tab">
-        <p className="rounded-[14px] bg-white px-5 py-4 text-[0.92rem] text-ink-2 ring-1 ring-black/[0.06]">
+        <p className="rounded-[14px] bg-white px-5 py-4 text-[0.92rem] text-ink-2 ring-1 ring-[#5d2d4c]/[0.06]">
           {kind === "sim"
             ? "Simulated mothers have no raw light signal. Her pulse-shape drift comes from the simulator; the heartbeat drawn here is our wearer's real wrist beat, moved by that drift."
             : "This band shares nightly data through the Sensor Bio REST API. Raw PPG lives in the band's raw export, which only the team wearer (R-01) has given us."}
@@ -575,7 +575,7 @@ export function SignalTab({
   if (!lab || !night)
     return (
       <div
-        className="h-[520px] animate-pulse rounded-[18px] bg-[#111216]/10"
+        className="h-[520px] animate-pulse rounded-[18px] bg-[#2e1b3c]/10"
         data-testid="signal-loading"
       />
     );
@@ -592,7 +592,7 @@ export function SignalTab({
   return (
     <div className="space-y-4" data-testid="signal-tab">
       <section
-        className="grid grid-cols-2 items-end gap-x-10 gap-y-4 rounded-[18px] bg-[#111216] px-6 py-5 text-white lg:flex lg:flex-wrap"
+        className="grid grid-cols-2 items-end gap-x-10 gap-y-4 rounded-[18px] bg-[#2e1b3c] px-6 py-5 text-white lg:flex lg:flex-wrap"
         data-testid="processing-stats"
       >
         <Stat
@@ -626,7 +626,7 @@ export function SignalTab({
             role="tab"
             aria-selected={n.date === night.date}
             onClick={() => setPick(n.date)}
-            className={`cursor-pointer rounded-full px-3 py-1 text-[0.8rem] font-medium ring-1 ${n.date === night.date ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-black/[0.08]"}`}
+            className={`cursor-pointer rounded-full px-3 py-1 text-[0.8rem] font-medium ring-1 ${n.date === night.date ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-[#5d2d4c]/[0.08]"}`}
             data-testid={`night-${n.date}`}
           >
             {nightLabel(n.date).replace("Night of ", "")}
@@ -644,11 +644,11 @@ export function SignalTab({
             <TemplatePanel night={night} />
             <div className="mt-1 flex gap-4 text-[0.75rem] text-white/60">
               <span className="flex items-center gap-1.5">
-                <span className="h-0 w-5 border-t-2 border-dashed border-[#8fe0b8]" />
+                <span className="h-0 w-5 border-t-2 border-dashed border-[#a8cdb9]" />
                 her other nights
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-[3px] w-5 rounded bg-[#b48cff]" />
+                <span className="h-[3px] w-5 rounded bg-[#c9a3d8]" />
                 {nightLabel(night.date).toLowerCase()}
               </span>
             </div>
@@ -693,7 +693,7 @@ export function SignalTab({
                           style={{
                             color:
                               used && ch !== null && Math.abs(ch) >= 10
-                                ? "#ffb27a"
+                                ? "#e8b47e"
                                 : "rgba(255,255,255,0.55)",
                           }}
                         >

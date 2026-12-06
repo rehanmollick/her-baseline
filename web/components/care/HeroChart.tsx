@@ -11,11 +11,11 @@ import { fmtShortDate, startOfLocalDay } from "@/lib/format";
 import type { Night, Patient } from "@/lib/types";
 
 export const SERIES = [
-  { key: "hr", label: "Heart rate", color: "#ff8f8f" },
+  { key: "hr", label: "Heart rate", color: "#e5979d" },
   { key: "hrv", label: "HRV", color: "#b7b1ff" },
   { key: "resp", label: "Breathing", color: "#6fd8c4" },
-  { key: "temp", label: "Skin temp", color: "#ffc76b" },
-  { key: "pulse", label: "Pulse shape", color: "#7cc8ff" },
+  { key: "temp", label: "Skin temp", color: "#e2b76a" },
+  { key: "pulse", label: "Pulse shape", color: "#a9c1e8" },
 ] as const;
 export type SeriesKey = (typeof SERIES)[number]["key"];
 
@@ -92,12 +92,12 @@ export function HeroChart({ patient, t, start: start0, end, height = 340 }: { pa
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0.09" />
           </linearGradient>
           <radialGradient id="hb-glow" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#ff9b6a" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#ff9b6a" stopOpacity="0" />
+            <stop offset="0%" stopColor="#e0a56a" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#e0a56a" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hb-glow-soft" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#ffd27a" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ffd27a" stopOpacity="0" />
+            <stop offset="0%" stopColor="#e2b76a" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#e2b76a" stopOpacity="0" />
           </radialGradient>
           <filter id="hb-line-glow" x="-20%" y="-50%" width="140%" height="200%">
             <feGaussianBlur stdDeviation="3.2" result="b" />
@@ -112,10 +112,10 @@ export function HeroChart({ patient, t, start: start0, end, height = 340 }: { pa
         </defs>
 
         {/* her usual: a clear green band, labelled where the lines have not reached yet */}
-        <rect x={padL} y={y(1)} width={W - padL - padR} height={y(-1) - y(1)} rx={10} fill="#3fa37c" fillOpacity="0.16" data-testid="usual-band" />
-        <line x1={padL} x2={W - padR} y1={y(1)} y2={y(1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
-        <line x1={padL} x2={W - padR} y1={y(-1)} y2={y(-1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
-        <text x={narrow ? padL + 8 : W - padR - 10} y={narrow ? y(-1) + 14 : (y(1) + y(-1)) / 2 + 4} textAnchor={narrow ? "start" : "end"} fill="#8fe0b8" fillOpacity="0.95" fontSize="12" fontWeight="600" letterSpacing="0.04em" stroke="#141519" strokeWidth="5" strokeOpacity="0.9" paintOrder="stroke">
+        <rect x={padL} y={y(1)} width={W - padL - padR} height={y(-1) - y(1)} rx={10} fill="#6e9b84" fillOpacity="0.16" data-testid="usual-band" />
+        <line x1={padL} x2={W - padR} y1={y(1)} y2={y(1)} stroke="#9cc4ae" strokeOpacity="0.35" strokeDasharray="3 4" />
+        <line x1={padL} x2={W - padR} y1={y(-1)} y2={y(-1)} stroke="#9cc4ae" strokeOpacity="0.35" strokeDasharray="3 4" />
+        <text x={narrow ? padL + 8 : W - padR - 10} y={narrow ? y(-1) + 14 : (y(1) + y(-1)) / 2 + 4} textAnchor={narrow ? "start" : "end"} fill="#a8cdb9" fillOpacity="0.95" fontSize="12" fontWeight="600" letterSpacing="0.04em" stroke="#141519" strokeWidth="5" strokeOpacity="0.9" paintOrder="stroke">
           Her usual range
         </text>
         <text x={padL + 2} y={padT - 10} fill="#fff" fillOpacity="0.5" fontSize="11.5" fontWeight="500">
@@ -154,7 +154,7 @@ export function HeroChart({ patient, t, start: start0, end, height = 340 }: { pa
         ))}
 
         {/* future: not yet */}
-        <rect x={nowX} y={padT - 10} width={Math.max(0, W - padR - nowX)} height={height - padT - padB + 10} fill="#000" fillOpacity="0.18" style={{ transition: "x 650ms var(--ease), width 650ms var(--ease)" }} />
+        <rect x={nowX} y={padT - 10} width={Math.max(0, W - padR - nowX)} height={height - padT - padB + 10} fill="#2e1b3c" fillOpacity="0.16" style={{ transition: "x 650ms var(--ease), width 650ms var(--ease)" }} />
 
         <g clipPath="url(#hb-now)">
           {available.map((s) => {
@@ -168,7 +168,7 @@ export function HeroChart({ patient, t, start: start0, end, height = 340 }: { pa
             return (
               <g key={s.key} style={{ transition: "opacity 600ms var(--ease)" }} opacity={dim ? 0.28 : 1}>
                 <path d={smooth(pts)} fill="none" stroke={s.color} strokeWidth={lead ? 3 : 1.8} strokeLinecap="round" filter={lead ? "url(#hb-line-glow)" : undefined} />
-                {pts.length ? <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={lead ? 5 : 3.2} fill={s.color} stroke="#111216" strokeWidth="2" /> : null}
+                {pts.length ? <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={lead ? 5 : 3.2} fill={s.color} stroke="#2e1b3c" strokeWidth="2" /> : null}
               </g>
             );
           })}
@@ -232,27 +232,27 @@ function Callout({ n, x, y, W }: { n: Night; x: number; y: number; W: number }) 
   let tone: string;
   if (r.downgraded_from) {
     text = "Short night · held back";
-    tone = "#c9c5bb";
+    tone = "#cfc6d6";
   } else if (r.level >= 2) {
     text = `${what} · check-in`;
-    tone = "#ff9b6a";
+    tone = "#e0a56a";
   } else if (r.level === 1) {
     text = `${what} · watch`;
-    tone = "#ffd27a";
+    tone = "#e2b76a";
   } else if (r.grade === "single") {
     text = "1 signal alone · stayed quiet";
-    tone = "#7fe0b5";
+    tone = "#a8cdb9";
   } else if (r.grade === "unscored") {
     text = "Learning her usual";
-    tone = "#c9c5bb";
+    tone = "#cfc6d6";
   } else {
     text = "On her usual · quiet";
-    tone = "#7fe0b5";
+    tone = "#a8cdb9";
   }
   const left = Math.min(W - 210, Math.max(0, x - 100));
   return (
     <div key={n.date} className="pointer-events-none absolute z-[5] hb-rise" style={{ left, top: Math.max(0, y - 52) }} data-testid="night-callout" data-grade={r.grade} data-level={r.level}>
-      <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-medium text-white ring-1 ring-white/10 backdrop-blur">
+      <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#5d2d4c]/55 px-3 py-1.5 text-[12px] font-medium text-white ring-1 ring-white/10 backdrop-blur">
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: tone }} />
         {text}
       </span>

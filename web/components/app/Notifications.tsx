@@ -68,10 +68,10 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
     }
   };
   return (
-    <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]" data-testid="notifications" data-state={state}>
+    <div className="divide-y divide-[#5d2d4c]/[0.05] rounded-[22px] bg-white ring-1 ring-[#5d2d4c]/[0.05]" data-testid="notifications" data-state={state}>
       {state !== "on" && state !== "checking" && !ntfyTopic ? (
         // check-ins only work if they reach her: say so plainly when nothing does yet
-        <div className="rounded-t-[22px] bg-[#fdf3dc] px-4 py-3 text-[14px] font-medium text-[#8a5a00]" data-testid="no-delivery">
+        <div className="rounded-t-[22px] bg-[#f8ecd6] px-4 py-3 text-[14px] font-medium text-[#7a5418]" data-testid="no-delivery">
           Nothing reaches this phone yet, so you could miss a check-in. Turn on one of the options below.
         </div>
       ) : null}
@@ -87,7 +87,7 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
             Turn on
           </button>
         ) : state === "on" ? (
-          <button type="button" onClick={disable} className="h-9 cursor-pointer rounded-full bg-black/[0.05] px-4 text-[14px] font-semibold" data-testid="push-disable">
+          <button type="button" onClick={disable} className="h-9 cursor-pointer rounded-full bg-[#5d2d4c]/[0.05] px-4 text-[14px] font-semibold" data-testid="push-disable">
             Turn off
           </button>
         ) : null}
@@ -100,14 +100,14 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
         <button
           type="button"
           onClick={() => onTopic(ntfyTopic ? null : `herbaseline-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("")}`)}
-          className="h-9 cursor-pointer rounded-full bg-black/[0.05] px-4 text-[14px] font-semibold"
+          className="h-9 cursor-pointer rounded-full bg-[#5d2d4c]/[0.05] px-4 text-[14px] font-semibold"
           data-testid="ntfy-toggle"
         >
           {ntfyTopic ? "Stop" : "Set up"}
         </button>
       </div>
       <div className="flex items-center justify-between px-4 py-3">
-        <button type="button" onClick={test} className="cursor-pointer text-[14px] font-semibold text-[#5b54d6]" data-testid="push-test">
+        <button type="button" onClick={test} className="cursor-pointer text-[14px] font-semibold text-[#8c2c64]" data-testid="push-test">
           Send a test notification
         </button>
         {msg ? <span className="text-[13px] text-muted" data-testid="push-msg">{msg}</span> : null}

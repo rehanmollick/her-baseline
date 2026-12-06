@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/180" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fbfaf7" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fdf2f8" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

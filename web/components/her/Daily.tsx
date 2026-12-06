@@ -10,11 +10,11 @@ import { fmtTempDelta, fmtTime, localDateKey, type TempUnit } from "@/lib/format
 import type { DailyEvent, Night } from "@/lib/types";
 
 export const MOODS = [
-  { v: 1, label: "Rough", color: "#cf3238" },
-  { v: 2, label: "Low", color: "#ec7a45" },
-  { v: 3, label: "Okay", color: "#e2a336" },
+  { v: 1, label: "Rough", color: "#a53b43" },
+  { v: 2, label: "Low", color: "#b9813a" },
+  { v: 3, label: "Okay", color: "#c9963f" },
   { v: 4, label: "Good", color: "#7fbf6a" },
-  { v: 5, label: "Great", color: "#3fa37c" },
+  { v: 5, label: "Great", color: "#6e9b84" },
 ] as const;
 
 export function MoodFace({ v, size = 34, muted = false }: { v: number; size?: number; muted?: boolean }) {
@@ -23,17 +23,17 @@ export function MoodFace({ v, size = 34, muted = false }: { v: number; size?: nu
   const curve = [-5, -2.5, 0, 3, 5.5][m.v - 1];
   return (
     <svg width={size} height={size} viewBox="0 0 34 34" aria-label={m.label} role="img">
-      <circle cx="17" cy="17" r="16" fill={muted ? "#ebe9e3" : m.color} />
-      <circle cx="12" cy="14" r="1.9" fill={muted ? "#a9a59b" : "#fff"} />
-      <circle cx="22" cy="14" r="1.9" fill={muted ? "#a9a59b" : "#fff"} />
-      <path d={`M10.5 ${21 - curve / 2} Q17 ${21 + curve} 23.5 ${21 - curve / 2}`} fill="none" stroke={muted ? "#a9a59b" : "#fff"} strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="17" cy="17" r="16" fill={muted ? "#ecdfea" : m.color} />
+      <circle cx="12" cy="14" r="1.9" fill={muted ? "#afa5bd" : "#fff"} />
+      <circle cx="22" cy="14" r="1.9" fill={muted ? "#afa5bd" : "#fff"} />
+      <path d={`M10.5 ${21 - curve / 2} Q17 ${21 + curve} 23.5 ${21 - curve / 2}`} fill="none" stroke={muted ? "#afa5bd" : "#fff"} strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function Card({ children, className = "", testid }: { children: ReactNode; className?: string; testid?: string }) {
   return (
-    <div className={`rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05] ${className}`} data-testid={testid}>
+    <div className={`rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05] ${className}`} data-testid={testid}>
       {children}
     </div>
   );
@@ -96,7 +96,7 @@ export function MoodCard({ today, onPick }: { today: number | null; onPick: (v: 
       <div className="flex items-baseline justify-between">
         <span className="text-[16px] font-semibold text-ink">How are you feeling today?</span>
         {today ? (
-          <span key={today} className="hb-rise text-[13px] font-medium text-[#23704f]" data-testid="mood-saved">
+          <span key={today} className="hb-rise text-[13px] font-medium text-[#3f6b55]" data-testid="mood-saved">
             Saved
           </span>
         ) : null}
@@ -109,7 +109,7 @@ export function MoodCard({ today, onPick }: { today: number | null; onPick: (v: 
             onClick={() => onPick(m.v)}
             data-testid={`mood-${m.v}`}
             aria-pressed={today === m.v}
-            className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl px-1.5 py-1 transition-transform active:scale-95 ${today === m.v ? "bg-black/[0.05]" : ""}`}
+            className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl px-1.5 py-1 transition-transform active:scale-95 ${today === m.v ? "bg-[#5d2d4c]/[0.05]" : ""}`}
           >
             <span className={`transition-transform ${today === m.v ? "scale-110" : today ? "opacity-50" : ""}`}>
               <MoodFace v={m.v} size={38} />
@@ -130,9 +130,9 @@ export function WeekStrip({ nights, onOpen }: { nights: Night[]; onOpen: (n: Nig
         {nights.map((n) => {
           const out = n.result.level >= 2;
           return (
-            <button key={n.date} type="button" onClick={() => onOpen(n)} className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-black/[0.04]" data-testid={`week-${n.date}`}>
+            <button key={n.date} type="button" onClick={() => onOpen(n)} className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-[#5d2d4c]/[0.04]" data-testid={`week-${n.date}`}>
               <span className="text-[11px] font-medium text-muted">{/* the evening the night began, like everywhere else */}{new Date(Date.parse(n.date + "T12:00:00Z") - 86400_000).toUTCString().slice(0, 3)}</span>
-              <span className="h-3 w-3 rounded-full" style={{ background: out ? "#ec7a45" : n.result.grade === "unscored" ? "#d9d6ce" : "#3fa37c" }} />
+              <span className="h-3 w-3 rounded-full" style={{ background: out ? "#b9813a" : n.result.grade === "unscored" ? "#afa5bd" : "#6e9b84" }} />
               <span className="tnum text-[11px] text-ink-2">{Math.round(n.asleep_hours * 10) / 10}h</span>
             </button>
           );
@@ -142,9 +142,9 @@ export function WeekStrip({ nights, onOpen }: { nights: Night[]; onOpen: (n: Nig
   );
 }
 
-export function RowButton({ icon, title, sub, onClick, testid, tone = "#5b54d6" }: { icon: ReactNode; title: string; sub?: string; onClick: () => void; testid?: string; tone?: string }) {
+export function RowButton({ icon, title, sub, onClick, testid, tone = "#8c2c64" }: { icon: ReactNode; title: string; sub?: string; onClick: () => void; testid?: string; tone?: string }) {
   return (
-    <button type="button" onClick={onClick} data-testid={testid} className="flex w-full cursor-pointer items-center gap-3.5 rounded-[24px] bg-white p-4 text-left ring-1 ring-black/[0.05] transition-transform active:scale-[0.99]">
+    <button type="button" onClick={onClick} data-testid={testid} className="flex w-full cursor-pointer items-center gap-3.5 rounded-[24px] bg-white p-4 text-left ring-1 ring-[#5d2d4c]/[0.05] transition-transform active:scale-[0.99]">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: tone + "1a", color: tone }}>
         {icon}
       </span>
@@ -173,14 +173,14 @@ export function CareTeamCard({ onMessage, onCall, lastMessage, hasLine = true }:
   return (
     <Card testid="care-team-card">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#eeedfb] text-[15px] font-semibold text-[#3f39b0]">RN</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#f6e1ee] text-[15px] font-semibold text-[#6e1f4d]">RN</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-semibold text-ink">Your care team</span>
           <span className="block truncate text-[13px] text-muted">{lastMessage ? `You: "${lastMessage.text}" · ${fmtTime(lastMessage.t)}` : hasLine ? "Your care team's line" : "Your clinic hasn't added its number yet"}</span>
         </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onMessage} className="h-11 cursor-pointer rounded-2xl bg-black/[0.05] text-[15px] font-semibold text-ink" data-testid="message-care">
+        <button type="button" onClick={onMessage} className="h-11 cursor-pointer rounded-2xl bg-[#5d2d4c]/[0.05] text-[15px] font-semibold text-ink" data-testid="message-care">
           Message
         </button>
         <button type="button" onClick={onCall} className="h-11 cursor-pointer rounded-2xl bg-ink text-[15px] font-semibold text-white" data-testid="call-care-team">
@@ -200,9 +200,9 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
   const [text, setText] = useState("");
   const dialog = useDialog(onClose);
   return (
-    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-[#5d2d4c]/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label="Message your care team" tabIndex={-1} className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3 outline-none" onClick={(e) => e.stopPropagation()} data-testid="message-sheet">
-        <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
+        <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-[#5d2d4c]/10" />
         {sent ? (
           <div className="py-6 text-center" data-testid="message-sent">
             <div className="font-title text-[28px] leading-tight">Sent</div>
@@ -215,7 +215,7 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
           <>
             <h3 className="font-title text-[28px] leading-tight">Message your care team</h3>
             {error ? (
-              <p className="mt-2 text-[14px] font-medium text-[#b4232b]" role="alert" data-testid="message-error">
+              <p className="mt-2 text-[14px] font-medium text-[#a53b43]" role="alert" data-testid="message-error">
                 Couldn&apos;t send. Check your connection and try again.
               </p>
             ) : null}
@@ -244,12 +244,12 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
                 rows={3}
                 placeholder="Write to your care team"
                 aria-label="Your message"
-                className="block w-full resize-none rounded-2xl bg-black/[0.04] px-4 py-3 text-[16px] text-ink outline-none focus:ring-2 focus:ring-[#5b54d6]"
+                className="block w-full resize-none rounded-2xl bg-[#5d2d4c]/[0.04] px-4 py-3 text-[16px] text-ink outline-none focus:ring-2 focus:ring-[#8c2c64]"
                 data-testid="message-text"
               />
               <div className="mt-2 flex flex-wrap gap-2">
                 {QUICK_MESSAGES.map((m) => (
-                  <button key={m} type="button" onClick={() => setText(m)} className="cursor-pointer rounded-full bg-black/[0.04] px-3 py-1.5 text-[14px] font-medium text-ink-2 hover:bg-black/[0.07]" data-testid="quick-message">
+                  <button key={m} type="button" onClick={() => setText(m)} className="cursor-pointer rounded-full bg-[#5d2d4c]/[0.04] px-3 py-1.5 text-[14px] font-medium text-ink-2 hover:bg-[#5d2d4c]/[0.07]" data-testid="quick-message">
                     {m}
                   </button>
                 ))}
@@ -269,9 +269,9 @@ export function NightSheet({ night, onClose }: { night: Night; onClose: () => vo
   const r = night.result;
   const dialog = useDialog(onClose);
   return (
-    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-[#5d2d4c]/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={nightLabel(night.date)} tabIndex={-1} className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3 outline-none" onClick={(e) => e.stopPropagation()} data-testid="night-sheet">
-        <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
+        <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-[#5d2d4c]/10" />
         <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{nightLabel(night.date)}</div>
         <h3 className="font-title mt-1 text-[28px] leading-tight">{herNightWords(night)}</h3>
         <div className="mt-5 grid grid-cols-3 gap-2">
@@ -280,7 +280,7 @@ export function NightSheet({ night, onClose }: { night: Night; onClose: () => vo
             { k: "Heart", v: night.hr !== null ? `${Math.round(night.hr)} bpm` : "–" },
             { k: "Breathing", v: night.resp !== null ? `${night.resp.toFixed(1)} /min` : "–" },
           ].map((x) => (
-            <div key={x.k} className="rounded-2xl bg-black/[0.04] px-3 py-3">
+            <div key={x.k} className="rounded-2xl bg-[#5d2d4c]/[0.04] px-3 py-3">
               <div className="text-[12px] text-muted">{x.k}</div>
               <div className="tnum mt-0.5 text-[16px] font-semibold">{x.v}</div>
             </div>

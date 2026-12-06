@@ -54,7 +54,7 @@ export function PulseShape({ patient, t, compact = false }: { patient: Pick<Pati
 
   if (!shapes) return null;
   const moved = (shapes.drift ?? 0) >= thr;
-  const col = moved ? "#ff7a7a" : "#7cc8ff";
+  const col = moved ? "#e08a91" : "#a9c1e8";
   return (
     <section className={`card-night ${compact ? "px-5 pb-4 pt-4" : "px-6 pb-5 pt-5"}`} data-testid="pulse-shape" data-moved={moved ? "1" : "0"}>
       <div className="flex items-baseline justify-between gap-3">
@@ -63,17 +63,17 @@ export function PulseShape({ patient, t, compact = false }: { patient: Pick<Pati
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className={`mt-2 w-full ${compact ? "h-[130px]" : "h-[170px]"}`} preserveAspectRatio="none" aria-label="Her usual heartbeat against last night's">
         <path d={path(shapes.last, shapes.usual)} fill={col} fillOpacity={moved ? 0.28 : 0.12} style={{ transition: "all 700ms" }} />
-        <path d={path(shapes.usual)} fill="none" stroke="#8fe0b8" strokeWidth="2.2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+        <path d={path(shapes.usual)} fill="none" stroke="#a8cdb9" strokeWidth="2.2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
         <path d={path(shapes.last)} fill="none" stroke={col} strokeWidth="2.6" vectorEffect="non-scaling-stroke" style={{ filter: `drop-shadow(0 0 6px ${col})`, transition: "all 700ms" }} />
       </svg>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.8rem]">
         <span className="inline-flex items-center gap-2 text-white/70">
-          <span className="h-0 w-5 border-t-2 border-dashed border-[#8fe0b8]" /> Her usual beat
+          <span className="h-0 w-5 border-t-2 border-dashed border-[#a8cdb9]" /> Her usual beat
         </span>
         <span className="inline-flex items-center gap-2 text-white/85">
           <span className="h-[3px] w-5 rounded-full" style={{ background: col }} /> Last night
         </span>
-        <span className="ml-auto font-semibold" style={{ color: moved ? "#ff9a9a" : "#8fe0b8" }} data-testid="pulse-words">
+        <span className="ml-auto font-semibold" style={{ color: moved ? "#e5979d" : "#a8cdb9" }} data-testid="pulse-words">
           {moved ? "Shape changed" : "Same shape"}
         </span>
       </div>

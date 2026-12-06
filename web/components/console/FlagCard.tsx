@@ -54,7 +54,7 @@ export function FlagCard({
   const open = flag.status !== "resolved";
   return (
     <section
-      className={`rounded-[18px] bg-white ring-1 ${highlight ? "ring-2 ring-[#5b54d6]" : "ring-black/[0.06]"}`}
+      className={`rounded-[18px] bg-white ring-1 ${highlight ? "ring-2 ring-[#8c2c64]" : "ring-[#5d2d4c]/[0.06]"}`}
       data-testid={`flag-card-${flag.id}`}
       data-kind={flag.kind}
       data-status={flag.status}
@@ -64,7 +64,7 @@ export function FlagCard({
           <div className="flex items-center gap-2">
             <span
               className="h-2.5 w-2.5 rounded-full"
-              style={{ background: open ? flagTone(flag) : "#d9d6ce" }}
+              style={{ background: open ? flagTone(flag) : "#afa5bd" }}
             />
             <span
               className="whitespace-nowrap text-[0.8rem] font-semibold uppercase tracking-[0.06em]"
@@ -75,7 +75,7 @@ export function FlagCard({
             <FlagStatus s={flag.status} />
             {flag.overdue ? (
               <span
-                className="rounded-md bg-[#fce4e5] px-1.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#b4232b]"
+                className="rounded-md bg-[#f6dfe2] px-1.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#a53b43]"
                 data-testid="overdue"
               >
                 No answer yet: reach out
@@ -103,7 +103,7 @@ export function FlagCard({
               onChange={(e) =>
                 act({ action: "assign", to: e.target.value || null })
               }
-              className="h-9 cursor-pointer rounded-full bg-white px-3 text-[0.85rem] ring-1 ring-black/[0.1]"
+              className="h-9 cursor-pointer rounded-full bg-white px-3 text-[0.85rem] ring-1 ring-[#5d2d4c]/[0.1]"
               aria-label="Assign"
               data-testid="assign"
             >
@@ -169,14 +169,14 @@ export function FlagCard({
         <button
           type="button"
           onClick={() => setWhy(!why)}
-          className="mt-3 cursor-pointer text-[0.85rem] font-semibold text-[#5b54d6]"
+          className="mt-3 cursor-pointer text-[0.85rem] font-semibold text-[#8c2c64]"
           aria-expanded={why}
           data-testid="why-toggle"
         >
           {why ? "Hide why" : "Why?"}
         </button>
         {why ? (
-          <div className="mt-2 border-t border-black/[0.05] pt-3">
+          <div className="mt-2 border-t border-[#5d2d4c]/[0.05] pt-3">
             <Why
               flag={flag}
               night={night}
@@ -188,7 +188,7 @@ export function FlagCard({
         ) : null}
         {flag.notes.length ? (
           <ul
-            className="mt-3 space-y-1.5 border-t border-black/[0.05] pt-3"
+            className="mt-3 space-y-1.5 border-t border-[#5d2d4c]/[0.05] pt-3"
             data-testid="notes"
           >
             {flag.notes.map((n) => (
@@ -216,7 +216,7 @@ export function FlagCard({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Add a note"
-              className="h-9 min-w-0 flex-1 rounded-full bg-[#f6f5f1] px-4 text-[0.88rem] outline-none focus:ring-2 focus:ring-[#5b54d6]"
+              className="h-9 min-w-0 flex-1 rounded-full bg-[#fcedf6] px-4 text-[0.88rem] outline-none focus:ring-2 focus:ring-[#8c2c64]"
               data-testid="note-input"
             />
             <button

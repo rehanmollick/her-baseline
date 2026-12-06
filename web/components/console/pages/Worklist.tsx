@@ -167,7 +167,7 @@ export function Worklist() {
           ) : null}
         </div>
         <div
-          className="flex rounded-full bg-black/[0.05] p-1 text-[0.88rem]"
+          className="flex rounded-full bg-[#5d2d4c]/[0.05] p-1 text-[0.88rem]"
           role="tablist"
         >
           {(["open", "mine", "all"] as const).map((t) => (
@@ -197,7 +197,7 @@ export function Worklist() {
             key={k}
             type="button"
             onClick={() => setKind(k)}
-            className={`cursor-pointer rounded-full px-3 py-1 font-medium ring-1 ${kind === k ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-black/[0.08]"}`}
+            className={`cursor-pointer rounded-full px-3 py-1 font-medium ring-1 ${kind === k ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-[#5d2d4c]/[0.08]"}`}
             data-testid={`filter-${k}`}
           >
             {k === "all"
@@ -211,7 +211,7 @@ export function Worklist() {
         ))}
       </div>
       <Card className="mt-4 overflow-hidden">
-        <div className="hidden grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] gap-4 border-b border-black/[0.06] px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted xl:grid">
+        <div className="hidden grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] gap-4 border-b border-[#5d2d4c]/[0.06] px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted xl:grid">
           <span>Patient</span>
           <span>Why</span>
           <span>Kind</span>
@@ -226,7 +226,7 @@ export function Worklist() {
             sub="New flags appear here the moment a night is ingested."
           />
         ) : null}
-        <ul className="divide-y divide-black/[0.05]">
+        <ul className="divide-y divide-[#5d2d4c]/[0.05]">
           {rows.map((f, i) => (
             <li
               key={f.id}
@@ -238,7 +238,7 @@ export function Worklist() {
                   (f.urgency === "now" || f.urgency === "emergency")) ||
                 undefined
               }
-              className="group relative px-5 py-3.5 hover:bg-black/[0.015] data-[urgent]:bg-[#fef2f2] data-[urgent]:shadow-[inset_4px_0_0_#cf3238] data-[current]:bg-[#5b54d6]/[0.06] data-[current]:shadow-[inset_3px_0_0_#5b54d6] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center"
+              className="group relative px-5 py-3.5 hover:bg-[#5d2d4c]/[0.015] data-[urgent]:bg-[#f9e6e9] data-[urgent]:shadow-[inset_4px_0_0_#a53b43] data-[current]:bg-[#8c2c64]/[0.06] data-[current]:shadow-[inset_3px_0_0_#8c2c64] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center"
               data-testid={`flag-${f.id}`}
               data-patient={f.patient}
               data-kind={f.kind}
@@ -255,7 +255,7 @@ export function Worklist() {
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{
                       background:
-                        f.status === "resolved" ? "#d9d6ce" : flagTone(f),
+                        f.status === "resolved" ? "#afa5bd" : flagTone(f),
                     }}
                   />
                   <span className="truncate font-semibold">
@@ -283,7 +283,7 @@ export function Worklist() {
                     {!f.assigneeName && f.status !== "resolved" && sess?.clinician ? (
                       <button
                         type="button"
-                        className="relative z-10 cursor-pointer rounded-full px-2 py-0.5 text-[0.78rem] font-medium text-[#5b54d6] ring-1 ring-[#5b54d6]/30"
+                        className="relative z-10 cursor-pointer rounded-full px-2 py-0.5 text-[0.78rem] font-medium text-[#8c2c64] ring-1 ring-[#8c2c64]/30"
                         onClick={async () => {
                           await api(`/api/flags/${f.id}`, { body: { action: "assign", to: sess.clinician!.id } }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
                           reload();
@@ -301,7 +301,7 @@ export function Worklist() {
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{
                       background:
-                        f.status === "resolved" ? "#d9d6ce" : flagTone(f),
+                        f.status === "resolved" ? "#afa5bd" : flagTone(f),
                     }}
                   />
                   <span className="truncate font-semibold">
@@ -333,7 +333,7 @@ export function Worklist() {
                   {f.status === "new" ? (
                     <button
                       type="button"
-                      className="cursor-pointer rounded-full px-2 py-0.5 text-[0.75rem] font-semibold text-[#5b54d6] opacity-0 hover:bg-[#eeedfb] group-hover:opacity-100"
+                      className="cursor-pointer rounded-full px-2 py-0.5 text-[0.75rem] font-semibold text-[#8c2c64] opacity-0 hover:bg-[#f6e1ee] group-hover:opacity-100"
                       onClick={async () => {
                         await api(`/api/flags/${f.id}`, {
                           body: { action: "acknowledge" },
@@ -362,7 +362,7 @@ export function Worklist() {
                   // one click to take it, without opening the chart
                   <button
                     type="button"
-                    className="relative z-10 w-fit cursor-pointer rounded-full px-2.5 py-1 text-[0.82rem] font-medium text-[#5b54d6] ring-1 ring-[#5b54d6]/30 hover:bg-[#5b54d6]/[0.06]"
+                    className="relative z-10 w-fit cursor-pointer rounded-full px-2.5 py-1 text-[0.82rem] font-medium text-[#8c2c64] ring-1 ring-[#8c2c64]/30 hover:bg-[#8c2c64]/[0.06]"
                     data-testid={`take-${f.id}`}
                     onClick={async () => {
                       await api(`/api/flags/${f.id}`, {
@@ -397,7 +397,7 @@ export function Worklist() {
 function Overdue() {
   return (
     <span
-      className="mr-2 inline-flex h-5 items-center rounded-md bg-[#fce4e5] px-1.5 align-[1px] text-[0.68rem] font-bold uppercase tracking-wide text-[#b4232b]"
+      className="mr-2 inline-flex h-5 items-center rounded-md bg-[#f6dfe2] px-1.5 align-[1px] text-[0.68rem] font-bold uppercase tracking-wide text-[#a53b43]"
       data-testid="overdue"
     >
       No answer
@@ -407,7 +407,7 @@ function Overdue() {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-black/15 bg-white px-1 font-sans text-[0.72rem] text-ink-2">
+    <kbd className="rounded border border-[#5d2d4c]/15 bg-white px-1 font-sans text-[0.72rem] text-ink-2">
       {children}
     </kbd>
   );
@@ -416,11 +416,11 @@ function Kbd({ children }: { children: React.ReactNode }) {
 function Changed() {
   return (
     <span
-      className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap text-[0.72rem] font-semibold text-[#5b54d6]"
+      className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap text-[0.72rem] font-semibold text-[#8c2c64]"
       data-testid="changed"
       title="Changed since you last looked"
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-[#5b54d6]" />
+      <span className="h-1.5 w-1.5 rounded-full bg-[#8c2c64]" />
       changed
     </span>
   );

@@ -66,7 +66,7 @@ export const CHART = {
   band: "#a9d3cd",
   bandEdge: "#4f9a91",
   accent: "#0e5a54",
-  sleep: "#eef1f6",
+  sleep: "#f5e4ef",
 };
 
 /** "34.2 to 34.2" reads as a mistake: add a digit when the two ends round to the same value. */

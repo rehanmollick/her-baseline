@@ -50,7 +50,7 @@ export default function LogReading() {
         </h2>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {chips.map((c) => (
-            <span key={c} className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-black/5">
+            <span key={c} className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-[#5d2d4c]/5">
               {c}
             </span>
           ))}

@@ -30,7 +30,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
   return (
     <div className="space-y-4 text-[0.88rem]" data-testid="why-panel">
       {checkin && (checkin.answers || checkin.readings.length) ? (
-        <div className="rounded-xl bg-[#f6f5f1] px-4 py-3" data-testid="why-answers">
+        <div className="rounded-xl bg-[#fcedf6] px-4 py-3" data-testid="why-answers">
           <div className="font-semibold">What she reported</div>
           <ul className="mt-1.5 space-y-0.5 text-ink-2">
             {yes.map((q) => (
@@ -70,12 +70,12 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
             <span className="tnum text-muted">score {r.score} · grade {r.grade} · level {r.level}</span>
           </div>
           {/* on a phone: one stacked row per signal */}
-          <ul className="tnum divide-y divide-black/[0.05] sm:hidden" data-testid="why-list">
+          <ul className="tnum divide-y divide-[#5d2d4c]/[0.05] sm:hidden" data-testid="why-list">
             {r.signals.map((s) => (
               <li key={s.key} className="py-2">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{s.label}</span>
-                  <span style={{ color: s.z >= ENGINE_Z_STRONG ? "#b4232b" : s.z >= ENGINE_Z_MILD ? "#a3441a" : undefined }}>
+                  <span style={{ color: s.z >= ENGINE_Z_STRONG ? "#a53b43" : s.z >= ENGINE_Z_MILD ? "#74490f" : undefined }}>
                     {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                   </span>
                 </div>
@@ -88,7 +88,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
               <li className="py-2">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">Pulse shape (raw PPG)</span>
-                  <span style={{ color: night.pulse_screen_positive ? "#b4232b" : undefined }}>
+                  <span style={{ color: night.pulse_screen_positive ? "#a53b43" : undefined }}>
                     {night.pulse_screen_positive ? "past" : "under"} {threshold ?? 2}
                   </span>
                 </div>
@@ -107,7 +107,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                   <th className="py-1.5 font-semibold">Counts as</th>
                 </tr>
               </thead>
-              <tbody className="tnum divide-y divide-black/[0.05]">
+              <tbody className="tnum divide-y divide-[#5d2d4c]/[0.05]">
                 {r.signals.map((s) => {
                   const b = r.baseline?.[s.key];
                   const counts = s.z >= ENGINE_Z_STRONG ? "clearly off" : s.z >= ENGINE_Z_MILD ? "slightly off" : s.z <= -ENGINE_Z_MILD ? "better than usual" : "usual";
@@ -120,7 +120,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                       <td className="py-1.5 pr-3 text-ink-2">
                         {fix(s.key, s.baseline_median)} ({fix(s.key, s.usual_low)}–{fix(s.key, s.usual_high)}){b ? <span className="text-muted"> · {b.n} nights</span> : null}
                       </td>
-                      <td className="py-1.5 pr-3" style={{ color: s.z >= ENGINE_Z_STRONG ? "#b4232b" : s.z >= ENGINE_Z_MILD ? "#a3441a" : undefined }}>
+                      <td className="py-1.5 pr-3" style={{ color: s.z >= ENGINE_Z_STRONG ? "#a53b43" : s.z >= ENGINE_Z_MILD ? "#74490f" : undefined }}>
                         {/* z is scored in the direction that matters (lower HRV and oxygen count as off); say which way it went */}
                         {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                       </td>
@@ -133,7 +133,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                     <td className="py-1.5 pr-3 font-medium">Pulse shape (raw PPG)</td>
                     <td className="py-1.5 pr-3">drift {night.pulse_drift.toFixed(2)}</td>
                     <td className="py-1.5 pr-3 text-ink-2">her own earlier nights’ beats</td>
-                    <td className="py-1.5 pr-3" style={{ color: night.pulse_screen_positive ? "#b4232b" : undefined }}>
+                    <td className="py-1.5 pr-3" style={{ color: night.pulse_screen_positive ? "#a53b43" : undefined }}>
                       {night.pulse_screen_positive ? "past" : "under"} {threshold ?? 2}
                     </td>
                     <td className="py-1.5 text-ink-2">{night.pulse_screen_positive ? "drifted" : "usual"}</td>
@@ -173,7 +173,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
         </div>
       ) : null}
       {routing && !checkin ? (
-        <div className="rounded-xl bg-[#f6f5f1] px-4 py-3" data-testid="why-routing">
+        <div className="rounded-xl bg-[#fcedf6] px-4 py-3" data-testid="why-routing">
           <div className="font-semibold">{routing.self_logged ? "Readings she logged on her own" : "Rule outcome"}</div>
           <ul className="tnum mt-1.5 space-y-0.5 text-ink-2">
             {((routing.readings as { systolic: number; diastolic: number }[] | undefined) ?? []).map((x, i) => (

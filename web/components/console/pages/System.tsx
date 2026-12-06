@@ -43,7 +43,7 @@ function Stat({ v, label, ok }: { v: string; label: string; ok?: boolean }) {
       <div className="tnum flex items-center gap-2 text-[1.4rem] font-semibold leading-none">
         {ok !== undefined ? (
           <span
-            className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-[#3fa37c]" : "bg-[#cf3238]"}`}
+            className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-[#6e9b84]" : "bg-[#a53b43]"}`}
           />
         ) : null}
         {v}
@@ -111,10 +111,10 @@ export function System() {
           </Card>
           <div className="mt-5 grid items-start gap-5">
             <Card className="overflow-hidden" testid="ingests">
-              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
+              <div className="border-b border-[#5d2d4c]/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
                 Ingested, by source
               </div>
-              <ul className="divide-y divide-black/[0.05]">
+              <ul className="divide-y divide-[#5d2d4c]/[0.05]">
                 {data.ingests.map((i) => (
                   <li
                     key={i.source}
@@ -135,7 +135,7 @@ export function System() {
               </ul>
             </Card>
             <Card className="overflow-hidden" testid="sync-runs">
-              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
+              <div className="border-b border-[#5d2d4c]/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
                 Sensor Bio sync runs
               </div>
               {!data.syncs.length ? (
@@ -146,7 +146,7 @@ export function System() {
               ) : null}
               <div className="overflow-x-auto">
                 <table className="tnum w-full text-[0.85rem] [&_td]:whitespace-nowrap">
-                  <tbody className="divide-y divide-black/[0.05]">
+                  <tbody className="divide-y divide-[#5d2d4c]/[0.05]">
                     {data.syncs.map((s, i) => (
                       <tr key={i}>
                         <td className="px-5 py-2.5 font-medium">
@@ -177,11 +177,11 @@ export function System() {
                           {s.ok === null ? (
                             ""
                           ) : s.ok ? (
-                            <span className="font-semibold text-[#23704f]">
+                            <span className="font-semibold text-[#3f6b55]">
                               ok
                             </span>
                           ) : (
-                            <span className="font-semibold text-[#b4232b]">
+                            <span className="font-semibold text-[#a53b43]">
                               {s.error ?? "failed"}
                             </span>
                           )}
@@ -197,10 +197,10 @@ export function System() {
           <Endpoints runs={data.syncs} />
           {data.notifications.length ? (
             <Card className="mt-5 overflow-hidden" testid="notifications-log">
-              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
+              <div className="border-b border-[#5d2d4c]/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
                 Notifications sent (this process)
               </div>
-              <ul className="divide-y divide-black/[0.05] text-[0.88rem]">
+              <ul className="divide-y divide-[#5d2d4c]/[0.05] text-[0.88rem]">
                 {data.notifications.map((n, i) => (
                   <li key={i} className="flex justify-between px-5 py-2.5">
                     <span>
@@ -257,7 +257,7 @@ function Endpoints({
   const rows = Object.entries(a.endpoints).sort((x, y) => y[1] - x[1]);
   return (
     <Card className="mt-5 overflow-hidden" testid="api-endpoints">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/[0.06] px-5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#5d2d4c]/[0.06] px-5 py-3">
         <span className="text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">
           Sensor Bio API, latest pull ({run.patient_id})
         </span>
@@ -269,7 +269,7 @@ function Endpoints({
         </span>
       </div>
       <table className="tnum w-full text-[0.85rem]">
-        <tbody className="divide-y divide-black/[0.05]">
+        <tbody className="divide-y divide-[#5d2d4c]/[0.05]">
           {rows.map(([path, n]) => (
             <tr key={path}>
               <td className="px-5 py-2 font-mono text-[0.8rem]">GET {path}</td>
@@ -319,7 +319,7 @@ function CareLine() {
           inputMode="tel"
           placeholder="e.g. +1 512 555 0100"
           aria-label="Clinic care line"
-          className="h-10 min-w-0 flex-1 rounded-full bg-[#f6f5f1] px-4 text-[0.92rem] outline-none focus:ring-2 focus:ring-[#5b54d6]"
+          className="h-10 min-w-0 flex-1 rounded-full bg-[#fcedf6] px-4 text-[0.92rem] outline-none focus:ring-2 focus:ring-[#8c2c64]"
           data-testid="care-line-input"
         />
         <button type="submit" disabled={busy} className="btn h-10" data-testid="care-line-save">

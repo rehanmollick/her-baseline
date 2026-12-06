@@ -72,7 +72,7 @@ function Chart() {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <NoNight last={last ? { date: last.date, t: last.t } : null} kind={p.kind} now={now} />
             {!p.reachable ? (
-              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#fdf3dc] px-2 py-0.5 text-[0.75rem] font-semibold text-[#8a5a00]" data-testid="not-reachable" title="No push subscription or ntfy topic on her phone">
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#f8ecd6] px-2 py-0.5 text-[0.75rem] font-semibold text-[#7a5418]" data-testid="not-reachable" title="No push subscription or ntfy topic on her phone">
                 Check-ins can&apos;t reach her phone
               </span>
             ) : null}
@@ -80,13 +80,13 @@ function Chart() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a href={`/api/patients/${p.id}/export`} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-white px-3.5 text-[0.85rem] font-medium text-ink-2 no-underline ring-1 ring-black/[0.08] hover:text-ink" data-testid="export-csv" download>
+          <a href={`/api/patients/${p.id}/export`} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-white px-3.5 text-[0.85rem] font-medium text-ink-2 no-underline ring-1 ring-[#5d2d4c]/[0.08] hover:text-ink" data-testid="export-csv" download>
             Export nights
           </a>
           {p.kind === "real" ? <SyncButton id={p.id} label /> : null}
         </div>
       </div>
-      <div className="mt-5 flex gap-1 overflow-x-auto border-b border-black/[0.07]" role="tablist">
+      <div className="mt-5 flex gap-1 overflow-x-auto border-b border-[#5d2d4c]/[0.07]" role="tablist">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 py-2 sm:px-3 text-[0.92rem] font-medium ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`} data-testid={`chart-tab-${t}`}>
             {t === "overview" ? "Overview" : t === "signal" ? "Signal" : t === "timeline" ? "Timeline" : `Check-ins${data.checkins.length ? ` · ${data.checkins.length}` : ""}`}
@@ -100,7 +100,7 @@ function Chart() {
             <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} routing={routingOf(f.id)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
           ))}
           {!open.length ? (
-            <div className="rounded-[18px] bg-[#e7f3ec] px-5 py-4 text-[0.95rem] text-[#23704f]" data-testid="no-open-flags">
+            <div className="rounded-[18px] bg-[#e6efe9] px-5 py-4 text-[0.95rem] text-[#3f6b55]" data-testid="no-open-flags">
               Nothing open. {last ? `Her latest night: ${last.result?.headline.toLowerCase()}.` : ""}
             </div>
           ) : null}
@@ -114,7 +114,7 @@ function Chart() {
           <Tiles nights={data.nights} threshold={index?.pulse_threshold} />
           <Conversation patientId={p.id} events={data.events} onSent={reload} reachable={p.reachable} />
           {shared.length ? (
-            <section className="rounded-[18px] bg-white p-5 ring-1 ring-black/[0.06]" data-testid="her-shared">
+            <section className="rounded-[18px] bg-white p-5 ring-1 ring-[#5d2d4c]/[0.06]" data-testid="her-shared">
               <div className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">From her phone</div>
               <ul className="mt-2 space-y-1.5">
                 {shared.map((e) => (

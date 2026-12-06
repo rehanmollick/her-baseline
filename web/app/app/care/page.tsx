@@ -46,9 +46,9 @@ export default function Care() {
             const mine = e.type === "message";
             return (
               <li key={e.id} className={`flex ${mine ? "justify-end" : "justify-start"}`} data-testid={`thread-${e.type}`}>
-                <div className={`max-w-[80%] rounded-[20px] px-4 py-2.5 ${mine ? "bg-ink text-white" : "bg-[#eeedfb] text-[#2e2a86]"}`}>
+                <div className={`max-w-[80%] rounded-[20px] px-4 py-2.5 ${mine ? "bg-ink text-white" : "bg-[#f6e1ee] text-[#5d2d4c]"}`}>
                   <div className="text-[15px]">{mine || e.type === "care_message" ? String(e.data?.text ?? "") : careWords[e.type]}</div>
-                  <div className={`tnum mt-0.5 text-[11px] ${mine ? "text-white/55" : "text-[#5b54d6]/70"}`}>
+                  <div className={`tnum mt-0.5 text-[11px] ${mine ? "text-white/55" : "text-[#8c2c64]/70"}`}>
                     {!mine && e.actorName ? `${e.actorName} · ` : ""}
                     {fmtShortDate(e.t)} {fmtTime(e.t)}
                   </div>

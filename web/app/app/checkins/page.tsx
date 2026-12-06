@@ -10,15 +10,15 @@ const TITLE: Record<string, string> = { hypertensive: "Blood pressure check", in
 
 function outcomeChip(c: CheckinView, team: string | null): { text: string; cls: string } {
   // once the care team has acted, that is what she needs to see
-  if (team === "resolved") return { text: "Closed by your team", cls: "bg-[#eeedfb] text-[#3f39b0]" };
-  if (team === "called") return { text: "Team called you", cls: "bg-[#eeedfb] text-[#3f39b0]" };
-  if (team === "acknowledged") return { text: "Team has seen it", cls: "bg-[#eeedfb] text-[#3f39b0]" };
-  if (c.status === "open") return { text: "Waiting for you", cls: "bg-[#fde8dc] text-[#a3441a]" };
-  if (c.status === "waiting") return { text: "Needs a reading", cls: "bg-[#fde8dc] text-[#a3441a]" };
-  if (c.status === "reassured") return { text: "All clear", cls: "bg-[#e7f3ec] text-[#23704f]" };
-  if (c.status === "expired") return { text: "Closed", cls: "bg-black/[0.05] text-muted" };
+  if (team === "resolved") return { text: "Closed by your team", cls: "bg-[#f6e1ee] text-[#6e1f4d]" };
+  if (team === "called") return { text: "Team called you", cls: "bg-[#f6e1ee] text-[#6e1f4d]" };
+  if (team === "acknowledged") return { text: "Team has seen it", cls: "bg-[#f6e1ee] text-[#6e1f4d]" };
+  if (c.status === "open") return { text: "Waiting for you", cls: "bg-[#f5e6d2] text-[#74490f]" };
+  if (c.status === "waiting") return { text: "Needs a reading", cls: "bg-[#f5e6d2] text-[#74490f]" };
+  if (c.status === "reassured") return { text: "All clear", cls: "bg-[#e6efe9] text-[#3f6b55]" };
+  if (c.status === "expired") return { text: "Closed", cls: "bg-[#5d2d4c]/[0.05] text-muted" };
   const u = c.outcome?.emergency_first ? "Call 911" : c.outcome?.urgency === "now" ? "Call now" : "Call today";
-  return { text: u, cls: "bg-[#fce4e5] text-[#b4232b]" };
+  return { text: u, cls: "bg-[#f6dfe2] text-[#a53b43]" };
 }
 
 export default function Checkins() {
@@ -36,7 +36,7 @@ export default function Checkins() {
           const chip = outcomeChip(c, team === "new" ? null : team);
           const open = c.status === "open" || c.status === "waiting";
           const body = (
-            <div className="flex items-center gap-3 rounded-[22px] bg-white p-4 ring-1 ring-black/[0.05]">
+            <div className="flex items-center gap-3 rounded-[22px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05]">
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold text-ink">{TITLE[c.kind] ?? "Check-in"}</span>
                 <span className="tnum block text-[13px] text-muted">
@@ -58,7 +58,7 @@ export default function Checkins() {
         {logged.length ? (
           <section className="pt-3" data-testid="logged-readings">
             <div className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Readings you logged</div>
-            <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]">
+            <div className="divide-y divide-[#5d2d4c]/[0.05] rounded-[22px] bg-white ring-1 ring-[#5d2d4c]/[0.05]">
               {logged.map((e) => (
                 <div key={e.id} className="tnum flex items-baseline justify-between px-4 py-3">
                   <span className="text-[16px] font-semibold text-ink">

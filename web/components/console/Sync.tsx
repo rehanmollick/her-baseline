@@ -41,7 +41,7 @@ export function SyncButton({ id, label = false }: { id: string; label?: boolean 
         setBusy(false);
         toast(r.ok ? `${id}: ${r.new_nights?.length ? `${r.new_nights.length} new night` : "nothing new"} · ${r.api_calls} API calls · ${r.seconds}s` : `${id}: ${r.error}`);
       }}
-      className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full text-ink-2 ring-1 ring-black/[0.08] hover:text-ink disabled:cursor-wait ${label ? "h-9 bg-white px-3.5 text-[0.85rem] font-medium" : "h-8 w-8 justify-center bg-white"}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full text-ink-2 ring-1 ring-[#5d2d4c]/[0.08] hover:text-ink disabled:cursor-wait ${label ? "h-9 bg-white px-3.5 text-[0.85rem] font-medium" : "h-8 w-8 justify-center bg-white"}`}
     >
       <Icon spin={busy} />
       {label ? (busy ? "Syncing…" : "Sync from Sensor Bio") : null}

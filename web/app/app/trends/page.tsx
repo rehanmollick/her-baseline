@@ -8,10 +8,10 @@ import type { Night } from "@/lib/types";
 import { useNow } from "@/lib/client/now";
 
 const SIGS = [
-  { key: "hr", label: "Sleeping heart rate", unit: "bpm", d: 0, color: "#cf3238" },
+  { key: "hr", label: "Sleeping heart rate", unit: "bpm", d: 0, color: "#a53b43" },
   { key: "resp", label: "Breathing", unit: "/min", d: 1, color: "#1f9e86" },
   { key: "temp", label: "Skin temperature", unit: "°", d: 1, color: "#d68a00" },
-  { key: "hrv", label: "Heart rate variability", unit: "ms", d: 0, color: "#6f66e0" },
+  { key: "hrv", label: "Heart rate variability", unit: "ms", d: 0, color: "#a0457a" },
 ] as const;
 
 function Mini({ nights, k, color }: { nights: Night[]; k: string; color: string }) {
@@ -28,7 +28,7 @@ function Mini({ nights, k, color }: { nights: Night[]; k: string; color: string 
   const pts = vals.map((v, i) => (typeof v === "number" ? `${x(i)},${y(v)}` : null)).filter(Boolean).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-16 w-full" preserveAspectRatio="none" aria-hidden>
-      {last ? <rect x={0} y={y(last.usual_high)} width={W} height={Math.max(2, y(last.usual_low) - y(last.usual_high))} rx={4} fill="#3fa37c" fillOpacity="0.12" /> : null}
+      {last ? <rect x={0} y={y(last.usual_high)} width={W} height={Math.max(2, y(last.usual_low) - y(last.usual_high))} rx={4} fill="#6e9b84" fillOpacity="0.12" /> : null}
       <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -65,7 +65,7 @@ export default function Trends() {
           const v = f(raw);
           const words = !sig ? "Still learning your normal" : sig.direction === "usual" ? "In your usual range" : sig.delta > 0 ? "Higher than your usual" : "Lower than your usual";
           return (
-            <section key={s.key} className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]" data-testid={`trend-${s.key}`}>
+            <section key={s.key} className="rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05]" data-testid={`trend-${s.key}`}>
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] font-semibold text-ink">{s.label}</span>
                 <span className="tnum text-[13px] text-muted">{sig ? `usually ${f(sig.usual_low).toFixed(s.d)}–${f(sig.usual_high).toFixed(s.d)}` : ""}</span>
@@ -79,7 +79,7 @@ export default function Trends() {
             </section>
           );
         })}
-        <section className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]" data-testid="trend-sleep">
+        <section className="rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05]" data-testid="trend-sleep">
           <div className="flex items-baseline justify-between">
             <div className="text-[14px] font-semibold">Sleep</div>
             {nights.length ? (
@@ -91,7 +91,7 @@ export default function Trends() {
           <div className="mt-3 flex h-24 items-end gap-1.5">
             {nights.map((n) => (
               <div key={n.date} className="flex h-full flex-1 flex-col justify-end" title={`${nightLabel(n.date)}: ${n.asleep_hours.toFixed(1)} h`}>
-                <div data-testid="sleep-bar" className="w-full rounded-t-md bg-[#6f66e0]/70" style={{ height: `${Math.min(100, (n.asleep_hours / 10) * 100)}%` }} />
+                <div data-testid="sleep-bar" className="w-full rounded-t-md bg-[#a0457a]/70" style={{ height: `${Math.min(100, (n.asleep_hours / 10) * 100)}%` }} />
               </div>
             ))}
           </div>
@@ -100,7 +100,7 @@ export default function Trends() {
             <span>{nights.length ? nightLabel(nights[nights.length - 1].date).replace("Night of ", "") : ""}</span>
           </div>
         </section>
-        <section className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]">
+        <section className="rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05]">
           <div className="flex items-baseline justify-between gap-2">
             <div className="text-[14px] font-semibold">How you felt</div>
             {!days.some((d) => moods.get(d)) ? <div className="text-[13px] text-muted" data-testid="mood-empty">Tap a face on Today to fill this in</div> : null}
@@ -108,7 +108,7 @@ export default function Trends() {
           <div className="mt-3 flex justify-between">
             {days.map((d) => (
               <div key={d} className="flex flex-col items-center gap-1">
-                {moods.get(d) ? <MoodFace v={moods.get(d)!} size={30} /> : <span className="h-[30px] w-[30px] rounded-full border border-dashed border-black/15" />}
+                {moods.get(d) ? <MoodFace v={moods.get(d)!} size={30} /> : <span className="h-[30px] w-[30px] rounded-full border border-dashed border-[#5d2d4c]/15" />}
                 <span className="text-[11px] text-muted">{new Date(d + "T12:00:00Z").toUTCString().slice(0, 3)}</span>
               </div>
             ))}

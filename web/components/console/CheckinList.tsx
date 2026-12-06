@@ -34,7 +34,7 @@ export function CheckinList({
         return (
           <section
             key={c.id}
-            className="rounded-[16px] bg-white p-5 ring-1 ring-black/[0.06]"
+            className="rounded-[16px] bg-white p-5 ring-1 ring-[#5d2d4c]/[0.06]"
             data-testid={`checkin-row-${c.id}`}
             data-status={c.status}
           >
@@ -63,7 +63,7 @@ export function CheckinList({
                 {spec.questions.map((q) => (
                   <li key={q.id} className="flex gap-2">
                     <span
-                      className={`w-8 shrink-0 font-semibold ${c.answers![q.id] ? "text-[#b4232b]" : "text-muted"}`}
+                      className={`w-8 shrink-0 font-semibold ${c.answers![q.id] ? "text-[#a53b43]" : "text-muted"}`}
                     >
                       {c.answers![q.id] ? "Yes" : "No"}
                     </span>
@@ -80,7 +80,7 @@ export function CheckinList({
                   "Not answered."
                 ) : c.overdue ? (
                   <>
-                    <span className="font-semibold text-[#b4232b]">
+                    <span className="font-semibold text-[#a53b43]">
                       {now
                         ? `No answer for ${Math.floor((now - c.sentAt) / 3600_000)} h: reach out.`
                         : "No answer yet: reach out."}
@@ -89,7 +89,7 @@ export function CheckinList({
                       <button
                         type="button"
                         onClick={onMessage}
-                        className="ml-3 cursor-pointer font-semibold text-[#5b54d6] hover:underline"
+                        className="ml-3 cursor-pointer font-semibold text-[#8c2c64] hover:underline"
                         data-testid="checkin-message"
                       >
                         Message her
@@ -106,13 +106,13 @@ export function CheckinList({
                 {c.readings.map((r, i) => (
                   <span
                     key={i}
-                    className="rounded-full bg-[#f6f5f1] px-3 py-1 font-semibold"
+                    className="rounded-full bg-[#fcedf6] px-3 py-1 font-semibold"
                   >
                     {r.systolic}/{r.diastolic}
                   </span>
                 ))}
                 {c.temperatureC ? (
-                  <span className="rounded-full bg-[#f6f5f1] px-3 py-1 font-semibold">
+                  <span className="rounded-full bg-[#fcedf6] px-3 py-1 font-semibold">
                     {c.temperatureC.toFixed(1)} °C
                   </span>
                 ) : null}
@@ -131,7 +131,7 @@ export function CheckinList({
               >
                 {c.overdue ? (
                   <>
-                    <span className="font-semibold text-[#b4232b]">
+                    <span className="font-semibold text-[#a53b43]">
                       {now
                         ? `Cuff reading still not in after ${Math.floor((now - c.sentAt) / 3600_000)} h: reach out.`
                         : "Cuff reading still not in: reach out."}
@@ -140,7 +140,7 @@ export function CheckinList({
                       <button
                         type="button"
                         onClick={onMessage}
-                        className="ml-3 cursor-pointer font-semibold text-[#5b54d6] hover:underline"
+                        className="ml-3 cursor-pointer font-semibold text-[#8c2c64] hover:underline"
                       >
                         Message her
                       </button>

@@ -62,8 +62,8 @@ export default function Today() {
       </div>
       <div className="mt-5 space-y-3 px-5">
         {ck ? (
-          <Link href={`/app/checkin/${ck.id}`} data-testid="checkin-start" className="hb-rise flex w-full items-center gap-4 rounded-[24px] bg-white p-4 text-left no-underline shadow-[0_10px_30px_-14px_rgba(22,23,26,0.25)] ring-1 ring-black/5">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fde8dc] text-[#e2683a]">
+          <Link href={`/app/checkin/${ck.id}`} data-testid="checkin-start" className="hb-rise flex w-full items-center gap-4 rounded-[24px] bg-white p-4 text-left no-underline shadow-[0_10px_30px_-14px_rgba(45,29,44,0.25)] ring-1 ring-[#5d2d4c]/5">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#f5e6d2] text-[#a86f2e]">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M12 7v5l3 2" />
                 <circle cx="12" cy="12" r="9" />
@@ -78,7 +78,7 @@ export default function Today() {
         ) : null}
         {!me.reachable && !urgent ? (
           // the whole loop depends on reaching her: say so where she looks
-          <Link href="/app/settings" data-testid="not-reachable" className="hb-rise flex items-center gap-3 rounded-[24px] bg-[#fdf3dc] p-4 text-[#8a5a00] no-underline">
+          <Link href="/app/settings" data-testid="not-reachable" className="hb-rise flex items-center gap-3 rounded-[24px] bg-[#f8ecd6] p-4 text-[#7a5418] no-underline">
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold">Turn on notifications</span>
               <span className="block text-[14px]">So a check-in reaches you when your band notices a change.</span>
@@ -87,22 +87,22 @@ export default function Today() {
           </Link>
         ) : null}
         {routed ? (
-          <div className="hb-rise rounded-[24px] bg-white p-4 ring-1 ring-black/5">
+          <div className="hb-rise rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/5">
             <BigButton tone={routed.urgency === "same_day" ? "ink" : "rose"} onClick={() => (routed.urgency === "emergency" ? window.location.assign("tel:911") : router.push(routed.urgency === "now" ? "/app/care?call=now" : "/app/care?call=1"))} testid="call-care">
               <PhoneIcon /> {routed.urgency === "emergency" ? "Call 911" : "Call your care team"}
             </BigButton>
           </div>
         ) : null}
         {care ? (
-          <div className="hb-rise flex items-start gap-3 rounded-[24px] bg-[#eeedfb] p-4" data-testid="care-message">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#5b54d6] text-white">
+          <div className="hb-rise flex items-start gap-3 rounded-[24px] bg-[#f6e1ee] p-4" data-testid="care-message">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#8c2c64] text-white">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 8.5 6.5 12 13 4.5" />
               </svg>
             </span>
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold text-[#2e2a86]">{care.type === "care_message" ? String(care.data?.text ?? "") : careWords[care.type]}</span>
-              <span className="tnum block text-[13px] text-[#5b54d6]/80">
+              <span className="block text-[15px] font-semibold text-[#5d2d4c]">{care.type === "care_message" ? String(care.data?.text ?? "") : careWords[care.type]}</span>
+              <span className="tnum block text-[13px] text-[#8c2c64]/80">
                 {care.actorName ? `${care.actorName} · ` : ""}
                 {fmtShortDate(care.t)} {fmtTime(care.t)}
               </span>

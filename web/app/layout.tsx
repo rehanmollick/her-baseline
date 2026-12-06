@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Postpartum monitoring on the Sensor Bio band: her own baseline, the right question, her care team.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f6f5f1" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fcedf6" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

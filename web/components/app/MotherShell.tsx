@@ -71,15 +71,15 @@ export function MotherShell({ children }: { children: ReactNode }) {
   const tabs = !signin && !flow && !path.startsWith("/app/settings");
   return (
     <Ctx.Provider value={{ me: me.data, loading: me.loading, reload: me.reload }}>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col bg-[#fbfaf7] sm:shadow-[0_0_0_1px_rgba(0,0,0,0.04)]" data-testid="mother-app">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col bg-[#fdf2f8] sm:shadow-[0_0_0_1px_rgba(0,0,0,0.04)]" data-testid="mother-app">
         {offline ? (
-          <div className="sticky top-0 z-50 bg-[#16171a] px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] text-center text-[13px] font-medium text-white" data-testid="offline">
+          <div className="sticky top-0 z-50 bg-[#2d1d2c] px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] text-center text-[13px] font-medium text-white" data-testid="offline">
             Offline. Showing your last data. Check-ins need a connection.
           </div>
         ) : null}
         <div className={`flex-1 ${tabs ? "pb-[calc(env(safe-area-inset-bottom)+76px)]" : ""}`}>{children}</div>
         {tabs ? (
-          <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-[520px] border-t border-black/[0.07] bg-[#fbfaf7] pb-[env(safe-area-inset-bottom)]" aria-label="Tabs" data-testid="tabs">
+          <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-[520px] border-t border-[#5d2d4c]/[0.07] bg-[#fdf2f8] pb-[env(safe-area-inset-bottom)]" aria-label="Tabs" data-testid="tabs">
             {TABS.map((t) => {
               const on = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
               return (

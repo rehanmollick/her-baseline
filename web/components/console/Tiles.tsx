@@ -33,7 +33,7 @@ function Spark({ values, band, color }: { values: (number | null)[]; band: [numb
   const pts = values.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-[34px] w-full" preserveAspectRatio="none" aria-hidden>
-      {band ? <rect x={0} y={y(band[1])} width={W} height={Math.max(2, y(band[0]) - y(band[1]))} rx={3} fill="#3fa37c" fillOpacity="0.1" /> : null}
+      {band ? <rect x={0} y={y(band[1])} width={W} height={Math.max(2, y(band[0]) - y(band[1]))} rx={3} fill="#6e9b84" fillOpacity="0.1" /> : null}
       <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -56,16 +56,16 @@ export function Tiles({ nights, threshold }: { nights: Night[]; threshold?: numb
         const worse = s.key === "pulse" ? Boolean(night.pulse_screen_positive) : sig?.direction === "worse";
         const up = s.key === "pulse" ? z > 0 : (sig?.delta ?? 0) > 0;
         return (
-          <div key={s.key} className="rounded-[16px] bg-white px-4 pb-3 pt-3.5 ring-1 ring-black/[0.06]" data-moved={worse ? "1" : "0"}>
+          <div key={s.key} className="rounded-[16px] bg-white px-4 pb-3 pt-3.5 ring-1 ring-[#5d2d4c]/[0.06]" data-moved={worse ? "1" : "0"}>
             <div className="text-[0.8rem] font-medium text-muted">{s.key === "pulse" ? "Pulse shape" : meta.label.replace("Sleeping heart rate", "Sleeping HR").replace("Heart rate variability", "HRV")}</div>
-            <div className="mt-1 text-[1.15rem] font-semibold leading-tight" style={{ color: worse ? "#b4232b" : "#16171a" }} data-testid={`tile-words-${s.key}`}>
+            <div className="mt-1 text-[1.15rem] font-semibold leading-tight" style={{ color: worse ? "#a53b43" : "#2d1d2c" }} data-testid={`tile-words-${s.key}`}>
               {plainDev(s.key, z, up, threshold)}
             </div>
             <div className="tnum mt-0.5 text-[0.78rem] text-muted">
               {s.key === "pulse" ? `drift ${v.toFixed(1)} · from raw PPG` : `${v.toFixed(meta.digits)} ${meta.unit.replace("breaths/min", "/min")}`}
               {sig && s.key !== "pulse" ? ` · usually ${sig.usual_low.toFixed(meta.digits)}–${sig.usual_high.toFixed(meta.digits)}` : ""}
             </div>
-            <Spark values={recent.map((n) => valueOf(n, s.key))} band={sig ? [sig.usual_low, sig.usual_high] : null} color={worse ? "#cf3238" : "#16171a"} />
+            <Spark values={recent.map((n) => valueOf(n, s.key))} band={sig ? [sig.usual_low, sig.usual_high] : null} color={worse ? "#a53b43" : "#2d1d2c"} />
           </div>
         );
       })}

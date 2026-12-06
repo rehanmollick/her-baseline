@@ -10,7 +10,7 @@ import { fmtShortDate, fmtTime } from "@/lib/format";
 export function NoCareLineBanner() {
   return (
     <div
-      className="mt-4 rounded-[14px] bg-[#fdf3dc] px-4 py-3 text-[0.9rem] text-[#8a5a00]"
+      className="mt-4 rounded-[14px] bg-[#f8ecd6] px-4 py-3 text-[0.9rem] text-[#7a5418]"
       data-testid="no-care-line-banner"
     >
       <span className="font-semibold">
@@ -19,7 +19,7 @@ export function NoCareLineBanner() {
       no care line is set, so they can only offer 911.{" "}
       <Link
         href="/care/system"
-        className="font-semibold text-[#8a5a00] underline"
+        className="font-semibold text-[#7a5418] underline"
       >
         Add it on System
       </Link>
@@ -35,7 +35,7 @@ export function SyncFailingBanner({
 }) {
   return (
     <div
-      className="mt-4 rounded-[14px] bg-[#fce4e5] px-4 py-3 text-[0.9rem] text-[#8f1d24]"
+      className="mt-4 rounded-[14px] bg-[#f6dfe2] px-4 py-3 text-[0.9rem] text-[#84262f]"
       role="alert"
       data-testid="sync-failing"
     >
@@ -47,7 +47,7 @@ export function SyncFailingBanner({
       not arriving, so their quiet is not real.{" "}
       <Link
         href="/care/system"
-        className="font-semibold text-[#8f1d24] underline"
+        className="font-semibold text-[#84262f] underline"
       >
         System
       </Link>
@@ -65,18 +65,18 @@ export function UnreadMessages({
 }) {
   return (
     <section
-      className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]"
+      className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-[#5d2d4c]/[0.06]"
       data-testid="unread-messages"
     >
       <h2 className="text-[0.92rem] font-semibold">
         Messages waiting for a reply · {messages.length}
       </h2>
-      <ul className="mt-2 divide-y divide-black/[0.05]">
+      <ul className="mt-2 divide-y divide-[#5d2d4c]/[0.05]">
         {messages.map((m) => (
           <li key={m.patient}>
             <Link
               href={`/care/patients/${m.patient}#conversation`}
-              className="flex items-baseline gap-3 py-2 text-[0.9rem] no-underline hover:bg-black/[0.015]"
+              className="flex items-baseline gap-3 py-2 text-[0.9rem] no-underline hover:bg-[#5d2d4c]/[0.015]"
               data-testid={`unread-${m.patient}`}
             >
               <span className="w-20 shrink-0 font-semibold text-ink">
@@ -106,7 +106,7 @@ export function SilentBands({
 }) {
   return (
     <section
-      className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]"
+      className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-[#5d2d4c]/[0.06]"
       data-testid="silent"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -122,7 +122,7 @@ export function SilentBands({
           <li key={p.id}>
             <Link
               href={`/care/patients/${p.id}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f5f1] px-3 py-1 text-ink no-underline hover:bg-black/[0.06]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#fcedf6] px-3 py-1 text-ink no-underline hover:bg-[#5d2d4c]/[0.06]"
               data-testid={`silent-${p.id}`}
             >
               <span className="font-medium">{p.name}</span>

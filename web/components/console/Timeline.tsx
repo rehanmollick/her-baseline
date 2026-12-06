@@ -9,7 +9,7 @@ import { Why } from "./Why";
 import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
-const DOT: Record<string, string> = { engine: "#63676e", rules: "#cf3238", her: "#3fa37c" };
+const DOT: Record<string, string> = { engine: "#695a70", rules: "#a53b43", her: "#6e9b84" };
 
 function text(e: EventView): string {
   const d = e.data ?? {};
@@ -74,7 +74,7 @@ function NightRow({ e, night, label }: { e: EventView; night: Night | null; labe
         {label}
       </button>
       {open ? (
-        <span className="mt-2 block rounded-xl bg-white p-4 ring-1 ring-black/[0.06]" data-testid="night-why">
+        <span className="mt-2 block rounded-xl bg-white p-4 ring-1 ring-[#5d2d4c]/[0.06]" data-testid="night-why">
           <Why flag={{ reason: String(e.data?.headline ?? "") } as FlagView} night={night} checkin={null} />
         </span>
       ) : null}
@@ -99,8 +99,8 @@ export function Timeline({ events, nights = [] }: { events: EventView[]; nights?
           <div className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">{fmtShortDate(d.t)}</div>
           <ol className="space-y-0">
             {d.items.map((e) => (
-              <li key={e.id} className="flex items-start gap-3 border-l border-black/[0.08] py-1.5 pl-4" data-testid={`event-${e.type}`}>
-                <span className="-ml-[21px] mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-[#f6f5f1]" style={{ background: DOT[e.actor] ?? "#5b54d6" }} />
+              <li key={e.id} className="flex items-start gap-3 border-l border-[#5d2d4c]/[0.08] py-1.5 pl-4" data-testid={`event-${e.type}`}>
+                <span className="-ml-[21px] mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-[#fcedf6]" style={{ background: DOT[e.actor] ?? "#8c2c64" }} />
                 <span className="tnum w-[64px] shrink-0 text-[0.8rem] text-muted">{fmtTime(e.t)}</span>
                 <span className={`min-w-0 text-[0.9rem] ${e.type === "night" && !e.data?.level ? "text-muted" : "text-ink"}`}>
                   {e.type === "night" ? (

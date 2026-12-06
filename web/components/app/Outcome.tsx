@@ -62,10 +62,10 @@ export function Outcome({
       : (sayLine ??
         'Say: "I had a baby recently and my band noticed a change."');
   const bg = urgent
-    ? "bg-[#fff1f1]"
+    ? "bg-[#f9e6e9]"
     : mode === "today"
-      ? "bg-[#fdf6e7]"
-      : "bg-[#fbfaf7]";
+      ? "bg-[#f9efdd]"
+      : "bg-[#fdf2f8]";
   return (
     <div
       className={`flex min-h-[100dvh] flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+40px)] [@media(max-height:700px)]:pt-[calc(env(safe-area-inset-top)+16px)] ${bg}`}
@@ -75,8 +75,8 @@ export function Outcome({
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {urgent ? (
           <span
-            className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#cf3238] text-white [@media(max-height:700px)]:h-[84px] [@media(max-height:700px)]:w-[84px]"
-            style={{ color: "#cf3238" }}
+            className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#a53b43] text-white [@media(max-height:700px)]:h-[84px] [@media(max-height:700px)]:w-[84px]"
+            style={{ color: "#a53b43" }}
           >
             <span className="hb-pulse absolute inset-0 rounded-full" />
             <span className="relative text-white">
@@ -94,7 +94,7 @@ export function Outcome({
         </h2>
         {team ? (
           <p
-            className="mt-3 rounded-full bg-[#eeedfb] px-4 py-1.5 text-[15px] font-semibold text-[#3f39b0]"
+            className="mt-3 rounded-full bg-[#f6e1ee] px-4 py-1.5 text-[15px] font-semibold text-[#6e1f4d]"
             data-testid="outcome-team"
           >
             {team}
@@ -105,7 +105,7 @@ export function Outcome({
             {chips.map((r) => (
               <span
                 key={r}
-                className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-black/5"
+                className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-[#5d2d4c]/5"
               >
                 {r}
               </span>
@@ -135,7 +135,7 @@ export function Outcome({
         <button
           type="button"
           onClick={() => setWhy(true)}
-          className="mt-3 cursor-pointer text-[15px] font-semibold text-[#5b54d6]"
+          className="mt-3 cursor-pointer text-[15px] font-semibold text-[#8c2c64]"
           data-testid="why"
         >
           Why?
@@ -175,7 +175,7 @@ export function Outcome({
       </div>
       {why ? (
         <div
-          className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25"
+          className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-[#5d2d4c]/25"
           onClick={() => setWhy(false)}
         >
           <div
@@ -188,7 +188,7 @@ export function Outcome({
             onClick={(e) => e.stopPropagation()}
             data-testid="why-sheet"
           >
-            <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
+            <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-[#5d2d4c]/10" />
             <h3 className="font-title text-[28px] leading-tight">Why this?</h3>
             <p className="mt-3 text-[16px] leading-relaxed text-ink-2">
               {o.route
