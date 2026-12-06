@@ -30,7 +30,7 @@ await shot("2-intro");
 await page.click('[data-testid="intro-start"]');
 await shot("3-question");
 let first = true;
-while (await page.locator('[data-testid="answer-no"]').isVisible().catch(() => false)) {
+while (await page.locator('[data-testid="answer-no"]').isEnabled({ timeout: 2000 }).catch(() => false)) {
   await page.click(first ? '[data-testid="answer-yes"]' : '[data-testid="answer-no"]');
   first = false;
   await page.waitForTimeout(150);

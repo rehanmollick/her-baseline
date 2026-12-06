@@ -22,7 +22,7 @@ for (const c of CASES) {
     await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "checkin");
     await phone.getByTestId("checkin-start").click();
     await phone.getByTestId("intro-start").click();
-    while (await phone.getByTestId("answer-no").isVisible().catch(() => false)) {
+    while (await phone.getByTestId("answer-no").isEnabled({ timeout: 2000 }).catch(() => false)) {
       await phone.getByTestId("answer-no").click();
       await phone.waitForTimeout(80);
     }
@@ -78,7 +78,7 @@ test("mastitis: breast pain routes the same day; a rough night stands down", asy
   await phone.getByTestId("checkin-start").click();
   await phone.getByTestId("intro-start").click();
   let first = true;
-  while (await phone.getByTestId("answer-no").isVisible().catch(() => false)) {
+  while (await phone.getByTestId("answer-no").isEnabled({ timeout: 2000 }).catch(() => false)) {
     await phone.getByTestId(first ? "answer-yes" : "answer-no").click();
     first = false;
     await phone.waitForTimeout(80);

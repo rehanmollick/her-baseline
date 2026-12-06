@@ -58,6 +58,7 @@ export default function CheckinFlow() {
     else setStep({ k: "out", o });
   };
   const answer = (i: number, yes: boolean) => {
+    if (busy) return; // her answers are already on their way
     const q = spec.questions[i];
     const next = { ...answers, [q.id]: yes };
     setAnswers(next);
@@ -106,7 +107,7 @@ export default function CheckinFlow() {
           </div>
         ) : cur.k === "q" ? (
           <div className="h-[100dvh]">
-            <Question i={cur.i} total={spec.questions.length} text={spec.questions[cur.i].text} onAnswer={(y) => answer(cur.i, y)} onBack={() => setStep(cur.i === 0 ? { k: "intro" } : { k: "q", i: cur.i - 1 })} />
+            <Question busy={busy} i={cur.i} total={spec.questions.length} text={spec.questions[cur.i].text} onAnswer={(y) => answer(cur.i, y)} onBack={() => setStep(cur.i === 0 ? { k: "intro" } : { k: "q", i: cur.i - 1 })} />
           </div>
         ) : cur.k === "temp" ? (
           <Thermometer busy={busy} onSave={(tc) => void submit(answers, { temperature_c: tc })} onBack={() => setStep({ k: "q", i: spec.questions.length - 1 })} />

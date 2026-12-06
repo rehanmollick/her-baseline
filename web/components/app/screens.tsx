@@ -98,7 +98,7 @@ export function Intro({ title, needsCuff, onStart, onBack, onRough }: { title: s
   );
 }
 
-export function Question({ i, total, text, onAnswer, onBack }: { i: number; total: number; text: string; onAnswer: (yes: boolean) => void; onBack: () => void }) {
+export function Question({ i, total, text, onAnswer, onBack, busy = false }: { i: number; total: number; text: string; onAnswer: (yes: boolean) => void; onBack: () => void; busy?: boolean }) {
   return (
     <Shell onBack={onBack} step={{ i, total }}>
       <div className="flex flex-1 flex-col">
@@ -106,10 +106,10 @@ export function Question({ i, total, text, onAnswer, onBack }: { i: number; tota
           {text}
         </h2>
         <div className="mt-auto grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => onAnswer(false)} data-testid="answer-no" className="h-[132px] cursor-pointer rounded-[26px] bg-white text-[22px] font-semibold text-ink ring-1 ring-black/10 transition-transform active:scale-[0.97]">
+          <button type="button" disabled={busy} onClick={() => onAnswer(false)} data-testid="answer-no" className="h-[132px] cursor-pointer disabled:cursor-wait disabled:opacity-50 rounded-[26px] bg-white text-[22px] font-semibold text-ink ring-1 ring-black/10 transition-transform active:scale-[0.97]">
             No
           </button>
-          <button type="button" onClick={() => onAnswer(true)} data-testid="answer-yes" className="h-[132px] cursor-pointer rounded-[26px] bg-ink text-[22px] font-semibold text-white transition-transform active:scale-[0.97]">
+          <button type="button" disabled={busy} onClick={() => onAnswer(true)} data-testid="answer-yes" className="h-[132px] cursor-pointer disabled:cursor-wait disabled:opacity-50 rounded-[26px] bg-ink text-[22px] font-semibold text-white transition-transform active:scale-[0.97]">
             Yes
           </button>
         </div>

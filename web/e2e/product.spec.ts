@@ -121,7 +121,8 @@ test("System: the pipeline's own health is visible to the care team", async ({ p
 });
 
 test("her app says so when a write does not reach the server", async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // the offline cache's service worker would sit between the page and the interception
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   const page = await ctx.newPage();
   await signIn(page, "mother", "S-01");
   await page.goto("/app/log");
