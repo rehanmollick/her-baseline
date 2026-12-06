@@ -93,6 +93,13 @@ def main(argv: list[str] | None = None) -> int:
         before = json.loads(prev_live.read_text())
     before_dates = {n["date"] for n in (before or {}).get("nights", [])}
 
+    if pseud == config.WEARER_PSEUDONYM:
+        from . import export
+        if not export.available():
+            # the wearer's nights also use the raw export (skin temperature, raw PPG), which lives
+            # only on the team laptop; scoring without it would quietly change the shipped nights
+            print(json.dumps({"ok": False, "error": "R-01 syncs only on the team laptop (raw export)"}))
+            return 2
     ps = Pseudonyms()
     if pseud not in ps.map.values():
         print(json.dumps({"ok": False, "error": f"{pseud} is not a known band"}))
