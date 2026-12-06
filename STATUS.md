@@ -2,6 +2,23 @@
 
 Newest first.
 
+## Sun Dec 6, 5:17 AM CT: security pass
+A separate agent probed the running app (black-box) and read the code. It found nothing critical in production. Fixed:
+- **The artifacts gate could be bypassed with a differently cased path** (`/Artifacts/...`) on a case-insensitive dev disk. The proxy now checks the path itself, case-insensitively. Tested.
+- **Push subscriptions could point the server at any https host** (a blind probe of internal hosts). Now:
+  - only the browsers' push services are accepted (FCM, Mozilla, Windows, Apple);
+  - at most 5 phones per mother, oldest dropped first;
+  - an 8 s send timeout.
+- **CSRF:** request bodies must be JSON (a cross-site form can only send text/plain), and a foreign Origin gets 403. Verified live behind Render's proxy.
+- **Input:**
+  - Messages require text (a missing one used to be stored as "undefined").
+  - The one-tap answer is limited to the app's own option.
+  - Pulse is range-checked.
+  - Runtime faults return "bad request" instead of echoing internals.
+- **Push text:** a care-team push says "Open Her Baseline to read it" and never carries the message, matching the comment that payloads never carry health data.
+- **The reviewer checked and found sound:** signed sessions with constant-time compares, cookie flags, every cross-tenant path, prepared statements throughout, no `dangerouslySetInnerHTML`, safe filenames, and secrets kept server-side.
+- **The whole suite against the live URL:** 41 of 41. Totals: e2e 42, unit 54, engine 80.
+
 ## Sun Dec 6, 4:56 AM CT
 - **Privacy: the engine's data files were public.** `/artifacts/patients/R-05.json` and the rest (the real bands' pseudonymized nights, raw-PPG summaries) could be downloaded without signing in, because static files skip the API's session checks.
   - A Next proxy now requires a clinician session for `/artifacts/*`. Verified live: anonymous requests get 401.
