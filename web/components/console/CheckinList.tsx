@@ -1,12 +1,14 @@
 "use client";
 
 import { RULES } from "@/lib/rules";
+import { useNow } from "@/lib/client/now";
 import { fmtShortDate, fmtTime } from "@/lib/format";
 import type { CheckinView } from "@/lib/client/types";
 
 const KIND: Record<string, string> = { hypertensive: "Blood pressure", infection: "Infection", hemorrhage: "Bleeding", heart_failure: "Breathing and swelling", general: "General" };
 
 export function CheckinList({ checkins }: { checkins: CheckinView[] }) {
+  const now = useNow();
   if (!checkins.length) return <p className="py-10 text-center text-muted">The engine has not asked her anything.</p>;
   return (
     <div className="space-y-3" data-testid="checkin-list">
@@ -21,6 +23,12 @@ export function CheckinList({ checkins }: { checkins: CheckinView[] }) {
                 {c.answeredAt ? ` · answered ${fmtTime(c.answeredAt)}` : ""} · {c.status}
               </span>
             </div>
+            {c.reason ? (
+              <p className="mt-1 text-[0.85rem] text-ink-2" data-testid="checkin-why">
+                <span className="text-muted">Sent because: </span>
+                {c.reason}
+              </p>
+            ) : null}
             {c.answers ? (
               <ul className="mt-3 grid gap-1 text-[0.88rem] sm:grid-cols-2">
                 {spec.questions.map((q) => (
@@ -31,7 +39,15 @@ export function CheckinList({ checkins }: { checkins: CheckinView[] }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[0.88rem] text-muted">{c.status === "expired" ? "Not answered." : "Waiting for her answers."}</p>
+              <p className="mt-2 text-[0.88rem] text-muted" data-testid="checkin-waiting">
+                {c.status === "expired" ? (
+                  "Not answered."
+                ) : c.overdue ? (
+                  <span className="font-semibold text-[#b4232b]">{now ? `No answer for ${Math.floor((now - c.sentAt) / 3600_000)} h: reach out.` : "No answer yet: reach out."}</span>
+                ) : (
+                  "Waiting for her answers."
+                )}
+              </p>
             )}
             {c.readings.length || c.temperatureC ? (
               <div className="tnum mt-3 flex flex-wrap gap-2 text-[0.88rem]">

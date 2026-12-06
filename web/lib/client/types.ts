@@ -63,6 +63,8 @@ export interface CheckinView {
   readings: { t: number; systolic: number; diastolic: number }[];
   /** what made the band ask */
   reason: string | null;
+  /** open past the time the care team is asked to chase it */
+  overdue: boolean;
 }
 
 export interface EventView {

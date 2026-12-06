@@ -161,3 +161,11 @@ test("the worklist works from the keyboard: j moves, a acknowledges, Enter opens
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/care/patients/${patient}`));
 });
+
+test("an unanswered check-in says why it was sent and how long she has not answered", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care/patients/R-19?tab=checkins");
+  const row = page.locator('[data-testid^="checkin-row-"][data-status="open"]').first();
+  await expect(row.getByTestId("checkin-why")).toContainText("off her usual");
+  await expect(row.getByTestId("checkin-waiting")).toContainText(/No answer for \d+ h/);
+});
