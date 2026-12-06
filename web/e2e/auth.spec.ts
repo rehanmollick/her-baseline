@@ -68,6 +68,8 @@ test("security headers on every page, and the old demo pages are gone", async ({
 test("the engine's data files are for the care team only", async ({ playwright, baseURL }) => {
   const anon = await playwright.request.newContext({ baseURL });
   for (const u of ["/artifacts/patients/R-05.json", "/artifacts/signal_lab.json", "/artifacts/index.json"]) expect((await anon.get(u)).status(), u).toBe(401);
+  // a differently cased path is still the care team's (a case-insensitive disk would serve the same file)
+  for (const u of ["/Artifacts/patients/R-05.json", "/ARTIFACTS/signal_lab.json", "/%61rtifacts/index.json"]) expect([401, 404], u).toContain((await anon.get(u)).status());
   const mother = await playwright.request.newContext({ baseURL });
   await mother.post("/api/session", { data: { role: "mother", id: "S-01" } });
   expect((await mother.get("/artifacts/patients/R-05.json")).status()).toBe(401);
@@ -75,4 +77,19 @@ test("the engine's data files are for the care team only", async ({ playwright, 
   await care.post("/api/session", { data: { role: "clinician", id: "jlee" } });
   expect((await care.get("/artifacts/signal_lab.json")).status()).toBe(200);
   await Promise.all([anon.dispose(), mother.dispose(), care.dispose()]);
+});
+
+test("state-changing requests refuse what a cross-site form could send", async ({ playwright, baseURL }) => {
+  const r = await playwright.request.newContext({ baseURL });
+  await r.post("/api/session", { data: { role: "mother", id: "S-01" } });
+  // a <form enctype="text/plain"> on another site
+  expect((await r.post("/api/me/settings", { headers: { "Content-Type": "text/plain" }, data: '{"share_mood":false}' })).status()).toBe(415);
+  // JSON, but from somewhere else
+  expect((await r.post("/api/me/settings", { headers: { Origin: "https://evil.example" }, data: { share_mood: false } })).status()).toBe(403);
+  // and junk input gets a plain refusal
+  expect((await r.post("/api/me/messages", { data: {} })).status()).toBe(400);
+  expect((await r.post("/api/me/readings", { data: { systolic: 120, diastolic: 80, heart_rate: 9999 } })).status()).toBe(400);
+  const bad = await r.post("/api/session", { data: null });
+  expect(await bad.text()).not.toMatch(/Cannot read properties/);
+  await r.dispose();
 });

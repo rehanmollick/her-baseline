@@ -31,7 +31,9 @@ export async function handle(fn: () => unknown | Promise<unknown>, opts: { seed?
     return out instanceof Response ? out : Response.json(out, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : (e as { status?: number }).status ?? 400;
-    return Response.json({ error: e instanceof Error ? e.message : "error" }, { status });
+    // our own errors say what was wrong; a runtime fault (bad input reaching code that expected better) says nothing more
+    const internal = e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || e instanceof SyntaxError;
+    return Response.json({ error: internal ? "bad request" : e instanceof Error ? e.message : "error" }, { status });
   }
 }
 
@@ -42,6 +44,20 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 /** The JSON body, read with a size cap: a request over the cap is refused (413) as soon as it
  * crosses it, whether or not it declared a Content-Length. */
 export async function body<T>(req: NextRequest, max = MAX_BODY_BYTES): Promise<T> {
+  // cross-site request forgery: a form on another site can post text/plain, never application/json,
+  // and a browser always says where a cross-origin request came from
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) throw new HttpError(415, "send JSON");
+  const origin = req.headers.get("origin");
+  if (origin && origin !== "null") {
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    let from = "";
+    try {
+      from = new URL(origin).host;
+    } catch {
+      /* unparseable */
+    }
+    if (!host || from !== host) throw new HttpError(403, "cross-site request");
+  } else if (origin === "null") throw new HttpError(403, "cross-site request");
   if (Number(req.headers.get("content-length") ?? 0) > max) throw new HttpError(413, "request too large");
   const chunks: Uint8Array[] = [];
   let size = 0;

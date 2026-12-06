@@ -189,6 +189,8 @@ function evaluate(cid: number, t: number): Row {
 }
 
 export function answerCheckin(cid: number, body: { answers?: Answers; temperature_c?: number | null; quick?: string | null }): Row {
+  // the one-tap answers the app offers, nothing else
+  if (body.quick !== undefined && body.quick !== null && body.quick !== "rough_night") throw new Error("unknown quick answer");
   const d = db();
   const t = Date.now();
   return tx(() => {
@@ -214,6 +216,7 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
   const s = Math.round(body.systolic);
   const di = Math.round(body.diastolic);
   if (!(s >= 60 && s <= 260 && di >= 30 && di <= 170 && s > di)) throw new Error("reading out of range");
+  if (body.heart_rate !== undefined && body.heart_rate !== null && !(typeof body.heart_rate === "number" && body.heart_rate >= 25 && body.heart_rate <= 250)) throw new Error("pulse out of range");
   return tx(() => {
     const cid = body.checkin ?? null;
     if (cid) {
@@ -271,7 +274,8 @@ export function addMood(patient: string, value: number): void {
 }
 
 export function addMessage(patient: string, text: string): void {
-  const clean = String(text).trim().slice(0, 500);
+  if (typeof text !== "string") throw new Error("message text required");
+  const clean = text.trim().slice(0, 500);
   if (!clean) throw new Error("empty message");
   addEvent(patient, Date.now(), "message", "her", { text: clean });
   publish({ patient, type: "message", text: `${patient}: “${clean}”` });
@@ -285,7 +289,8 @@ export function careMessage(patient: string, clinician: string, text: string): v
   if (!clean) throw new Error("empty message");
   addEvent(patient, Date.now(), "care_message", clinician, { text: clean });
   publish({ patient, type: "care_message" });
-  notifyMother(patient, "Message from your care team", clean.length > 90 ? clean.slice(0, 87) + "..." : clean, "/app/care");
+  // the text stays in the app: a push service (or a public ntfy topic) never carries what the team wrote
+  notifyMother(patient, "Message from your care team", "Open Her Baseline to read it.", "/app/care");
 }
 
 export type FlagAction = { action: "acknowledge" | "called" | "resolve"; note?: string } | { action: "assign"; to: string | null } | { action: "note"; text: string };

@@ -83,7 +83,7 @@ describe("her view never carries care-team-only content", () => {
 describe("push subscriptions follow the account signed in on the phone", () => {
   it("another mother cannot remove it; signing in re-binds it", async () => {
     const { saveSubscription, removeSubscription } = await import("../push");
-    const sub = { endpoint: "https://push.example.invalid/abc", keys: { p256dh: "p", auth: "a" } };
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "p", auth: "a" } };
     const owner = () => (db().prepare("SELECT patient_id FROM push_subs WHERE endpoint = ?").get(sub.endpoint) as { patient_id: string } | undefined)?.patient_id;
     saveSubscription("S-01", sub);
     removeSubscription(sub.endpoint, "S-02");
@@ -92,6 +92,13 @@ describe("push subscriptions follow the account signed in on the phone", () => {
     expect(owner()).toBe("S-02");
     removeSubscription(sub.endpoint, "S-02"); // B signs out
     expect(owner()).toBeUndefined();
+    // only the browsers' push services: never a host of her choosing (an internal one, say)
+    for (const endpoint of ["https://internal-host:8443/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.example/x"]) {
+      expect(() => saveSubscription("S-01", { endpoint, keys: { p256dh: "p", auth: "a" } })).toThrow(/bad subscription/);
+    }
+    // and a few phones each
+    for (let i = 0; i < 8; i++) saveSubscription("S-01", { endpoint: `https://fcm.googleapis.com/fcm/send/p${i}`, keys: { p256dh: "p", auth: "a" } });
+    expect((db().prepare("SELECT COUNT(*) AS n FROM push_subs WHERE patient_id = 'S-01'").get() as { n: number }).n).toBe(5);
   });
 });
 

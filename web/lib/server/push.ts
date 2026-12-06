@@ -34,8 +34,23 @@ function keys(): { publicKey: string; privateKey: string } {
 
 const settings = readSettings;
 
+/** The browsers' own push services. A subscription anywhere else would let the server be pointed at
+ * an arbitrary host (an internal one, say), so it is refused. */
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^web\.push\.apple\.com$/, /\.push\.apple\.com$/];
+const MAX_SUBS = 5;
+
 export function saveSubscription(patient: string, sub: { endpoint: string; keys: { p256dh: string; auth: string } }): void {
-  if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("bad subscription");
+  let host = "";
+  try {
+    const u = new URL(sub?.endpoint ?? "");
+    if (u.protocol === "https:") host = u.hostname;
+  } catch {
+    /* not a URL */
+  }
+  if (!PUSH_HOSTS.some((h) => h.test(host)) || typeof sub.keys?.p256dh !== "string" || typeof sub.keys?.auth !== "string") throw new Error("bad subscription");
+  // a few phones each, the oldest going first
+  const mine = db().prepare("SELECT endpoint FROM push_subs WHERE patient_id = ? AND endpoint != ? ORDER BY created_at DESC").all(patient, sub.endpoint) as { endpoint: string }[];
+  for (const old of mine.slice(MAX_SUBS - 1)) removeSubscription(old.endpoint, patient);
   db().prepare("INSERT INTO push_subs (endpoint, patient_id, keys, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET patient_id = excluded.patient_id, keys = excluded.keys").run(sub.endpoint, patient, JSON.stringify(sub.keys), Date.now());
 }
 
@@ -52,7 +67,7 @@ async function viaWebPush(patient: string, payload: string): Promise<boolean> {
   let any = false;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: JSON.parse(s.keys) }, payload, { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: JSON.parse(s.keys) }, payload, { TTL: 3600, timeout: 8000 });
       any = true;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

@@ -29,9 +29,9 @@ test("an engine check-in notifies her phone, and the console updates when she an
     expect(got[0].url).toBe("/herbaseline-e2etest01");
     expect(got[0].title).toBe("Time for a blood pressure check");
     expect(got[0].body).not.toMatch(/\d{2,3}\/\d{2,3}|pulse|preeclampsia/i); // nothing clinical on a lock screen
-    // a subscription the push service no longer knows is dropped, and never breaks the request
+    // a subscription anywhere but a browser's push service is refused (the server is never pointed at a host of her choosing)
     const bad = await phone.request.post("/api/me/push", { data: { endpoint: "https://push.invalid/sub/1", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } } });
-    expect(bad.ok()).toBeTruthy();
+    expect(bad.status()).toBe(400);
     const t = await (await phone.request.post("/api/me/push/test", { data: {} })).json();
     expect(t.last.via).toBe("ntfy");
     await phoneCtx.close();
