@@ -69,6 +69,12 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
   };
   return (
     <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]" data-testid="notifications" data-state={state}>
+      {state !== "on" && state !== "checking" && !ntfyTopic ? (
+        // check-ins only work if they reach her: say so plainly when nothing does yet
+        <div className="rounded-t-[22px] bg-[#fdf3dc] px-4 py-3 text-[14px] font-medium text-[#8a5a00]" data-testid="no-delivery">
+          Nothing reaches this phone yet, so you could miss a check-in. Turn on one of the options below.
+        </div>
+      ) : null}
       <div className="flex items-center gap-4 px-4 py-3.5">
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-medium">Push to this phone</span>
