@@ -2,7 +2,13 @@
 
 Newest first.
 
-## Sun Dec 6, 2:05 AM CT: hardening, found by running the suite against the live site
+## Sun Dec 6, 12:45 AM CT
+- **Rules parity test:** the clinical rules live in the Python engine and in the TypeScript port that answers her check-ins. A vitest case runs 200+ cases through both: every single-symptom answer, cuff readings across the thresholds, the shock index and the thermometer. Both decide the same.
+- **Timeline:** any night opens to the engine's computation for that night, quiet ones included.
+- **Worklist:** how many flags needed a call in the last 7 days, and the median time to acknowledge one.
+- **Tests:** e2e 20, unit 27, engine 75.
+
+## Sun Dec 6, 12:36 AM CT: hardening, found by running the suite against the live site
 - **The CSV export never reached the repo:** its route folder `nights.csv` matched the `*.csv` ignore rule. It moved to `/api/patients/:id/export`, and I checked that no other source file is ignored.
 - **The first sign-in after a deploy took over 15 s** (it waited for the first-start seed). Seeding now starts in the background at boot, and sign-in never waits; it takes 0.17 s on a fresh deploy.
 - **Double submit on a slow network:** her question buttons now lock while her answers are sending.
@@ -12,14 +18,14 @@ Newest first.
 - **One visible keyboard focus ring** across both apps.
 - **Tests:** e2e 20 local, 19 against the live URL (the notifications spec needs a local mock), unit 26, engine 75.
 
-## Sun Dec 6, 1:05 AM CT
+## Sun Dec 6, 12:05 AM CT
 - **Band status from `/v1/device-info`, through the same pipeline:** sync posts battery and last upload with the nights. The console shows both on every real band and marks one silent for over a day: no data is not quiet.
 - **Signal tab, three-wavelength cross-check:** a burst counts only when all three wavelengths agree within 2 bpm. Nights without enough agreement are excluded from the pulse-shape baseline. Our raw-PPG heart rate sits within about 1.5 bpm of Sensor Bio's API on most nights.
 - **System page:** engine round trip, sync runs (trigger, API calls, duration, outcome), ingest by source, and notifications sent.
 - **Sensor Bio sync:** all 8 real bands synced through the pipeline: about 50 API calls and 7 to 13 s each.
 - **Tests:** e2e 19, unit 26, engine 75. CI is green.
 
-## Sun Dec 6, 12:30 AM CT: polish on the product
+## Sat Dec 5, 11:56 PM CT: polish on the product
 - **Her check-in:** a blood-pressure check-in takes the cuff even after her symptoms route it the same day, so a severe reading escalates to "call now". The outcome screen tells her what to say in a real sentence ("I had a baby recently and I have a headache. My blood pressure is 165 over 110.").
 - **Pulse on every cuff reading:** the shock index applies to check-ins and to her own readings.
 - **Calling:** her Call buttons dial the clinic's care line (`HB_CARE_LINE`). With none configured, the app says so; the pretend call screen is gone.
