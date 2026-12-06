@@ -15,7 +15,7 @@ export function Worklist() {
   const [kind, setKind] = useState<"all" | "routed" | "checkin" | "watch">("all");
   const url = tab === "all" ? "/api/flags?status=all" : tab === "mine" ? "/api/flags?mine=1" : "/api/flags";
   const { data, loading, reload } = useApi<{ flags: FlagView[] }>(url);
-  const { data: sess } = useApi<{ session: Session }>("/api/session", { live: false });
+  const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", { live: false });
   const rows = (data?.flags ?? []).filter((f) => kind === "all" || f.kind === kind);
   const counts = { routed: 0, checkin: 0, watch: 0 } as Record<string, number>;
   for (const f of data?.flags ?? []) counts[f.kind]++;
@@ -42,7 +42,7 @@ export function Worklist() {
         ))}
       </div>
       <Card className="mt-4 overflow-hidden">
-        <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_120px_130px_120px_90px] gap-4 border-b border-black/[0.06] px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted lg:grid">
+        <div className="hidden grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] gap-4 border-b border-black/[0.06] px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted xl:grid">
           <span>Patient</span>
           <span>Why</span>
           <span>Kind</span>
@@ -54,8 +54,26 @@ export function Worklist() {
         {data && !rows.length ? <Empty title={tab === "mine" ? "Nothing assigned to you" : "Nothing open"} sub="New flags appear here the moment a night is ingested." /> : null}
         <ul className="divide-y divide-black/[0.05]">
           {rows.map((f) => (
-            <li key={f.id} className="group relative grid grid-cols-1 gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-black/[0.015] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_120px_130px_120px_90px] lg:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
+            <li key={f.id} className="group relative px-5 py-3.5 hover:bg-black/[0.015] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
               <Link href={`/care/patients/${f.patient}?flag=${f.id}`} className="absolute inset-0" aria-label={`Open ${f.patientName}`} />
+              <div className="flex min-w-0 flex-col gap-1 xl:hidden">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: f.status === "resolved" ? "#d9d6ce" : flagTone(f) }} />
+                  <span className="truncate font-semibold">{f.patientName}</span>
+                  <KindChip kind={f.patientKind} />
+                  <span className="ml-auto shrink-0 text-[0.85rem] font-medium" style={{ color: flagTone(f) }}>
+                    {flagKindWord(f)}
+                  </span>
+                  <FlagStatus s={f.status} />
+                </div>
+                <div className="flex items-baseline gap-3 pl-5 text-[0.88rem]">
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{f.reason}</span>
+                  <span className="shrink-0 text-[0.8rem] text-muted">
+                    {f.assigneeName ?? "Unassigned"} · {ago(f.openedAt)}
+                  </span>
+                </div>
+              </div>
+              <div className="hidden xl:contents">
               <span className="flex min-w-0 items-center gap-2.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: f.status === "resolved" ? "#d9d6ce" : flagTone(f) }} />
                 <span className="truncate font-semibold">{f.patientName}</span>
@@ -84,8 +102,9 @@ export function Worklist() {
                   </button>
                 ) : null}
               </span>
-              <span className="truncate text-[0.85rem] text-muted">{f.assigneeName ? (f.assignee === sess?.session.id ? "You" : f.assigneeName) : "Unassigned"}</span>
-              <span className="tnum text-[0.85rem] text-muted lg:text-right">{ago(f.openedAt)}</span>
+              <span className="truncate text-[0.85rem] text-muted">{f.assigneeName ? (f.assignee === sess?.clinician?.id ? "You" : f.assigneeName) : "Unassigned"}</span>
+              <span className="tnum text-[0.85rem] text-muted xl:text-right">{ago(f.openedAt)}</span>
+              </div>
             </li>
           ))}
         </ul>

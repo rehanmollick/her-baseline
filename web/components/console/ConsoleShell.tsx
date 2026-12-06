@@ -16,8 +16,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/care";
   const router = useRouter();
   const signin = path.startsWith("/care/signin");
-  const { data: sess, loading } = useApi<{ session: Session | null; accounts: { clinicians: { id: string; name: string; title: string }[] } }>("/api/session", { live: false });
-  const me = sess?.session?.role === "clinician" ? sess.accounts.clinicians.find((c) => c.id === sess.session!.id) : null;
+  const { data: sess, loading } = useApi<{ clinician: Session | null; accounts: { clinicians: { id: string; name: string; title: string }[] } }>("/api/session", { live: false });
+  const me = sess?.clinician ? sess.accounts.clinicians.find((c) => c.id === sess.clinician!.id) : null;
   const connected = useConnected();
   const { data: open } = useApi<{ flags: FlagView[] }>(me && !signin ? "/api/flags" : null);
   const fresh = open?.flags.filter((f) => f.status === "new").length ?? 0;
@@ -27,7 +27,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   }, [loading, me, signin, router]);
   useEffect(() => {
     if (!me) return;
-    connectLive();
+    connectLive("clinician");
     return onChange((c) => {
       if (c.text && ANNOUNCE.has(c.type)) toast(c.text, { href: c.patient ? `/care/patients/${c.patient}` : undefined, tone: c.type === "checkin_answered" || c.type === "reading" ? "alert" : "info" });
     });
@@ -74,7 +74,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   className="cursor-pointer text-[0.75rem] text-muted hover:text-ink"
                   onClick={async () => {
                     disconnectLive();
-                    await api("/api/session", { method: "DELETE" });
+                    await api("/api/session?as=clinician", { method: "DELETE" });
                     window.location.assign("/care/signin");
                   }}
                   data-testid="sign-out"

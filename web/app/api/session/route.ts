@@ -1,9 +1,9 @@
-// GET who is signed in; POST { role, id } to sign in; DELETE to sign out.
+// GET who is signed in to each app; POST { role, id } to sign in; DELETE ?as=mother|clinician to sign out.
 
 import type { NextRequest } from "next/server";
 import { body, handle, HttpError } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
-import { CLINICIANS, COOKIE, encodeSession, MOTHERS, readSession, type Session } from "@/lib/server/session";
+import { CLINICIANS, cookieName, encodeSession, MOTHERS, readSession, type Session } from "@/lib/server/session";
 
 function accounts() {
   const rows = db().prepare(`SELECT id, name, kind, age, line FROM patients WHERE id IN (${MOTHERS.map(() => "?").join(",")})`).all(...MOTHERS) as Record<string, unknown>[];
@@ -11,7 +11,7 @@ function accounts() {
 }
 
 export async function GET(req: NextRequest) {
-  return handle(() => ({ session: readSession(req), accounts: accounts() }));
+  return handle(() => ({ mother: readSession(req, "mother"), clinician: readSession(req, "clinician"), accounts: accounts() }));
 }
 
 export async function POST(req: NextRequest) {
@@ -20,13 +20,14 @@ export async function POST(req: NextRequest) {
     const ok = (b.role === "mother" && (MOTHERS as readonly string[]).includes(b.id)) || (b.role === "clinician" && CLINICIANS.some((c) => c.id === b.id));
     if (!ok) throw new HttpError(400, "unknown account");
     const res = Response.json({ session: { role: b.role, id: b.id } });
-    res.headers.append("Set-Cookie", `${COOKIE}=${encodeSession({ role: b.role, id: b.id })}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
+    res.headers.append("Set-Cookie", `${cookieName(b.role)}=${encodeSession({ role: b.role, id: b.id })}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
     return res;
   });
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const as = req.nextUrl.searchParams.get("as") === "clinician" ? "clinician" : "mother";
   const res = Response.json({ ok: true });
-  res.headers.append("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.headers.append("Set-Cookie", `${cookieName(as)}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
   return res;
 }

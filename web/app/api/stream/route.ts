@@ -5,7 +5,7 @@ import { currentRev, subscribe } from "@/lib/server/bus";
 import { readSession } from "@/lib/server/session";
 
 export async function GET(req: NextRequest) {
-  const s = readSession(req);
+  const s = readSession(req, req.nextUrl.searchParams.get("as") === "clinician" ? "clinician" : "mother");
   if (!s) return new Response("sign in", { status: 401 });
   const enc = new TextEncoder();
   let stop = () => {};

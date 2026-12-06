@@ -77,8 +77,22 @@ export function Patients() {
         {data && !rows.length ? <Empty title="No one matches" sub="Try another name or filter." /> : null}
         <ul className="divide-y divide-black/[0.05]">
           {rows.map((p) => (
-            <li key={p.id} className="relative grid grid-cols-1 gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-black/[0.015] lg:grid-cols-[minmax(0,1.4fr)_150px_minmax(0,1.6fr)_130px_120px_40px] lg:items-center" data-testid={`patient-${p.id}`} data-status={p.status.key}>
+            <li key={p.id} className="relative px-5 py-3.5 hover:bg-black/[0.015] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(220px,1.4fr)_150px_minmax(0,1.6fr)_130px_120px_40px] xl:items-center" data-testid={`patient-${p.id}`} data-status={p.status.key}>
               <Link href={`/care/patients/${p.id}`} className="absolute inset-0" aria-label={`Open ${p.name}`} />
+              <div className="flex min-w-0 flex-col gap-1 xl:hidden">
+                <div className="flex items-center gap-2">
+                  <span className="truncate font-semibold">{p.name}</span>
+                  <KindChip kind={p.kind} />
+                  <span className="ml-auto shrink-0">
+                    <StatusPill s={p.status} size="sm" />
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-3 text-[0.88rem]">
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
+                  <span className="shrink-0 text-[0.8rem] text-muted">{p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
+                </div>
+              </div>
+              <div className="hidden xl:contents">
               <span className="min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-semibold">{p.name}</span>
@@ -93,6 +107,7 @@ export function Patients() {
               <span className="text-[0.82rem] text-muted">{p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
               <Spark week={p.week} />
               <span className="relative z-10 flex justify-end">{p.kind === "real" ? <SyncButton id={p.id} /> : null}</span>
+              </div>
             </li>
           ))}
         </ul>

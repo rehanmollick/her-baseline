@@ -6,6 +6,7 @@ export async function signIn(page: Page, role: "mother" | "clinician", id: strin
 }
 
 export async function presenter(req: APIRequestContext, body: Record<string, unknown>) {
+  await req.post("/api/session", { data: { role: "clinician", id: "jlee" } });
   const r = await req.post("/api/presenter", { data: body, timeout: 120_000 });
   expect(r.ok()).toBeTruthy();
   return r.json();

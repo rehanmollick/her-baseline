@@ -5,7 +5,10 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { getMeta, setMeta } from "./db";
 
-export const COOKIE = "hb_session";
+/** One cookie per role, so one browser can be signed in to her app and the console at once. */
+export function cookieName(role: Session["role"]): string {
+  return role === "mother" ? "hb_mother" : "hb_clinician";
+}
 
 export const CLINICIANS = [
   { id: "jlee", name: "Jordan Lee", title: "RN, postpartum nurse line" },
@@ -38,8 +41,8 @@ export function encodeSession(s: Session): string {
   return `${p}.${sign(p)}`;
 }
 
-export function readSession(req: NextRequest): Session | null {
-  const raw = req.cookies.get(COOKIE)?.value;
+export function readSession(req: NextRequest, role: Session["role"]): Session | null {
+  const raw = req.cookies.get(cookieName(role))?.value;
   if (!raw) return null;
   const [p, mac] = raw.split(".");
   if (!p || !mac) return null;
@@ -48,6 +51,7 @@ export function readSession(req: NextRequest): Session | null {
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   try {
     const s = JSON.parse(Buffer.from(p, "base64url").toString()) as Session;
+    if (s.role !== role) return null;
     if (s.role === "mother" && (MOTHERS as readonly string[]).includes(s.id)) return s;
     if (s.role === "clinician" && CLINICIANS.some((c) => c.id === s.id)) return s;
   } catch {

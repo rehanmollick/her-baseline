@@ -32,15 +32,15 @@ export function MotherShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/app";
   const router = useRouter();
   const signin = path.startsWith("/app/signin");
-  const { data: sess, loading: sessLoading } = useApi<{ session: Session | null }>("/api/session", { live: false });
-  const mother = sess?.session?.role === "mother";
+  const { data: sess, loading: sessLoading } = useApi<{ mother: Session | null }>("/api/session", { live: false });
+  const mother = Boolean(sess?.mother);
   const me = useApi<MotherView>(mother && !signin ? "/api/me" : null);
 
   useEffect(() => {
     if (!sessLoading && !mother && !signin) router.replace("/app/signin");
   }, [sessLoading, mother, signin, router]);
   useEffect(() => {
-    if (mother) connectLive();
+    if (mother) connectLive("mother");
   }, [mother]);
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);

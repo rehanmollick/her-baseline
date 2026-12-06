@@ -18,8 +18,8 @@ export class HttpError extends Error {
 }
 
 export function need(req: NextRequest, role: Session["role"]): Session {
-  const s = readSession(req);
-  if (!s || s.role !== role) throw new HttpError(401, role === "mother" ? "sign in to the app" : "sign in to the care console");
+  const s = readSession(req, role);
+  if (!s) throw new HttpError(401, role === "mother" ? "sign in to the app" : "sign in to the care console");
   return s;
 }
 

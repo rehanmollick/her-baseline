@@ -39,7 +39,7 @@ export function StatusPill({ s, size = "md" }: { s: StatusView; size?: "sm" | "m
 
 export function KindChip({ kind }: { kind: "sim" | "real" }) {
   return (
-    <span className={`inline-flex h-5 items-center rounded-md px-1.5 text-[0.62rem] font-bold uppercase tracking-wide ${kind === "real" ? "bg-[#e7f3ec] text-[#23704f]" : "bg-black/[0.06] text-muted"}`} data-testid="kind-chip">
+    <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md px-1.5 text-[0.62rem] font-bold uppercase tracking-wide ${kind === "real" ? "bg-[#e7f3ec] text-[#23704f]" : "bg-black/[0.06] text-muted"}`} data-testid="kind-chip">
       {kind === "real" ? "real band" : "sim"}
     </span>
   );

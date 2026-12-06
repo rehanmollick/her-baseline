@@ -104,7 +104,7 @@ export default function Settings() {
           data-testid="sign-out"
           onClick={async () => {
             disconnectLive();
-            await api("/api/session", { method: "DELETE" });
+            await api("/api/session?as=mother", { method: "DELETE" });
             window.location.assign("/app/signin");
           }}
           className="h-12 w-full cursor-pointer rounded-[18px] bg-white text-[16px] font-semibold text-[#b4232b] ring-1 ring-black/[0.05]"

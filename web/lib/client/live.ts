@@ -25,9 +25,9 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
-export function connectLive(): void {
+export function connectLive(as: "mother" | "clinician"): void {
   if (typeof window === "undefined" || es) return;
-  es = new EventSource("/api/stream");
+  es = new EventSource(`/api/stream?as=${as}`);
   es.onopen = () => {
     connected = true;
     rev++; // catch up on anything missed while disconnected

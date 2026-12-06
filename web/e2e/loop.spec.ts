@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { scenarioToCheckin, signIn, twoSides } from "./helpers";
+import { presenter, scenarioToCheckin, signIn, twoSides } from "./helpers";
 
 // The whole loop on the real pipeline: the simulator posts nights to /api/ingest, the engine opens a
 // check-in, she answers on her phone, the rules route it, and the care console updates live.
@@ -95,7 +95,7 @@ test("mastitis: breast pain routes the same day; a rough night stands down", asy
 });
 
 test("a severe reading she logs on her own routes to the care team", async ({ page }) => {
-  await page.request.post("/api/presenter", { data: { op: "reset" }, timeout: 120_000 });
+  await presenter(page.request, { op: "reset" });
   await signIn(page, "mother", "S-02");
   await page.goto("/app/log");
   await page.getByTestId("cuff-sys").fill("128");
