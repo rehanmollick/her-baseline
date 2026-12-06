@@ -251,6 +251,7 @@ export function responseStats(now = Date.now()): { routed: number; acknowledged:
     )
     .all(JSON.stringify(CLINICIANS.map((c) => c.id)), now - 7 * 86400_000) as { opened: number; first: number | null }[];
   const waits = rows.filter((r) => r.first !== null).map((r) => (r.first! - r.opened) / 60_000).sort((a, b) => a - b);
-  const median = waits.length ? waits[Math.floor(waits.length / 2)] : null;
+  const mid = waits.length >> 1;
+  const median = !waits.length ? null : waits.length % 2 ? waits[mid] : (waits[mid - 1] + waits[mid]) / 2;
   return { routed: rows.length, acknowledged: waits.length, median_minutes: median === null ? null : Math.round(median * 10) / 10 };
 }
