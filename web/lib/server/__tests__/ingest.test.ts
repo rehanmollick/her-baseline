@@ -138,6 +138,15 @@ describe("ingest", () => {
     expect(flag()).toMatchObject({ id: first, status: "resolved" });
   });
 
+  it("a double tap on Save is one reading, not two (two 85/55s would route her to a call)", () => {
+    const cid = Number(db().prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES ('R-05', 'hemorrhage', '2026-12-01', ?)").run(Date.now()).lastInsertRowid);
+    answerCheckin(cid, { answers: { bleeding_heavy: false, dizzy: false, racing: false } });
+    addReading("R-05", { systolic: 85, diastolic: 55, checkin: cid });
+    const out = addReading("R-05", { systolic: 85, diastolic: 55, checkin: cid });
+    expect((db().prepare("SELECT COUNT(*) AS n FROM readings WHERE checkin_id = ?").get(cid) as { n: number }).n).toBe(1);
+    expect(out.status).not.toBe("routed");
+  });
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();

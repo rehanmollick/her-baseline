@@ -117,7 +117,7 @@ export default function CheckinFlow() {
           </div>
         ) : cur.k === "cuff" ? (
           <div className="h-[100dvh]">
-            <Cuff n={cur.n} onSave={(s, d, p) => void reading(s, d, p, cur.n)} onBack={() => setStep({ k: "rest", n: cur.n })} />
+            <Cuff key={cur.n} n={cur.n} onSave={(s, d, p) => reading(s, d, p, cur.n)} onBack={() => setStep({ k: "rest", n: cur.n })} />
           </div>
         ) : cur.k === "calling" ? (
           <div className="h-[100dvh]">

@@ -223,8 +223,13 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
       const ok = c && c.patient_id === patient && (["open", "waiting"].includes(c.status as string) || (cuffKind && c.status === "routed"));
       if (!ok) throw new Error("this check-in is closed");
     }
-    d.prepare("INSERT INTO readings (patient_id, checkin_id, t, systolic, diastolic, heart_rate, source) VALUES (?, ?, ?, ?, ?, ?, ?)").run(patient, cid, t, s, di, body.heart_rate ?? null, cid ? "checkin" : "self");
-    addEvent(patient, t, "reading", "her", { systolic: s, diastolic: di, checkin: cid });
+    // the same numbers again within 30 s is a double tap, not a second measurement: two readings
+    // of 85/55 from one would read as "low twice" and route her to a call
+    const dup = d.prepare("SELECT 1 FROM readings WHERE patient_id = ? AND checkin_id IS ? AND systolic = ? AND diastolic = ? AND t >= ?").get(patient, cid, s, di, t - 30_000);
+    if (!dup) {
+      d.prepare("INSERT INTO readings (patient_id, checkin_id, t, systolic, diastolic, heart_rate, source) VALUES (?, ?, ?, ?, ?, ?, ?)").run(patient, cid, t, s, di, body.heart_rate ?? null, cid ? "checkin" : "self");
+      addEvent(patient, t, "reading", "her", { systolic: s, diastolic: di, checkin: cid });
+    }
     let out: Row;
     if (cid) out = evaluate(cid, t);
     else {

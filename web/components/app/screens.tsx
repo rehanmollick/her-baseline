@@ -171,7 +171,8 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
   );
 }
 
-export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number, pulse: number | null) => void; onBack: () => void; title?: string }) {
+export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number, pulse: number | null) => unknown; onBack: () => void; title?: string }) {
+  const [saving, setSaving] = useState(false);
   const [sys, setSys] = useState("");
   const [dia, setDia] = useState("");
   const [pulse, setPulse] = useState("");
@@ -216,7 +217,15 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
     <Shell
       onBack={onBack}
       footer={
-        <BigButton onClick={() => valid && onSave(s, d, pulse ? pr : null)} disabled={!valid} testid="cuff-save">
+        <BigButton
+          onClick={() => {
+            if (!valid || saving) return; // one tap, one reading
+            setSaving(true);
+            void Promise.resolve(onSave(s, d, pulse ? pr : null)).finally(() => setSaving(false));
+          }}
+          disabled={!valid || saving}
+          testid="cuff-save"
+        >
           Save reading
         </BigButton>
       }
