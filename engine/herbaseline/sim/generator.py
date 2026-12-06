@@ -138,7 +138,7 @@ def generate(p: SimPatient) -> dict[str, Any]:
         bed = at((date - dt.timedelta(days=1)).isoformat()) + dt.timedelta(hours=p.bedtime + rng.gauss(0, 0.5))
         wake = at(date.isoformat()) + dt.timedelta(hours=p.waketime + rng.gauss(0, 0.45))
         feeds = []
-        span = (wake - bed).total_seconds() / 3600
+        span = (ms(wake) - ms(bed)) / 3_600_000  # real hours, not wall-clock
         for f in range(p.feeds_per_night):
             mid = bed + dt.timedelta(hours=span * (f + 1) / (p.feeds_per_night + 1) + rng.gauss(0, 0.4))
             feeds.append((mid, mid + dt.timedelta(minutes=rng.uniform(35, 60))))
@@ -181,7 +181,8 @@ def generate(p: SimPatient) -> dict[str, Any]:
         resp += cond("resp")
         trace.append({"t": ms(t), "hr": round(hr, 1), "temp": round(temp, 2), "resp": round(resp, 1),
                       "amp": round(max(0.2, amp), 3), "asleep": asleep, "steps": steps})
-        t += dt.timedelta(minutes=STEP_MIN)
+        # step in real time, not wall-clock time: across a daylight-saving switch no instant repeats or goes missing
+        t = (t.astimezone(dt.timezone.utc) + dt.timedelta(minutes=STEP_MIN)).astimezone(TZ)
 
     nights = []
     for w in windows:

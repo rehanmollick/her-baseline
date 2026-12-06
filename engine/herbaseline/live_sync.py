@@ -54,6 +54,7 @@ def pull_recent(c: SensorBioClient, ps: Pseudonyms, pseud: str) -> dict[str, Any
             sc = c.scores(uid, d)
         except SensorBioError:
             sc = None
+            counts.setdefault("failed", []).append(f"scores {d}")
         if sc:
             _write(pseud, "scores", d, ps.scrub(sc))
         if _first_list(sl):
@@ -61,6 +62,7 @@ def pull_recent(c: SensorBioClient, ps: Pseudonyms, pseud: str) -> dict[str, Any
                 det = c.sleep_details_day(uid, d)
             except SensorBioError:
                 det = None
+                counts.setdefault("failed", []).append(f"sleep details {d}")
             if det:
                 _write(pseud, "sleep_details_day", d, ps.scrub(det))
         counts["days"] += 1
@@ -113,9 +115,11 @@ def main(argv: list[str] | None = None) -> int:
             counts = {"skipped": "no upload since the last pull"}
         else:
             counts = pull_recent(c, ps, pseud)
-        if dev is not None:
+        # the upload marker is saved only after a complete pull: a partial one is retried next time,
+        # not skipped as "no upload since"
+        if dev is not None and not counts.get("failed"):
             _write(pseud, "device_info", "latest", dev)
-        else:
+        elif dev is None:
             dev = before
         calls = len(c.calls)
         api = api_summary(c.calls)

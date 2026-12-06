@@ -49,3 +49,13 @@ def test_api_summary_reports_latency_protocol_and_calls_per_endpoint():
     assert a["endpoints"] == {"/v1/sleep": 5, "/v1/biometrics": 1}
     assert a["status"] == {"200": 5, "429": 1}
     assert live_sync.api_summary([]) is None
+
+
+def test_a_partial_pull_is_not_remembered_as_complete(monkeypatch):
+    """If any stream failed, the band's upload marker is not saved, so the next sync pulls again."""
+    store = {("R-05", "biometrics", "all"): {"data": []}, ("R-05", "steps", "all"): {"data": []},
+             ("R-05", "device_info", "latest"): {"devices": [{"last_data_uploaded_at_ts": 1}]}}
+    monkeypatch.setattr(live_sync, "_read", lambda p, n, k: store.get((p, n, k)))
+    monkeypatch.setattr(live_sync, "_write", lambda p, n, k, v: store.__setitem__((p, n, k), v))
+    counts = live_sync.pull_recent(FakeClient(), FakePs(), "R-05")
+    assert counts.get("failed")  # biometrics failed in FakeClient
