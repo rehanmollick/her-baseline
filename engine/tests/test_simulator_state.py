@@ -34,3 +34,21 @@ def test_the_trace_steps_in_real_time_across_a_daylight_saving_switch():
         ts = [x["t"] for x in g["trace"]]
         steps = {b - a for a, b in zip(ts, ts[1:])}
         assert steps == {15 * 60_000}, (start, sorted(steps)[:5])
+
+
+def test_demo_mothers_start_on_their_baseline_at_any_reset():
+    """After a reset, Priya (S-01) and Maya (S-02) are quiet: no watch on the nights a reset posts or the
+    4 nights "+1 night" plays out, and at most one watch in their whole history."""
+    import datetime as dt
+
+    from herbaseline import simulator as S
+    from herbaseline.engine import run
+
+    for pid in ("S-01", "S-02"):
+        for off in range(0, 7):
+            today = dt.date(2026, 12, 6) + dt.timedelta(days=off)
+            start = today - dt.timedelta(days=S.HISTORY_NIGHTS + S.HEADROOM_NIGHTS + 1)
+            nights = [n for n in S._nights(pid, {"start": start.isoformat(), "scenarios": []}) if n["date"] <= today.isoformat()]
+            levels = [r["level"] for r in run(nights, "auto")]
+            assert max(levels[-8:]) == 0, (pid, today, levels)
+            assert sum(lv >= 1 for lv in levels) <= 1, (pid, today, levels)

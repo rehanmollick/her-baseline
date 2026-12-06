@@ -68,7 +68,7 @@ export function Presenter() {
           );
         })}
         <button type="button" disabled={!!busy} onClick={() => run("reset", { op: "reset" })} className="ml-auto h-8 cursor-pointer rounded-full px-3 font-medium text-[#b4232b] ring-1 ring-black/10 disabled:opacity-50" data-testid="sim-reset">
-          Reset simulated
+          Reset demo
         </button>
         {busy ? <span className="text-muted">{busy}…</span> : null}
       </div>

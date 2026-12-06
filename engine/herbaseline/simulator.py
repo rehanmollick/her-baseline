@@ -34,9 +34,11 @@ HISTORY_NIGHTS = 21
 HEADROOM_NIGHTS = 4
 WINDOW_DAYS = 70
 
-# the simulated mothers: their usual (base) physiology and seeds, from the shipped simulations
+# the simulated mothers: their usual (base) physiology and seeds, from the shipped simulations.
+# S-01 uses 112, not the shipped 101: 101's noise left her on a watch at every reset, and a demo
+# mother must start on her baseline (tests/test_simulator_state.py checks both demo mothers).
 PATIENTS: dict[str, dict[str, Any]] = {
-    "S-01": {"seed": 101, "delivered_days_ago": 8, "base": {"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200}},
+    "S-01": {"seed": 112, "delivered_days_ago": 8, "base": {"hr": 67, "hrv": 42, "resp": 15.8, "temp": 34.7, "spo2": 96.5, "steps": 3200}},
     "S-02": {"seed": 202, "delivered_days_ago": 4, "base": {"hr": 70, "hrv": 38, "resp": 16.2, "temp": 34.8, "spo2": 96.2, "steps": 2400}},
     "S-03": {"seed": 303, "delivered_days_ago": 10, "base": {"hr": 64, "hrv": 48, "resp": 15.2, "temp": 34.6, "spo2": 97.0, "steps": 4000}},
     "S-04": {"seed": 404, "delivered_days_ago": 24, "base": {"hr": 68, "hrv": 40, "resp": 16.0, "temp": 34.7, "spo2": 96.6, "steps": 3800}},

@@ -6,9 +6,9 @@ export function careLine(): string | null {
   return getMeta("care_line") || process.env.HB_CARE_LINE || null;
 }
 
-/** A dialable number (digits, spaces, + - ( ) and dots, 3 to 20 digits), or "" to clear. */
+/** A dialable number (digits, spaces, + - ( ) and dots, 3 to 20 digits; "(512) 555-0142" is fine), or "" to clear. */
 export function setCareLine(raw: string): void {
   const v = raw.trim();
-  if (v && !(/^[+\d][\d\s().-]*$/.test(v) && (v.match(/\d/g) ?? []).length >= 3 && (v.match(/\d/g) ?? []).length <= 20)) throw new Error("not a phone number");
+  if (v && !(/^[+\d(][\d\s().-]*$/.test(v) && (v.match(/\d/g) ?? []).length >= 3 && (v.match(/\d/g) ?? []).length <= 20)) throw new Error("not a phone number");
   setMeta("care_line", v);
 }

@@ -1,5 +1,6 @@
 // POST { op: "advance" | "inject" | "reset" | "status", patient?, scenario? }: the simulator's controls.
-// Simulated patients only; real bands are never touched here.
+// reset: everyone back to a clean demo (lib/server/reset.ts).
+// advance and inject touch simulated patients only. Nothing here calls Sensor Bio.
 import type { NextRequest } from "next/server";
 import { body, handle, HttpError, need, selfOrigin } from "@/lib/server/api";
 import { runSimulator } from "@/lib/server/simulator";
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
     }
     if (b.op === "status") return runSimulator(selfOrigin(), ["status"]);
     if (b.op === "reset") {
-      const { resetSimulated } = await import("@/lib/server/reset");
-      return resetSimulated(selfOrigin());
+      const { resetDemo } = await import("@/lib/server/reset");
+      return resetDemo(selfOrigin());
     }
     throw new HttpError(400, "unknown op");
   });
