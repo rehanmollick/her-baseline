@@ -2,6 +2,26 @@
 
 Newest first.
 
+## Sun Dec 6, 12:30 AM CT: polish on the product
+- **Her check-in:** a blood-pressure check-in takes the cuff even after her symptoms route it the same day, so a severe reading escalates to "call now". The outcome screen tells her what to say in a real sentence ("I had a baby recently and I have a headache. My blood pressure is 165 over 110.").
+- **Pulse on every cuff reading:** the shock index applies to check-ins and to her own readings.
+- **Calling:** her Call buttons dial the clinic's care line (`HB_CARE_LINE`). With none configured, the app says so; the pretend call screen is gone.
+- **Offline:** her installed app opens with her last data and shows an offline banner. Her cached data is cleared when she signs out.
+- **Messages both ways:** the care team replies from the chart; she sees it in her Care team thread and gets a notification.
+- **Console:**
+  - CSV export of a patient's nights with the engine's verdict on each.
+  - Last Sensor Bio sync shown on the patient list.
+  - The timeline names each night and its grade, e.g. the wearer's night of Nov 25 is a mild change and Nov 28 a clear multi-signal change.
+  - Why names the pattern rule when a pattern raised the level.
+- **Engineering:**
+  - `GET /api/health` reports the database and the engine round trip (1 ms), and Render now health-checks it.
+  - API reference in `docs/API.md`.
+  - CI's web job now installs Python, since the ingest tests use the engine worker. CI is green.
+  - A worker that can't start now fails calls at once instead of timing out.
+  - Lint is clean.
+- **Security fix:** an unknown flag action used to resolve the flag. Actions and assignees are now validated, with tests.
+- **Tests:** engine 75, unit 26, e2e 18 (now including offline and two-way messages). Every deploy is checked against `/api/health`.
+
 ## Sat Dec 5, 11:40 PM CT: D, C, E, presenter, deploy
 - **D. Signal tab** (R-01, real raw export). `engine/herbaseline/ppg/signal_lab.py` runs the unchanged `band.process_night` over 11 nights: 21.5M samples, 31,742 beats detected, 26,582 kept. The tab draws:
   - 30 s of raw green/red/IR with every beat marked (kept or rejected), and the accelerometer-gated motion bins shaded;
