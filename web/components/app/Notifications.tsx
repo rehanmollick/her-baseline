@@ -14,11 +14,21 @@ function b64ToBytes(s: string): Uint8Array {
 
 type State = "checking" | "unsupported" | "denied" | "off" | "on";
 
+/** iPhone and iPad get Web Push only in an app added to the Home Screen. */
+function isIosBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
+  return ios && !standalone;
+}
+
 export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null; onTopic: (t: string | null) => void }) {
   const [state, setState] = useState<State>("checking");
   const [msg, setMsg] = useState<string | null>(null);
+  const [ios, setIos] = useState(false);
   useEffect(() => {
     (async () => {
+      setIos(isIosBrowser());
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState("unsupported");
       if (Notification.permission === "denied") return setState("denied");
       const reg = await navigator.serviceWorker.ready;
@@ -59,7 +69,7 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-medium">Push to this phone</span>
           <span className="block text-[13px] text-muted">
-            {state === "on" ? "On. Check-ins and messages arrive here." : state === "denied" ? "Blocked in your browser settings." : state === "unsupported" ? "Install the app to your home screen first." : "Off"}
+            {state === "on" ? "On. Check-ins and messages arrive here." : state === "denied" ? "Blocked in your browser settings." : state === "unsupported" ? (ios ? "On iPhone, tap Share, then Add to Home Screen, and open it from there." : "This browser can't receive push. Use ntfy below.") : "Off"}
           </span>
         </span>
         {state === "off" ? (
