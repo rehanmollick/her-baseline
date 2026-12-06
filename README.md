@@ -14,11 +14,15 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
 
 ## Two apps, one pipeline
 
-- **`/app`, her app.** An installable web app (manifest, service worker, Web Push) that runs full screen on her phone. It has Today, Trends, Check-ins and Care team tabs, plus Settings with consent. Check-ins arrive as notifications. She answers one question per screen and types her cuff readings, and the clinical rules decide what happens next.
+- **`/app`, her app.** An installable web app (manifest, service worker) that runs full screen on her phone and opens offline with her last data.
+  - Tabs: Today, Trends, Check-ins and Care team, plus Settings with consent.
+  - Check-ins arrive as push notifications (Web Push, with an ntfy fallback). She answers one question per screen and types her cuff reading and pulse, and the clinical rules decide what happens next. The outcome tells her what to say when she calls, and Call dials the clinic's care line.
+  - She can log a reading anytime, tap how she feels, and message her care team.
 - **`/care`, the care console.**
-  - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, and takes notes.
-  - A patient list with search, filter and sort.
-  - A chart for each patient with four tabs: Overview (with the engine's computation behind every flag), Signal, Timeline and Check-ins.
+  - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, takes notes, and is marked when she hasn't answered.
+  - A patient list with search, filter and sort, showing each real band's battery and last upload (from `/v1/device-info`).
+  - A chart for each patient: Overview (the engine's computation behind every flag, her nights against her usual, two-way messages), Signal (the raw-PPG pipeline), Timeline and Check-ins, plus a CSV export.
+  - A System page: engine round trip, Sensor Bio sync runs, and ingest by source.
   - Live updates, with a toast when a patient responds.
 
 ```
