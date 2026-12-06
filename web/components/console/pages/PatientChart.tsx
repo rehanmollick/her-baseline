@@ -13,6 +13,7 @@ import { FlagCard } from "@/components/console/FlagCard";
 import { SignalTab } from "@/components/console/SignalTab";
 import { SyncButton } from "@/components/console/Sync";
 import { Tiles } from "@/components/console/Tiles";
+import { Conversation } from "@/components/console/Conversation";
 import { Timeline } from "@/components/console/Timeline";
 import { KindChip, StatusPill } from "@/components/console/ui";
 import { MoodFace } from "@/components/her/Daily";
@@ -44,7 +45,7 @@ function Chart() {
   const last = data.nights[data.nights.length - 1] ?? null;
   const end = (last?.t ?? now) + 1.5 * DAY_MS;
   const day = daysPostpartum(p.delivered, now);
-  const shared = data.events.filter((e) => e.type === "mood" || e.type === "message" || (e.type === "reading" && !e.data?.checkin)).slice(0, 8);
+  const shared = data.events.filter((e) => e.type === "mood" || (e.type === "reading" && !e.data?.checkin)).slice(0, 8);
   const nightOf = (date: string | null) => (date ? data.nights.find((n) => n.date === date) ?? null : null);
   const ckOf = (cid: number | null) => (cid ? data.checkins.find((c) => c.id === cid) ?? null : null);
   const routingOf = (fid: number) => data.events.find((e) => e.type === "routed" && e.data?.flag === fid)?.data ?? null;
@@ -100,6 +101,7 @@ function Chart() {
             <HeroChart patient={asPatient} t={last?.t ?? now} start={end - 15 * DAY_MS} end={end} height={280} />
           </section>
           <Tiles nights={data.nights} threshold={index?.pulse_threshold} />
+          <Conversation patientId={p.id} events={data.events} onSent={reload} />
           {shared.length ? (
             <section className="rounded-[18px] bg-white p-5 ring-1 ring-black/[0.06]" data-testid="her-shared">
               <div className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">From her phone</div>

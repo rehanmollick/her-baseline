@@ -44,6 +44,8 @@ function text(e: EventView): string {
       return "How she feels today";
     case "message":
       return `She wrote: “${d.text}”`;
+    case "care_message":
+      return `${e.actorName ?? e.actor} wrote: “${d.text}”`;
     case "settings":
       return "She changed her settings";
     default:

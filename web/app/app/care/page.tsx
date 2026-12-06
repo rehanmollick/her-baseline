@@ -14,7 +14,7 @@ export default function Care() {
   const [calling, setCalling] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("call"));
   if (calling) return <div className="h-[100dvh]"><Calling who="care" number={me?.careLine} onEnd={() => setCalling(false)} /></div>;
   if (!me) return <ScreenSkeleton />;
-  const thread = me.events.filter((e) => e.type === "message" || (["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules"));
+  const thread = me.events.filter((e) => e.type === "message" || e.type === "care_message" || (["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules"));
   const lastMsg = me.events.find((e) => e.type === "message");
   return (
     <main data-testid="care-tab">
@@ -29,7 +29,7 @@ export default function Care() {
             return (
               <li key={e.id} className={`flex ${mine ? "justify-end" : "justify-start"}`} data-testid={`thread-${e.type}`}>
                 <div className={`max-w-[80%] rounded-[20px] px-4 py-2.5 ${mine ? "bg-ink text-white" : "bg-[#eeedfb] text-[#2e2a86]"}`}>
-                  <div className="text-[15px]">{mine ? String(e.data?.text ?? "") : careWords[e.type]}</div>
+                  <div className="text-[15px]">{mine || e.type === "care_message" ? String(e.data?.text ?? "") : careWords[e.type]}</div>
                   <div className={`tnum mt-0.5 text-[11px] ${mine ? "text-white/55" : "text-[#5b54d6]/70"}`}>
                     {!mine && e.actorName ? `${e.actorName} · ` : ""}
                     {fmtShortDate(e.t)} {fmtTime(e.t)}

@@ -65,5 +65,5 @@ export const careWords: Record<string, string> = {
 };
 
 export function latestCare(events: EventView[]): EventView | null {
-  return events.find((e) => ["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules") ?? null;
+  return events.find((e) => ["acknowledged", "called", "resolved", "care_message"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules") ?? null;
 }

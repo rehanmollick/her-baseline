@@ -231,6 +231,15 @@ export function addMessage(patient: string, text: string): void {
 
 // ---------------------------------------------------------------- the care team
 
+/** A message from the care team to her: shows in her Care team thread and notifies her phone. */
+export function careMessage(patient: string, clinician: string, text: string): void {
+  const clean = String(text).trim().slice(0, 1000);
+  if (!clean) throw new Error("empty message");
+  addEvent(patient, Date.now(), "care_message", clinician, { text: clean });
+  publish({ patient, type: "care_message" });
+  notifyMother(patient, "Message from your care team", clean.length > 90 ? clean.slice(0, 87) + "..." : clean, "/app/care");
+}
+
 export type FlagAction = { action: "acknowledge" | "called" | "resolve"; note?: string } | { action: "assign"; to: string | null } | { action: "note"; text: string };
 
 export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {

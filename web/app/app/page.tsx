@@ -76,7 +76,7 @@ export default function Today() {
               </svg>
             </span>
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold text-[#2e2a86]">{careWords[care.type]}</span>
+              <span className="block text-[15px] font-semibold text-[#2e2a86]">{care.type === "care_message" ? String(care.data?.text ?? "") : careWords[care.type]}</span>
               <span className="tnum block text-[13px] text-[#5b54d6]/80">
                 {care.actorName ? `${care.actorName} · ` : ""}
                 {fmtShortDate(care.t)} {fmtTime(care.t)}
