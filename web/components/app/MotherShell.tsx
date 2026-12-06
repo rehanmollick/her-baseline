@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useApi } from "@/lib/client/api";
+import { api, useApi } from "@/lib/client/api";
 import { connectLive } from "@/lib/client/live";
 import type { MotherView, Session } from "@/lib/client/types";
 
@@ -34,6 +34,7 @@ export function MotherShell({ children }: { children: ReactNode }) {
   const signin = path.startsWith("/app/signin");
   const { data: sess, loading: sessLoading } = useApi<{ mother: Session | null }>("/api/session", { live: false });
   const mother = Boolean(sess?.mother);
+  const motherId = sess?.mother?.id ?? null;
   const me = useApi<MotherView>(mother && !signin ? "/api/me" : null);
 
   useEffect(() => {
@@ -45,6 +46,15 @@ export function MotherShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
+  useEffect(() => {
+    if (!motherId || !("serviceWorker" in navigator)) return;
+    // this phone's push subscription belongs to whoever is signed in now, not to the last account
+    (async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager?.getSubscription();
+      if (sub) await api("/api/me/push", { body: sub.toJSON() });
+    })().catch(() => undefined);
+  }, [motherId]);
 
   const [offline, setOffline] = useState(false);
   useEffect(() => {

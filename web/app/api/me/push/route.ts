@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   return handle(async () => {
-    need(req, "mother");
-    removeSubscription((await body<{ endpoint: string }>(req)).endpoint);
+    const id = need(req, "mother").id;
+    removeSubscription((await body<{ endpoint: string }>(req)).endpoint, id);
     return { ok: true };
   });
 }

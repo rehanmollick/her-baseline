@@ -79,3 +79,18 @@ describe("her view never carries care-team-only content", () => {
     expect(events.filter((e) => Number(e.data?.flag) === seen).map((e) => e.type).sort()).toEqual(["called", "resolved"]);
   });
 });
+
+describe("push subscriptions follow the account signed in on the phone", () => {
+  it("another mother cannot remove it; signing in re-binds it", async () => {
+    const { saveSubscription, removeSubscription } = await import("../push");
+    const sub = { endpoint: "https://push.example.invalid/abc", keys: { p256dh: "p", auth: "a" } };
+    const owner = () => (db().prepare("SELECT patient_id FROM push_subs WHERE endpoint = ?").get(sub.endpoint) as { patient_id: string } | undefined)?.patient_id;
+    saveSubscription("S-01", sub);
+    removeSubscription(sub.endpoint, "S-02");
+    expect(owner()).toBe("S-01");
+    saveSubscription("S-02", sub); // B signs in on the same phone: her app re-posts it
+    expect(owner()).toBe("S-02");
+    removeSubscription(sub.endpoint, "S-02"); // B signs out
+    expect(owner()).toBeUndefined();
+  });
+});

@@ -115,7 +115,18 @@ export default function Settings() {
           data-testid="sign-out"
           onClick={async () => {
             disconnectLive();
-            await api("/api/session?as=mother", { method: "DELETE" });
+            // her notifications leave with her: the next person on this phone must not get them
+            try {
+              const reg = await navigator.serviceWorker?.getRegistration();
+              const sub = await reg?.pushManager?.getSubscription();
+              if (sub) {
+                await api("/api/me/push", { method: "DELETE", body: { endpoint: sub.endpoint } }).catch(() => undefined);
+                await sub.unsubscribe();
+              }
+            } catch {
+              /* no push here */
+            }
+            await api("/api/session?as=mother", { method: "DELETE" }).catch(() => undefined); // offline: the cookie is cleared on next load
             navigator.serviceWorker?.controller?.postMessage("hb-clear"); // her cached data leaves with her
             // a full load, so the app shell re-reads the session cookie
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination

@@ -39,8 +39,9 @@ export function saveSubscription(patient: string, sub: { endpoint: string; keys:
   db().prepare("INSERT INTO push_subs (endpoint, patient_id, keys, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET patient_id = excluded.patient_id, keys = excluded.keys").run(sub.endpoint, patient, JSON.stringify(sub.keys), Date.now());
 }
 
-export function removeSubscription(endpoint: string): void {
-  db().prepare("DELETE FROM push_subs WHERE endpoint = ?").run(endpoint);
+/** Stop pushes to one of her own phones (never someone else's). */
+export function removeSubscription(endpoint: string, patient: string): void {
+  db().prepare("DELETE FROM push_subs WHERE endpoint = ? AND patient_id = ?").run(endpoint, patient);
 }
 
 async function viaWebPush(patient: string, payload: string): Promise<boolean> {
@@ -55,7 +56,7 @@ async function viaWebPush(patient: string, payload: string): Promise<boolean> {
       any = true;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) removeSubscription(s.endpoint); // the browser dropped it
+      if (code === 404 || code === 410) removeSubscription(s.endpoint, patient); // the browser dropped it
     }
   }
   return any;
