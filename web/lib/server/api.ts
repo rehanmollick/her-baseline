@@ -35,9 +35,31 @@ export async function handle(fn: () => unknown | Promise<unknown>, opts: { seed?
   }
 }
 
-export async function body<T>(req: NextRequest): Promise<T> {
+/** The largest request body any route accepts. The biggest real one, an ingest with 5,000
+ * daytime samples, is about 300 KB. */
+export const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/** The JSON body, read with a size cap: a request over the cap is refused (413) as soon as it
+ * crosses it, whether or not it declared a Content-Length. */
+export async function body<T>(req: NextRequest, max = MAX_BODY_BYTES): Promise<T> {
+  if (Number(req.headers.get("content-length") ?? 0) > max) throw new HttpError(413, "request too large");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (req.body) {
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => undefined);
+        throw new HttpError(413, "request too large");
+      }
+      chunks.push(value);
+    }
+  }
   try {
-    return (await req.json()) as T;
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as T;
   } catch {
     throw new HttpError(400, "bad json");
   }

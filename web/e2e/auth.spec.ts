@@ -42,3 +42,13 @@ test("one mother cannot answer or see another mother's check-in", async ({ playw
   expect((after.checkins as { id: number; status: string }[]).find((c) => c.id === theirs)?.status).toBe("open");
   await Promise.all([care.dispose(), r.dispose()]);
 });
+
+test("an oversized body is refused before it is read in full", async ({ playwright, baseURL }) => {
+  const r = await playwright.request.newContext({ baseURL });
+  await r.post("/api/session", { data: { role: "mother", id: "S-01" } });
+  const res = await r.post("/api/me/messages", { data: { text: "x".repeat(3 * 1024 * 1024) } });
+  expect(res.status()).toBe(413);
+  // and a normal one still goes through
+  expect((await r.post("/api/me/mood", { data: { value: 4 } })).status()).toBe(200);
+  await r.dispose();
+});
