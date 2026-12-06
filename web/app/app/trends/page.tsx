@@ -42,7 +42,9 @@ export default function Trends() {
   const last = nights[nights.length - 1];
   const moods = new Map<string, number>();
   for (const e of [...me.events].reverse()) if (e.type === "mood") moods.set(localDateKey(e.t), Number(e.data?.value));
-  const days = Array.from({ length: 7 }, (_, i) => localDateKey(now - (6 - i) * 86400_000));
+  // calendar days back from today (stepping dates, not 24 h blocks, so a daylight-saving day is never skipped)
+  const today = localDateKey(now);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today + "T12:00:00Z") - (6 - i) * 86400_000).toISOString().slice(0, 10));
   return (
     <main data-testid="trends">
       <Header eyebrow={last && now && now - last.t > 36 * 3600_000 ? `Through the ${nightLabel(last.date).replace("Night", "night")}` : "Last 14 nights"} title="Trends" />
