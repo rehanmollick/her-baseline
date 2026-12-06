@@ -60,8 +60,12 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
   };
   const test = async () => {
     setMsg("Sending…");
-    const r = await api<{ last: { via: string; ok: boolean } | null }>("/api/me/push/test", { body: {} });
-    setMsg(r.last?.ok ? `Sent by ${r.last.via === "webpush" ? "push" : "ntfy"}.` : "Nothing to send to yet. Turn something on above.");
+    try {
+      const r = await api<{ last: { via: string; ok: boolean } | null }>("/api/me/push/test", { body: {} });
+      setMsg(r.last?.ok ? `Sent by ${r.last.via === "webpush" ? "push" : "ntfy"}.` : "Nothing to send to yet. Turn something on above.");
+    } catch {
+      setMsg("Couldn't send. Check your connection and try again.");
+    }
   };
   return (
     <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]" data-testid="notifications" data-state={state}>

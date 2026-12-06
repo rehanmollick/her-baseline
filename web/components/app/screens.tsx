@@ -73,7 +73,7 @@ export function PhoneIcon({ size = 20 }: { size?: number }) {
 }
 
 
-export function Intro({ title, needsCuff, onStart, onBack, onRough, reason = null }: { title: string; needsCuff: boolean; onStart: () => void; onBack: () => void; onRough: (() => void) | null; reason?: string | null }) {
+export function Intro({ title, needsCuff, onStart, onBack, onRough, reason = null, busy = false }: { title: string; needsCuff: boolean; onStart: () => void; onBack: () => void; onRough: (() => void) | null; reason?: string | null; busy?: boolean }) {
   return (
     <Shell
       onBack={onBack}
@@ -83,7 +83,7 @@ export function Intro({ title, needsCuff, onStart, onBack, onRough, reason = nul
             Start
           </BigButton>
           {onRough ? (
-            <BigButton tone="soft" onClick={onRough} testid="rough-night">
+            <BigButton tone="soft" onClick={() => !busy && onRough()} disabled={busy} testid="rough-night">
               Rough night, I&apos;m fine
             </BigButton>
           ) : null}

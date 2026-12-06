@@ -34,6 +34,8 @@ export function Worklist() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (e.metaKey || e.ctrlKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      // Enter on a focused button or link does what that control does, not open the selected row
+      if (e.key === "Enter" && el?.closest("button, a, [role=tab]")) return;
       if (e.key === "j" || e.key === "ArrowDown") setCur((c) => Math.min(rows.length - 1, c + 1));
       else if (e.key === "k" || e.key === "ArrowUp") setCur((c) => Math.max(0, c - 1));
       else if (e.key === "Enter" && rows[cur]) router.push(`/care/patients/${rows[cur].patient}?flag=${rows[cur].id}`);

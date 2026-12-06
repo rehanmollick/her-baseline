@@ -127,7 +127,7 @@ export default function CheckinFlow() {
       <div key={JSON.stringify(cur).slice(0, 40)} className="hb-screen min-h-[100dvh]">
         {cur.k === "intro" ? (
           <div className="h-[100dvh]">
-            <Intro reason={c.reason} title={spec.title} needsCuff={needsCuff} onStart={() => setStep({ k: "q", i: 0 })} onBack={() => router.push("/app")} onRough={needsCuff ? null : () => void submit({}, { quick: "rough_night" })} />
+            <Intro busy={busy} reason={c.reason} title={spec.title} needsCuff={needsCuff} onStart={() => setStep({ k: "q", i: 0 })} onBack={() => router.push("/app")} onRough={needsCuff ? null : () => void submit({}, { quick: "rough_night" })} />
           </div>
         ) : cur.k === "q" ? (
           <div className="h-[100dvh]">

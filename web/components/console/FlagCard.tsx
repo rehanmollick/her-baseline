@@ -22,11 +22,15 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange,
   const [why, setWhy] = useState(flag.kind !== "watch" || Boolean(highlight));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const act = async (body: Record<string, unknown>) => {
+  const act = async (body: Record<string, unknown>): Promise<boolean> => {
     setBusy(true);
-    await api(`/api/flags/${flag.id}`, { body }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
+    const ok = await api(`/api/flags/${flag.id}`, { body }).then(
+      () => true,
+      (e: Error) => (toast(`Not saved: ${e.message}`, { tone: "alert" }), false),
+    );
     setBusy(false);
     onChange();
+    return ok;
   };
   const open = flag.status !== "resolved";
   return (
@@ -106,8 +110,7 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange,
           onSubmit={async (e) => {
             e.preventDefault();
             if (!note.trim()) return;
-            await act({ action: "note", text: note.trim() });
-            setNote("");
+            if (await act({ action: "note", text: note.trim() })) setNote(""); // a failed save keeps what she typed
           }}
         >
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note" className="h-9 min-w-0 flex-1 rounded-full bg-[#f6f5f1] px-4 text-[0.88rem] outline-none focus:ring-2 focus:ring-[#5b54d6]" data-testid="note-input" />
