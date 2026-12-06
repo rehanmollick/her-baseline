@@ -19,8 +19,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const { data: sess, loading } = useApi<{ clinician: Session | null; accounts: { clinicians: { id: string; name: string; title: string }[] } }>("/api/session", { live: false });
   const me = sess?.clinician ? sess.accounts.clinicians.find((c) => c.id === sess.clinician!.id) : null;
   const connected = useConnected();
-  const { data: open } = useApi<{ flags: FlagView[] }>(me && !signin ? "/api/flags" : null);
+  const { data: open } = useApi<{ flags: FlagView[]; messages?: unknown[] }>(me && !signin ? "/api/flags" : null);
   const fresh = open?.flags.filter((f) => f.status === "new").length ?? 0;
+  // what needs someone: new flags, and messages from her that nobody has answered
+  const needs = fresh + (open?.messages?.length ?? 0);
 
   useEffect(() => {
     if (!loading && !me && !signin) router.replace("/care/signin");
@@ -35,7 +37,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   if (signin) return <>{children}</>;
   const nav = [
-    { href: "/care", label: "Worklist", count: fresh, on: path === "/care" },
+    { href: "/care", label: "Worklist", count: needs, on: path === "/care" },
     { href: "/care/patients", label: "Patients", count: 0, on: path.startsWith("/care/patients") },
     { href: "/care/system", label: "System", count: 0, on: path.startsWith("/care/system") },
   ];
