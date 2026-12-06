@@ -76,6 +76,9 @@ let clock: ClockState = SERVER_CLOCK;
 let liveMap: LiveMap = EMPTY_MAP;
 let syncs: Record<string, SyncInfo> = EMPTY_SYNCS;
 let server: ServerClock | null = null;
+/** server-time of our own latest clock change and live write: older snapshots never undo them */
+let localClockAt = 0;
+let localLiveAt = 0;
 /** server wall clock minus ours */
 let skew = 0;
 let connected = false;
@@ -161,8 +164,9 @@ function applyServerClock() {
 
 function applySnapshot(s: Snapshot) {
   skew = s.now - Date.now();
-  server = s.clock;
-  if (s.live !== undefined) {
+  // a snapshot sent before our own latest change is an echo of an older state: skip that part
+  if (!s.clock || s.clock.at >= localClockAt - 20) server = s.clock;
+  if (s.live !== undefined && s.now >= localLiveAt - 20) {
     liveMap = s.live ?? EMPTY_MAP;
     emitLive();
   }
@@ -229,6 +233,7 @@ function subscribeLive(l: () => void) {
 // ---- actions (usable outside React too) ----
 
 function localClock(patch: Partial<ClockState>, force = false) {
+  localClockAt = Date.now() + skew;
   clock = { ...clock, ...patch };
   // our own change wins locally until the server echoes it back
   server = { t: clock.t, playing: clock.playing, speed: clock.speed, at: Date.now() + skew };
@@ -270,6 +275,7 @@ export function getClockT(): number {
 /** A clean start in one step: one patient's live events (or everyone's) cleared and the clock set,
  *  paused. With no time given it goes to the demo's default moment, the same one the app opens at. */
 export function startScene(patientId: string | null, t?: number): void {
+  localClockAt = localLiveAt = Date.now() + skew;
   if (patientId) {
     const next = { ...liveMap };
     delete next[patientId];
@@ -295,12 +301,14 @@ export function resetAllLive(): void {
 }
 
 function addLive(patientId: string, r: LiveEvent) {
+  localLiveAt = Date.now() + skew;
   liveMap = { ...liveMap, [patientId]: [...(liveMap[patientId] ?? []), r] };
   emitLive();
   api({ op: "add", patient: patientId, event: r });
 }
 
 function resetLiveFor(patientId: string) {
+  localLiveAt = Date.now() + skew;
   const next = { ...liveMap };
   delete next[patientId];
   liveMap = next;

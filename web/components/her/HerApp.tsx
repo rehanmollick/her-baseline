@@ -138,6 +138,8 @@ export function HerApp({ patient }: { patient: Patient }) {
       seen.current = new Set(careKey ? [careKey] : []);
     }
     const s = seen.current;
+    // a check-in that closed (the clock moved back) and opens again announces itself again
+    if (!promptKey) for (const k of [...s]) if (k.startsWith("p:")) s.delete(k);
     let next: Notice | null = null;
     if (promptKey && !s.has(promptKey)) {
       s.add(promptKey);
