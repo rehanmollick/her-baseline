@@ -131,3 +131,4 @@ Three real nights from our wearer are regression tests: a few drinks (mild watch
 - False-alarm and detection numbers measured by the code are in `web/public/artifacts/engine_stats.json`.
 - Sessions are fixed demo accounts (three mothers, three clinicians) on a signed cookie. There is no password or SSO.
 - On the free deploy the disk is ephemeral: a restart re-seeds the database from the real bands' seed and the simulator.
+- The Sensor Bio stream cache is ephemeral there too, so each band's first sync after a restart is a full pull (about 175 API calls, ~25 s). Later pulls fetch only the last 3 days (about 50 calls). A manual pull within a minute of the last good one is refused.
