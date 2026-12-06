@@ -78,9 +78,9 @@ describe("ingest", () => {
     expect(flags({ patient: "R-17", open: true }).find((f) => f.checkinId === cid)?.overdue).toBe(true);
     expect(sweepOverdue()).toBeGreaterThanOrEqual(1);
     expect(sweepOverdue()).toBe(0);
-    // she was reminded once on the way (halfway to overdue), never twice
+    // already past overdue when first seen: no late reminder to her
     const reminded = db().prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'checkin_reminded' AND json_extract(data, '$.checkin') = ?").get(cid) as { n: number };
-    expect(reminded.n).toBe(1);
+    expect(reminded.n).toBe(0);
   }, 60_000);
 
   it("reminds her halfway to overdue, before the care team is asked to chase", () => {
@@ -89,6 +89,8 @@ describe("ingest", () => {
     expect(sweepOverdue()).toBe(0); // 7 h of 12: not overdue yet
     const types = (db().prepare("SELECT type FROM events WHERE json_extract(data, '$.checkin') = ? ORDER BY id").all(cid) as { type: string }[]).map((e) => e.type);
     expect(types).toEqual(["checkin_reminded"]);
+    sweepOverdue();
+    expect((db().prepare("SELECT COUNT(*) AS n FROM events WHERE type = 'checkin_reminded' AND json_extract(data, '$.checkin') = ?").get(cid) as { n: number }).n).toBe(1);
   });
 
   it("survives a restart: close the database and everything is still there", () => {
