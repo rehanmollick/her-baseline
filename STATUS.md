@@ -5,8 +5,9 @@ Newest first.
 ## Sun Dec 6, 5:37 AM CT
 - **The worklist warns when the Sensor Bio integration itself is failing** (the last three pulls all failed): "Sensor Bio sync is failing since 5:35 AM (API key refused). Real bands' new nights are not arriving, so their quiet is not real." It links to System, and a unit test covers when it shows and clears.
 - **README** has a privacy and security section in one place.
+- **Today asks her to turn on notifications until a check-in can actually reach her.** Her view now says whether she's reachable (a push subscription or an ntfy topic, with notifications on). Tested locally; the test is skipped against a deployed site, where an ntfy topic would mean real messages to ntfy.sh.
 - **Trends' week of moods** steps calendar days, so a daylight-saving day is never skipped.
-- **Tests:** e2e 42, unit 55, engine 80.
+- **Tests:** e2e 43, unit 55, engine 80.
 
 ## Sun Dec 6, 5:26 AM CT
 - **Proof set:** `qa/screens/proof/` has screenshots of the current build for items A to H, with an index mapping each item to its screenshots and tests. The old `qa/screens/product` folder is gone.
