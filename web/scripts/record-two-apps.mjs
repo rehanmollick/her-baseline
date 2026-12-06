@@ -55,14 +55,15 @@ await png("mask.png", `<div style="width:${P.w}px;height:${P.h}px;background:#00
 
 const BANNERS = {
   quiet: "This is her phone. On a normal night, it stays quiet.",
-  base: "Her baseline: the green band is her own usual, learned from her own nights.",
-  watch: "Night 2: her heart rate and breathing rise together. Her care team sees “Watch”.",
-  saw: "Her care team sees each night compared with her, not with an average.",
-  drift: "Night 3: still rising. Her nights now sit above her own band.",
-  ask: "Only now does her phone ask her anything: one short check-in.",
-  answer: "She answers: yes, one breast is painful.",
-  call: "Her care team sees her answer at once, then acknowledges it.",
-  seen: "She sees that her care team has it.",
+  tiers: "Her care team's console: every mother in one of three tiers.",
+  watch: "Night 2: her heart rate and breathing rise together. She moves to Watch.",
+  saw: "Each night is compared with her own usual, not an average.",
+  ask: "Night 3: only now does her phone ask her anything.",
+  answer: "A few plain questions. She says yes to breast pain.",
+  result: "Her answer raises it: call today.",
+  call: "Her care team sees it at once.",
+  ack: "One click: acknowledged.",
+  seen: "She knows someone has it.",
 };
 for (const [k, t] of Object.entries(BANNERS)) {
   await png(
@@ -73,21 +74,8 @@ for (const [k, t] of Object.entries(BANNERS)) {
     true,
   );
 }
-await png(
-  "card-open.png",
-  `<div style="width:1920px;height:1080px;background:${BG};${font};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FCEDF6;text-align:center">
-    <div style="font-family:'Instrument Serif',Georgia,serif;font-size:96px;letter-spacing:-.02em">Her Baseline</div>
-    <div style="margin-top:22px;font-size:40px;font-weight:600;max-width:1400px;line-height:1.3">A Sensor Bio band learns a new mother's own normal.<br/>When she drifts from it, her phone asks, and her care team sees it.</div>
-    <div style="margin-top:34px;font-size:28px;color:#cfc6d6">Two real apps, recorded live: her phone, and her care team's console. Priya is a simulated patient.</div>
-  </div>`,
-);
-await png(
-  "card-end.png",
-  `<div style="width:1920px;height:1080px;background:${BG};${font};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FCEDF6;text-align:center">
-    <div style="font-size:64px;font-weight:650;letter-spacing:-.02em">Flag and route. Never diagnose.</div>
-    <div style="margin-top:26px;font-family:'Instrument Serif',Georgia,serif;font-size:48px;color:#e8bcc1">Her Baseline</div>
-  </div>`,
-);
+await png("card-open.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:76px;color:#FCEDF6;letter-spacing:-.01em;text-align:center;padding:0 80px">Postpartum monitoring on the Sensor Bio band</div></div>`);
+await png("card-end.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:120px;color:#FCEDF6">Her Baseline</div><div style="margin-top:14px;${font};font-size:34px;color:#E7A9CE;font-weight:500">Hack the Waveform</div></div>`);
 
 // ---------- the three sessions
 const ctl = await br.newContext({ baseURL: BASE });
@@ -102,51 +90,57 @@ await sim({ op: "reset" });
 const overlay = (mode) => `
 (() => {
   const mode = ${JSON.stringify(mode)};
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
   const add = () => {
     if (document.getElementById("__rc")) return;
     const st = document.createElement("style");
     st.textContent = \`
-      #__rc{position:fixed;left:-100px;top:-100px;z-index:2147483647;pointer-events:none;width:44px;height:44px;transform:translate(-6px,-4px)}
+      #__rc{position:fixed;z-index:2147483647;pointer-events:none}
+      .__g{position:fixed;z-index:2147483646;pointer-events:none;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#8C2C64;animation:__gf .4s ease-out forwards}
+      @keyframes __gf{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(.2)}}
       .__rip{position:fixed;z-index:2147483646;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%) scale(.3);animation:__r .7s ease-out forwards}
-      @keyframes __r{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
-      .__dot{position:fixed;z-index:2147483647;pointer-events:none;width:58px;height:58px;border-radius:50%;transform:translate(-50%,-50%);background:rgba(93,45,76,.30);border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.25);transition:opacity .35s}\`;
+      @keyframes __r{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}\`;
     document.head.appendChild(st);
+    const c = document.createElement("div");
+    c.id = "__rc";
     if (mode === "cursor") {
-      const c = document.createElement("div");
-      c.id = "__rc";
-      c.innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24"><path d="M4 2.5l15 10.6-6.6 1.4 3.4 7.2-3 1.4-3.4-7.3L4 20z" fill="#8C2C64" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-      document.body.appendChild(c);
-      addEventListener("mousemove", (e) => { c.style.left = e.clientX + "px"; c.style.top = e.clientY + "px"; }, true);
+      c.style.cssText = "width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#8C2C64;border:4px solid #fff;box-shadow:0 4px 14px rgba(46,27,60,.45);left:1100px;top:650px";
     } else {
-      const c = document.createElement("div");
-      c.id = "__rc";
-      document.body.appendChild(c);
+      c.innerHTML = '<svg width="72" height="150" viewBox="0 0 72 150"><defs><filter id="s" x="-30%" y="-10%" width="160%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".28"/></filter></defs><path d="M8 40 C8 16 20 4 36 4 C52 4 64 16 64 40 L64 150 L8 150 Z" fill="#e9e5ea" fill-opacity=".82" stroke="#cfc8d1" stroke-width="1.5" filter="url(#s)"/><ellipse cx="36" cy="26" rx="17" ry="13" fill="#fff" fill-opacity=".55"/></svg>';
+      c.style.cssText = "width:72px;height:150px;margin-left:-36px;left:195px;top:900px;transition:none";
     }
+    document.body.appendChild(c);
+    let cx = mode === "cursor" ? 1100 : 195, cy = mode === "cursor" ? 650 : 900;
+    window.__glide = (x, y, ms) => new Promise((res) => {
+      const x0 = cx, y0 = cy, t0 = performance.now();
+      let lastG = 0;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms), e = ease(k);
+        cx = x0 + (x - x0) * e; cy = y0 + (y - y0) * e;
+        if (mode === "cursor") { c.style.left = cx + "px"; c.style.top = cy + "px";
+          if (now - lastG > 45 && k < 1) { lastG = now; const g = document.createElement("div"); g.className = "__g"; g.style.left = cx + "px"; g.style.top = cy + "px"; document.body.appendChild(g); setTimeout(() => g.remove(), 450); } }
+        else { c.style.left = cx + "px"; c.style.top = (cy - 8) + "px"; }
+        if (k < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+    window.__press = (on) => { c.style.transform = on ? "scale(.9)" : "none"; };
     addEventListener("mousedown", (e) => {
       const r = document.createElement("div");
       r.className = "__rip";
-      const s = mode === "cursor" ? 70 : 90;
+      const s = mode === "cursor" ? 76 : 88;
       r.style.cssText = \`left:\${e.clientX}px;top:\${e.clientY}px;width:\${s}px;height:\${s}px;border:4px solid #8C2C64;background:rgba(140,44,100,.18)\`;
       document.body.appendChild(r);
       setTimeout(() => r.remove(), 800);
-      if (mode === "finger") {
-        const d = document.createElement("div");
-        d.className = "__dot";
-        d.style.left = e.clientX + "px";
-        d.style.top = e.clientY + "px";
-        document.body.appendChild(d);
-        setTimeout(() => (d.style.opacity = "0"), 380);
-        setTimeout(() => d.remove(), 800);
-      }
     }, true);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();`;
 
-const phoneCtx = await br.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: false, recordVideo: { dir: WORK, size: { width: 780, height: 1688 } } });
+const phoneCtx = await br.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: false, recordVideo: { dir: WORK, size: { width: 390, height: 844 } } });
 await phoneCtx.request.post("/api/session", { data: { role: "mother", id: "S-01" } });
 await phoneCtx.addInitScript(overlay("finger"));
-const careCtx = await br.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, recordVideo: { dir: WORK, size: { width: 1920, height: 1200 } } });
+const careCtx = await br.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, recordVideo: { dir: WORK, size: { width: 1440, height: 900 } } });
 await careCtx.request.post("/api/session", { data: { role: "clinician", id: "jlee" } });
 await careCtx.addInitScript(overlay("cursor"));
 const tPhone = Date.now();
@@ -156,7 +150,6 @@ const care = await careCtx.newPage();
 await Promise.all([phone.goto("/app"), care.goto("/care")]);
 await phone.getByTestId("baseline-week").waitFor({ timeout: 60_000 });
 await care.getByTestId("tier-summary").waitFor({ timeout: 60_000 });
-await care.mouse.move(1100, 650);
 await phone.waitForTimeout(1200);
 
 const T0 = Date.now();
@@ -171,113 +164,135 @@ const end = () => {
 };
 const hold = (ms) => phone.waitForTimeout(ms);
 
-async function cclick(loc) {
+async function cclick(loc, pause = 300) {
   const b = await loc.boundingBox();
-  await care.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 28 });
-  await care.waitForTimeout(250);
-  await loc.click();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await care.evaluate(([x, y]) => window.__glide(x, y, 620), [x, y]);
+  await care.waitForTimeout(pause);
+  await care.mouse.click(x, y);
 }
 async function tap(loc) {
   await loc.scrollIntoViewIfNeeded();
   const b = await loc.boundingBox();
-  await phone.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await phone.waitForTimeout(200);
-  await loc.click();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await phone.evaluate(([x, y]) => window.__glide(x, y, 400), [x, y]);
+  await phone.evaluate(() => window.__press(true));
+  await phone.mouse.click(x, y);
+  await phone.waitForTimeout(160);
+  await phone.evaluate(() => { window.__press(false); window.__glide(195, 900, 300); });
 }
 
-// 1. her phone on a normal night
+// 1. her phone, calm
 begin("phone", "quiet");
-await hold(3600);
+await hold(3000);
 end();
 
-// 2. her baseline (before)
-await tap(phone.getByRole("link", { name: "Trends" }));
-await phone.getByTestId("trend-hr").waitFor();
-await hold(300);
-begin("phone", "base");
-await hold(800);
-await tap(phone.getByTestId("trend-hr")).catch(() => {});
-await hold(3200);
+// 2. the console's tiers
+begin("care", "tiers");
+await hold(2900);
 end();
 
-// night 1 and the mastitis onset happen off camera
+// night 1 and the onset, off camera; night 2 lands on the worklist
 await sim({ op: "advance", patient: "S-01" });
 await sim({ op: "inject", patient: "S-01", scenario: "mastitis" });
-
-// 3. night 2 arrives live on the worklist
-begin("care", "watch");
-await hold(600);
 await sim({ op: "advance", patient: "S-01" });
 const row = care.locator('[data-patient="S-01"]').first();
 await row.waitFor({ timeout: 20_000 });
-await hold(2600);
+await hold(300);
+
+// 3. drift: Watch, her chart, what the band saw
+begin("care", "watch");
+await hold(1100);
 await cclick(row.locator("a").first());
 await care.getByTestId("band-saw").waitFor({ timeout: 20_000 });
 end();
-
-// 4. what the band saw
-await care.waitForTimeout(400);
-begin("care", "saw");
-await care.mouse.move(980, 330, { steps: 20 });
-await hold(3600);
-end();
-
-// 5. night 3: her nights now sit above her band (phone Trends, live)
-await sim({ op: "advance", patient: "S-01" });
-await phone.reload();
-await phone.getByTestId("trend-hr").waitFor();
-await hold(400);
-begin("phone", "drift");
-await hold(3600);
-end();
-
-// 6. the one question
-await tap(phone.getByRole("link", { name: "Today" }));
-await phone.getByTestId("checkin-start").waitFor({ timeout: 20_000 });
 await hold(300);
-begin("phone", "ask");
+begin("care", "saw");
+await care.evaluate(() => window.__glide(1000, 300, 600));
 await hold(2600);
 end();
+await sim({ op: "advance", patient: "S-01" });
+await care.locator('[data-testid="band-saw-3"][data-tier="watch"]').waitFor({ timeout: 20_000 });
+await phone.getByTestId("checkin-start").waitFor({ timeout: 20_000 });
+await hold(500);
+begin("care", "saw");
+await hold(2100);
+end();
 
-// 7. her answer
+// 4. her phone asks, she opens it
+begin("phone", "ask");
+await hold(1300);
 await tap(phone.getByTestId("checkin-start"));
 await phone.getByTestId("intro-start").waitFor();
-begin("phone", "answer");
-await hold(900);
+await hold(500);
 await tap(phone.getByTestId("intro-start"));
-for (let i = 0; i < 14; i++) {
+end();
+
+// 5. four questions shown (all are answered for real; the rest are cut)
+const SHOW = [/breast/i, /red area|warm spot/i, /fever or chills/i, /very unwell/i];
+for (let i = 0; i < 16; i++) {
   await phone.getByTestId("question-text").or(phone.getByTestId("result")).or(phone.getByTestId("temp-skip")).first().waitFor({ timeout: 20_000 });
   if (await phone.getByTestId("result").isVisible()) break;
   if (await phone.getByTestId("temp-skip").isVisible()) {
-    await hold(500);
     await tap(phone.getByTestId("temp-skip"));
     await phone.getByTestId("temp-skip").waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
     continue;
   }
+  await hold(250);
   const q = (await phone.getByTestId("question-text").textContent()) ?? "";
   const yes = /breast/i.test(q) && /pain|tender/i.test(q);
-  await hold(yes ? 1100 : 420);
+  const show = SHOW.some((r) => r.test(q)) && (yes || !/breast/i.test(q) || /red area|warm spot/i.test(q));
+  if (show) begin("phone", "answer");
+  if (show) await hold(650);
   await tap(phone.getByTestId(yes ? "answer-yes" : "answer-no"));
+  if (show) {
+    await hold(120);
+    end();
+  }
 }
+
+// 6. the result on her phone
 await phone.getByTestId("result").waitFor();
-await hold(2200);
+await hold(300);
+begin("phone", "result");
+await hold(2000);
 end();
 
-// 8. her care team sees it, and acknowledges
-await care.locator('[data-testid="status-pill"][data-tier="call"]').waitFor({ timeout: 20_000 });
+// 7. her care team: the red row, her chart, her answers
+await care.goto("/care");
+await care.locator('[data-patient="S-01"][data-kind="routed"]').first().waitFor({ timeout: 20_000 });
+await care.evaluate(() => window.__glide(1100, 650, 10));
+await hold(400);
 begin("care", "call");
-await hold(2200);
+await hold(800);
+await cclick(care.locator('[data-patient="S-01"] a').first());
+await care.getByTestId("band-saw").waitFor({ timeout: 20_000 });
+end();
+await hold(300);
+begin("care", "call");
+await care.evaluate(() => {
+  const h = [...document.querySelectorAll("div,section")].find((e) => e.textContent?.trim().startsWith("What she reported"));
+  const y = h ? h.getBoundingClientRect().top + scrollY - 260 : 300;
+  scrollTo({ top: y, behavior: "smooth" });
+});
+await hold(1500);
+await hold(1000);
+end();
+
+// 8. acknowledge
 const ack = care.locator('[data-testid^="flag-card-"][data-kind="routed"]').first().getByTestId("ack");
-await cclick(ack);
-await hold(1400);
+begin("care", "ack");
+await hold(200);
+await cclick(ack, 400);
+await hold(1500);
 end();
 
 // 9. she sees it
+begin("phone", "seen");
+await hold(300);
 await tap(phone.getByTestId("result-done"));
 await phone.getByTestId("care-message").waitFor({ timeout: 20_000 });
-await hold(300);
-begin("phone", "seen");
-await hold(3400);
+await hold(2000);
 end();
 
 const vp = phone.video();
@@ -322,8 +337,8 @@ for (const [i, s] of segs.entries()) {
   ]);
   parts.push(f);
 }
-for (const [k, d] of [["card-open", 4.5], ["card-end", 3]]) {
-  sh(["-loop", "1", "-t", String(d), "-i", path.join(WORK, `${k}.png`), "-vf", `fps=30,format=yuv420p,fade=t=in:st=0:d=0.4,fade=t=out:st=${d - 0.4}:d=0.4`, "-c:v", "libx264", "-preset", "medium", "-crf", "17", path.join(WORK, `${k}.mp4`)]);
+for (const [k, d] of [["card-open", 1.5], ["card-end", 1.5]]) {
+  sh(["-loop", "1", "-t", String(d), "-i", path.join(WORK, `${k}.png`), "-vf", `fps=30,format=yuv420p,fade=t=in:st=0:d=0.25,fade=t=out:st=${d - 0.25}:d=0.25`, "-c:v", "libx264", "-preset", "medium", "-crf", "17", path.join(WORK, `${k}.mp4`)]);
 }
 const list = [path.join(WORK, "card-open.mp4"), ...parts, path.join(WORK, "card-end.mp4")];
 fs.writeFileSync(path.join(WORK, "list.txt"), list.map((f) => `file '${f}'`).join("\n"));
@@ -331,7 +346,7 @@ const out = path.join(OUT, "demo-two-apps.mp4");
 sh(["-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"), "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out]);
 sh(["-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "demo-two-apps-small.mp4")]);
 const dur = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]).toString().trim();
-let t = 4.5;
+let t = 1.5;
 const marks = segs.map((s) => {
   const m = { at: t.toFixed(1), banner: s.banner, focus: s.focus };
   t += s.b - s.a;
