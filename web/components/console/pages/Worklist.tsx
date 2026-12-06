@@ -9,6 +9,7 @@ import { ago, Card, Empty, flagKindWord, FlagStatus, flagTone, KindChip, RowsSke
 import { api, useApi } from "@/lib/client/api";
 import { useNow } from "@/lib/client/now";
 import { toast } from "@/lib/client/toast";
+import { fmtTime } from "@/lib/format";
 import type { FlagView, Session } from "@/lib/client/types";
 
 type Tab = "open" | "mine" | "all";
@@ -17,7 +18,7 @@ export function Worklist() {
   const [tab, setTab] = useState<Tab>("open");
   const [kind, setKind] = useState<"all" | "routed" | "checkin" | "watch">("all");
   const url = tab === "all" ? "/api/flags?status=all" : tab === "mine" ? "/api/flags?mine=1" : "/api/flags";
-  const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null }; silent: { id: string; name: string; kind: string; lastNight: number | null }[] }>(url);
+  const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null }; silent: { id: string; name: string; kind: string; lastNight: number | null }[]; sync: { failing: boolean; since: number | null; error: string | null } }>(url);
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", { live: false });
   const rows = (data?.flags ?? []).filter((f) => kind === "all" || f.kind === kind);
   const router = useRouter();
@@ -76,6 +77,16 @@ export function Worklist() {
           ))}
         </div>
       </div>
+      {data?.sync.failing ? (
+        <div className="mt-4 rounded-[14px] bg-[#fce4e5] px-4 py-3 text-[0.9rem] text-[#8f1d24]" role="alert" data-testid="sync-failing">
+          <span className="font-semibold">Sensor Bio sync is failing</span>
+          {data.sync.since ? ` since ${fmtTime(data.sync.since)}` : ""}
+          {data.sync.error ? ` (${data.sync.error})` : ""}. Real bands&apos; new nights are not arriving, so their quiet is not real.{" "}
+          <Link href="/care/system" className="font-semibold text-[#8f1d24] underline">
+            System
+          </Link>
+        </div>
+      ) : null}
       <div className="mt-5 flex flex-wrap gap-2 text-[0.85rem]">
         {(["all", "routed", "checkin", "watch"] as const).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)} className={`cursor-pointer rounded-full px-3 py-1 font-medium ring-1 ${kind === k ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-black/[0.08]"}`} data-testid={`filter-${k}`}>

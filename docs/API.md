@@ -37,7 +37,7 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 
 | Method | Path | Body | Does |
 |---|---|---|---|
-| GET | `/api/flags?status=all&mine=1` | | The worklist, most urgent first; `response` (flags needing a call this week, median minutes to first clinician action); `silent` (patients with no night in over 36 h) |
+| GET | `/api/flags?status=all&mine=1` | | The worklist, most urgent first; `response` (flags needing a call this week, median minutes to first clinician action); `silent` (real bands with no night in over 36 h); `sync` (whether the Sensor Bio pulls are failing: the last three all failed) |
 | POST | `/api/flags/:id` | `{ action: "acknowledge" \| "called" \| "resolve", note? }`, `{ action: "assign", to }`, `{ action: "note", text }` | Moves a flag; her app hears about acknowledge, called and resolve |
 | GET | `/api/patients` | | Everyone monitored, with status and last 7 nights |
 | GET | `/api/patients/:id` | | Nights with engine results, flags with notes, check-ins with readings, timeline |
