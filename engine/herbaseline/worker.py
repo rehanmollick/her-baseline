@@ -12,7 +12,7 @@ import math
 import sys
 from typing import Any
 
-from .engine import run
+from .engine import apply_responses, run
 from .engine.intraday import detect_fast_pattern
 
 
@@ -39,6 +39,11 @@ def handle(req: dict[str, Any]) -> dict[str, Any]:
         # awake resting samples, oldest first: the fast pattern (heart rate climbing over hours while
         # pulse amplitude falls and temperature does not rise), judged against her last 7 days
         return {"ok": True, "flags": _clean(detect_fast_pattern(req.get("samples") or []))}
+    if req.get("op") == "rules":
+        # the clinical rules over a batch of cases, for the parity test against the TypeScript port
+        out = [apply_responses(2, c["kind"], c.get("answers"), c.get("cuff"), c.get("heart_rate"), c.get("temperature_c"))
+               for c in req.get("cases") or []]
+        return {"ok": True, "results": _clean(out)}
     return {"ok": False, "error": f"unknown op {req.get('op')!r}"}
 
 

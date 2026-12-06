@@ -87,6 +87,12 @@ export interface FastFlag {
   hr_usual: number;
 }
 
+/** The Python engine's clinical rules over a batch of cases (parity tests). */
+export async function pythonRules(cases: Record<string, unknown>[]): Promise<Record<string, unknown>[]> {
+  const r = await call({ op: "rules", cases });
+  return r.results as Record<string, unknown>[];
+}
+
 /** A round trip to the worker (health checks). */
 export async function ping(): Promise<void> {
   await call({ op: "ping" }, 10_000);
