@@ -2,6 +2,21 @@
 
 Newest first.
 
+## Sun Dec 6, 4:37 AM CT: second UX pass
+- **Stale data now looks stale on both sides:**
+  - The console marks a real band with no night in over a day: "No night since Dec 3" in the patients list, and with the count of missed nights in the chart header. "API checked 5h ago" replaces "synced", which read as fresh data.
+  - Her Trends says "Through the night of Dec 3" when the data is old, and opens with the same calm sentence Today uses.
+  - "Waiting for your band" now applies to real bands only, matching the console.
+- **The silent-band rule:** a real band with no night in over 36 h. Simulated patients are excluded everywhere.
+- **Wording:**
+  - The Timeline keeps acronyms ("HRV", not "hRV").
+  - Empty states are plain ("No check-ins sent to her yet").
+  - The locked consent says "Required while you are monitored", and "ntfy instead" became "Or use the ntfy app".
+  - The cuff hints are dashes, so the fields don't look filled in.
+  - The Signal tab says the raw panel is a sample and what the night picker controls; heart rate is shown to a tenth.
+- **Layout:** the System cards stack and their table cells don't wrap; the battery line stays on one line.
+- **Kept on purpose:** a watch raised only by a mild or short night shows as "Mild night" / "Short night" rather than "Watching", so a nurse can tell it from a persistent one.
+
 ## Sun Dec 6, 4:18 AM CT: fixes from a regression review of tonight's diff
 It found no serious regressions. Fixed:
 - **Catch-up syncs:** when a band was offline and several nights arrive at once, only the newest acts live. The earlier ones are history (their own time, no push), so she's never pushed a check-in that a later night in the same batch closed. The test fails on the old code.
