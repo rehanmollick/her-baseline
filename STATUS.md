@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 6:11 AM CT
+- **The Python side follows America/Chicago with daylight saving** instead of a fixed −6 h: the simulator, the generator, `build.py`'s daily keys and daytime PPG. I flagged this earlier as left for you.
+  - Output for the current window is byte-identical (same hash over 70 simulated nights).
+  - A window across the March switch runs cleanly.
+  - Engine 80/80 and the number guard pass.
+
 ## Sun Dec 6, 5:59 AM CT: latest regression review
 No serious regressions. Fixed its five low findings:
 - A malformed URL can't make the proxy throw (it got a 404 instead of a possible 500).
