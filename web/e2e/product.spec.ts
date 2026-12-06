@@ -234,3 +234,20 @@ test("her temperature unit in Settings changes what her app shows", async ({ bro
   await expect(page.getByTestId("trend-temp")).toContainText("°F");
   await ctx.close();
 });
+
+test("her app fits a 320x568 phone: nothing overflows sideways, and the keypad clears Save", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-02");
+  for (const u of ["/app", "/app/trends", "/app/checkins", "/app/care", "/app/settings", "/app/log"]) {
+    await page.goto(u);
+    await page.waitForLoadState("networkidle");
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(wide, u).toBe(false);
+  }
+  const zero = await page.locator("[aria-hidden] button").filter({ hasText: /^0$/ }).boundingBox();
+  const save = await page.getByTestId("cuff-save").boundingBox();
+  expect(zero!.y + zero!.height).toBeLessThanOrEqual(save!.y);
+  expect(save!.y + save!.height).toBeLessThanOrEqual(568);
+  await ctx.close();
+});
