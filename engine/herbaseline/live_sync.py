@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import urllib.request
+from typing import Any
 
 from . import config
 from .build import load_pulse_by_date, prepare_real_nights
@@ -37,14 +38,14 @@ def _forget_recent(pseud: str) -> None:
                 p.unlink()
 
 
-def pull_recent(c: SensorBioClient, ps: Pseudonyms, pseud: str) -> dict[str, int]:
+def pull_recent(c: SensorBioClient, ps: Pseudonyms, pseud: str) -> dict[str, Any]:
     """The last few days only: sleep, scores and sleep details per day, then the biometrics and
     steps streams since then, merged into the cached streams. A first-time band gets a full pull."""
     if _read(pseud, "biometrics", "all") is None:
         return pull_user(c, ps, pseud)
     uid = ps.user_id(pseud)
     today = dt.date.today()
-    counts = {"days": 0, "biometrics_new": 0, "steps_new": 0}
+    counts: dict[str, Any] = {"days": 0, "biometrics_new": 0, "steps_new": 0}
     for i in range(REFETCH_DAYS + 1):
         d = (today - dt.timedelta(days=i)).isoformat()
         sl = ps.scrub(c.sleep(uid, d)) or {"data": []}
@@ -69,7 +70,9 @@ def pull_recent(c: SensorBioClient, ps: Pseudonyms, pseud: str) -> dict[str, int
         try:
             recs = list(c.paged(path, uid, since_ms=since, limit=1000))
         except SensorBioError:
-            recs = []
+            # a failed pull must never erase what is cached: keep the stream as it was, say so
+            counts.setdefault("failed", []).append(name)
+            continue
         keep = [r for r in old if int(r.get("timestamp") or 0) < since]
         seen = {int(r.get("timestamp") or 0) for r in keep}
         fresh = [r for r in ps.scrub({"data": recs})["data"] if int(r.get("timestamp") or 0) not in seen]
@@ -115,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     res = post(pseud, [{k: v for k, v in n.items() if k != "sensorbio_scores"} for n in nights], device_summary(dev))
     print(json.dumps({
         "ok": True, "patient": pseud, "nights": res.get("nights"), "new_nights": res.get("added", []),
-        "last": res.get("last"), "api_calls": calls, "pulled": counts, "seconds": round(time.time() - t0, 1),
+        "last": res.get("last"), "api_calls": calls, "pulled": counts, "partial": counts.get("failed") or None, "seconds": round(time.time() - t0, 1),
     }))
     return 0
 

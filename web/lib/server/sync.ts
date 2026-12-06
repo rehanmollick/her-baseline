@@ -22,6 +22,8 @@ export interface SyncOutcome {
   api_calls?: number;
   seconds?: number;
   error?: string;
+  /** streams the API failed on this time (the cache kept what it had) */
+  partial?: string[] | null;
 }
 
 export function syncRunning(id: string): boolean {
@@ -64,7 +66,7 @@ export async function syncBand(id: string, origin: string, trigger: "manual" | "
     });
   });
   d.prepare("UPDATE sync_runs SET finished_at = ?, ok = ?, nights = ?, new_nights = ?, api_calls = ?, error = ? WHERE id = ?").run(
-    Date.now(), out.ok ? 1 : 0, out.nights ?? null, out.new_nights?.length ?? null, out.api_calls ?? null, out.error ?? null, runId,
+    Date.now(), out.ok ? 1 : 0, out.nights ?? null, out.new_nights?.length ?? null, out.api_calls ?? null, out.error ?? (out.partial?.length ? `partial: ${out.partial.join(", ")} unavailable` : null), runId,
   );
   running.delete(id);
   publish({ patient: id, type: "sync_finished", text: out.ok ? `${id} synced from Sensor Bio${out.new_nights?.length ? `: ${out.new_nights.length} new night` : ""}` : undefined });
