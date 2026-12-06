@@ -9,7 +9,11 @@ import {
   ago,
   Card,
   Empty,
-  flagKindWord,
+  TierLabel,
+  TierSummary,
+  tierOfFlag,
+  tierOfStatus,
+  type Tier,
   FlagStatus,
   flagTone,
   KindChip,
@@ -24,7 +28,7 @@ import {
   SyncFailingBanner,
   UnreadMessages,
 } from "@/components/console/WorklistStrips";
-import type { FlagView, Session } from "@/lib/client/types";
+import type { FlagView, PatientSummary, Session } from "@/lib/client/types";
 
 type Tab = "open" | "mine" | "all";
 
@@ -56,6 +60,11 @@ export function Worklist() {
     messages: { patient: string; name: string; text: string; t: number }[];
     careLine: boolean;
   }>(url);
+  // every patient sits in one of three tiers; the summary counts people, not flags
+  const { data: pts } = useApi<{ patients: PatientSummary[] }>("/api/patients", { live: true });
+  const tiers = pts
+    ? pts.patients.reduce((c, p) => ({ ...c, [tierOfStatus(p.status).tier]: c[tierOfStatus(p.status).tier] + 1 }), { baseline: 0, watch: 0, call: 0 } as Record<Tier, number>)
+    : null;
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", {
     live: false,
   });
@@ -189,6 +198,11 @@ export function Worklist() {
           ))}
         </div>
       </div>
+      {tiers ? (
+        <div className="mt-5">
+          <TierSummary counts={tiers} />
+        </div>
+      ) : null}
       {data && !data.careLine ? <NoCareLineBanner /> : null}
       {data?.sync.failing ? <SyncFailingBanner sync={data.sync} /> : null}
       <div className="mt-5 flex flex-wrap gap-2 text-[0.85rem]">
@@ -262,11 +276,8 @@ export function Worklist() {
                     {f.patientName}
                   </span>
                   <KindChip kind={f.patientKind} />
-                  <span
-                    className="ml-auto shrink-0 text-[0.85rem] font-medium"
-                    style={{ color: flagTone(f) }}
-                  >
-                    {flagKindWord(f)}
+                  <span className="ml-auto shrink-0">
+                    <TierLabel {...tierOfFlag(f)} size="sm" />
                   </span>
                   <FlagStatus s={f.status} />
                   {seenAt && f.updatedAt > seenAt && f.status !== "resolved" && f.lastActor !== sess?.clinician?.id ? (
@@ -319,11 +330,8 @@ export function Worklist() {
                     <span className="text-muted"> · {f.resolution}</span>
                   ) : null}
                 </span>
-                <span
-                  className="text-[0.88rem] font-medium"
-                  style={{ color: flagTone(f) }}
-                >
-                  {flagKindWord(f)}
+                <span>
+                  <TierLabel {...tierOfFlag(f)} size="sm" />
                 </span>
                 <span className="relative z-10 flex items-center gap-2">
                   <FlagStatus s={f.status} />

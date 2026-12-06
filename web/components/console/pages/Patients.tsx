@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ago, Card, Empty, KindChip, RowsSkeleton, StatusPill } from "@/components/console/ui";
+import { ago, Card, Empty, KindChip, RowsSkeleton, TierLabel, TierSummary, tierOfStatus, type Tier } from "@/components/console/ui";
 import { useNow } from "@/lib/client/now";
 import { BandStatus, isSilent, NoNight } from "@/components/console/Band";
 import { SyncButton, SyncAllButton } from "@/components/console/Sync";
@@ -39,15 +39,18 @@ export function Patients() {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "sim" | "real" | "flagged">("all");
   const [sort, setSort] = useState<"urgency" | "name" | "night">("urgency");
+  const [tier, setTier] = useState<Tier | null>(null);
+  const counts = (data?.patients ?? []).reduce((c, p) => ({ ...c, [tierOfStatus(p.status).tier]: c[tierOfStatus(p.status).tier] + 1 }), { baseline: 0, watch: 0, call: 0 } as Record<Tier, number>);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return (data?.patients ?? [])
       .filter((p) => !s || p.name.toLowerCase().includes(s) || p.id.toLowerCase().includes(s))
       .filter((p) => kind === "all" || (kind === "flagged" ? p.openFlags > 0 : p.kind === kind))
+      .filter((p) => !tier || tierOfStatus(p.status).tier === tier)
       .sort((a, b) =>
         sort === "name" ? a.name.localeCompare(b.name) : sort === "night" ? (b.last?.t ?? 0) - (a.last?.t ?? 0) : RANK[a.status.key] - RANK[b.status.key] || a.name.localeCompare(b.name),
       );
-  }, [data, q, kind, sort]);
+  }, [data, q, kind, sort, tier]);
   return (
     <main className="mx-auto max-w-[1180px] px-5 pb-16 pt-7 sm:px-8" data-testid="patients">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -57,6 +60,11 @@ export function Patients() {
         </div>
         <SyncAllButton />
       </div>
+      {data ? (
+        <div className="mt-5">
+          <TierSummary counts={counts} active={tier} onPick={setTier} />
+        </div>
+      ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or ID" className="h-10 w-[260px] rounded-full bg-white px-4 text-[0.92rem] outline-none ring-1 ring-[#5d2d4c]/[0.08] focus:ring-2 focus:ring-[#8c2c64]" data-testid="search" />
         <div className="flex gap-1.5 text-[0.85rem]">
@@ -87,11 +95,11 @@ export function Patients() {
                   <span className="truncate font-semibold">{p.name}</span>
                   <KindChip kind={p.kind} />
                   <span className="ml-auto shrink-0">
-                    <StatusPill s={p.status} size="sm" />
+                    <TierLabel {...tierOfStatus(p.status)} size="sm" testid="status-pill" status={p.status.key} />
                   </span>
                 </div>
                 <div className="flex items-baseline gap-3 text-[0.88rem]">
-                  <span className="min-w-0 flex-1 truncate text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{p.status.reason ?? (p.status.key === "nodata" ? "No night from her band in over a day" : p.last ? "Every signal inside her usual range" : "Waiting for her first nights")}</span>
                   <span className="shrink-0 text-[0.8rem] text-muted">{isSilent(p.last, p.kind, now) ? <NoNight last={p.last} kind={p.kind} now={now} compact /> : p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
                 </div>
               </div>
@@ -104,9 +112,9 @@ export function Patients() {
                 <span className="block truncate text-[0.8rem] text-muted">{p.kind === "sim" ? `${p.age} · ${p.line}` : p.line}</span>
               </span>
               <span>
-                <StatusPill s={p.status} size="sm" />
+                <TierLabel {...tierOfStatus(p.status)} size="sm" testid="status-pill" status={p.status.key} />
               </span>
-              <span className="truncate text-[0.9rem] text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
+              <span className="truncate text-[0.9rem] text-ink-2">{p.status.reason ?? (p.status.key === "nodata" ? "No night from her band in over a day" : p.last ? "Every signal inside her usual range" : "Waiting for her first nights")}</span>
               <span className="text-[0.82rem] text-muted">
                 {isSilent(p.last, p.kind, now) ? <NoNight last={p.last} kind={p.kind} now={now} compact /> : p.last ? nightLabel(p.last.date) : "No nights yet"}
                 {p.lastSync ? <span className="block whitespace-nowrap text-[0.72rem]" data-testid="last-sync">API checked {ago(p.lastSync.at, now)}</span> : null}

@@ -105,3 +105,76 @@ export function RowsSkeleton({ n = 6 }: { n?: number }) {
     </div>
   );
 }
+
+/* Three display tiers. The engine's levels and the flag states map into these for the eye;
+   the detail (mild, check-in sent, acknowledged) stays as a small sub-label and in the Why panel. */
+export type Tier = "baseline" | "watch" | "call";
+export const TIER: Record<Tier, { word: string; solid: string; soft: string; fg: string }> = {
+  baseline: { word: "On her baseline", solid: "#6e9b84", soft: "#e6efe9", fg: "#3f6b55" },
+  watch: { word: "Watch", solid: "#c9963f", soft: "#f8ecd6", fg: "#7a5418" },
+  call: { word: "Call now", solid: "#a53b43", soft: "#f6dfe2", fg: "#a53b43" },
+};
+
+export function tierOfStatus(s: StatusView): { tier: Tier; sub: string | null } {
+  switch (s.key) {
+    case "quiet":
+      return { tier: "baseline", sub: null };
+    case "nodata":
+      return { tier: "watch", sub: "no recent nights" };
+    case "watch":
+      return s.tone === "calm" ? { tier: "baseline", sub: s.word.toLowerCase() } : { tier: "watch", sub: null };
+    case "checkin":
+    case "waiting":
+      return { tier: "watch", sub: s.word.toLowerCase() };
+    case "routed":
+      return { tier: "call", sub: s.word === "Call now" ? null : s.word.toLowerCase() };
+    default:
+      return { tier: "call", sub: s.word.toLowerCase() };
+  }
+}
+
+export function tierOfFlag(f: Pick<FlagView, "kind" | "urgency" | "status">): { tier: Tier; sub: string | null } {
+  if (f.kind === "routed") return { tier: "call", sub: f.urgency === "same_day" ? "call today" : f.urgency === "emergency" ? "emergency" : null };
+  if (f.kind === "checkin") return { tier: "watch", sub: "check-in sent" };
+  return { tier: "watch", sub: null };
+}
+
+export function TierLabel({ tier, sub, size = "md", testid, status }: { tier: Tier; sub?: string | null; size?: "sm" | "md" | "lg"; testid?: string; status?: string }) {
+  const t = TIER[tier];
+  const loud = tier === "call";
+  const cls = size === "lg" ? "h-11 px-4 text-[1.15rem] gap-2.5" : size === "md" ? "h-9 px-3.5 text-[0.98rem] gap-2" : "h-8 px-3 text-[0.9rem] gap-2";
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5" data-testid={testid} data-tier={tier} data-status={status}>
+      <span className={`inline-flex items-center whitespace-nowrap rounded-full font-bold tracking-[-0.01em] ${cls}`} style={{ background: loud ? t.solid : t.soft, color: loud ? "#fff" : t.fg }}>
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: loud ? "#fff" : t.solid }} />
+        {t.word}
+      </span>
+      {sub ? <span className="pl-3 text-[0.75rem] font-medium" style={{ color: t.fg }}>{sub}</span> : null}
+    </span>
+  );
+}
+
+export function TierSummary({ counts, active, onPick }: { counts: Record<Tier, number>; active?: Tier | null; onPick?: (t: Tier | null) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-3" data-testid="tier-summary">
+      {(["call", "watch", "baseline"] as const).map((k) => {
+        const t = TIER[k];
+        const on = active === k;
+        return (
+          <button
+            key={k}
+            type="button"
+            onClick={onPick ? () => onPick(on ? null : k) : undefined}
+            disabled={!onPick}
+            className={`flex items-center gap-4 rounded-[18px] px-5 py-4 text-left transition-shadow ${onPick ? "cursor-pointer" : "cursor-default"} ${on ? "ring-2" : "ring-1"}`}
+            style={{ background: k === "call" && counts[k] ? t.solid : t.soft, color: k === "call" && counts[k] ? "#fff" : t.fg, ["--tw-ring-color" as string]: on ? t.solid : `${t.solid}55` }}
+            data-testid={`tier-${k}`}
+          >
+            <span className="tnum text-[2.4rem] font-bold leading-none">{counts[k]}</span>
+            <span className="text-[1.05rem] font-bold leading-tight">{t.word}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -16,7 +16,7 @@ import { SyncButton } from "@/components/console/Sync";
 import { Tiles } from "@/components/console/Tiles";
 import { Conversation } from "@/components/console/Conversation";
 import { Timeline } from "@/components/console/Timeline";
-import { KindChip, StatusPill } from "@/components/console/ui";
+import { KindChip, TierLabel, tierOfStatus } from "@/components/console/ui";
 import { MoodFace } from "@/components/her/Daily";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useApi } from "@/lib/client/api";
@@ -63,7 +63,7 @@ function Chart() {
             </h1>
             <KindChip kind={p.kind} />
             {/* her state is a label beside her name, not a button in the action row */}
-            <StatusPill s={p.status} size="sm" />
+            <TierLabel {...tierOfStatus(p.status)} size="lg" testid="status-pill" status={p.status.key} />
           </div>
           <div className="mt-0.5 text-[0.9rem] text-muted">
             {p.kind === "sim" ? `${p.age} · ${p.line}${day !== null && day >= 0 ? ` · day ${day} after birth` : ""}` : p.line}
