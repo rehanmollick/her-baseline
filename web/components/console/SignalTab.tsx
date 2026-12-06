@@ -123,154 +123,157 @@ function RawPanel({ w }: { w: NonNullable<Lab["window"]> }) {
     w.motion[Math.floor(i / w.fs / (w.bin_ms / 1000))] === 1;
   const accMax = Math.max(0.01, ...w.accel.map((a) => Math.abs(a[1])));
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-auto w-full"
-      data-testid="raw-ppg"
-    >
-      <defs>
-        <pattern
-          id="hb-hatch"
-          width="8"
-          height="8"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="8" height="8" fill="#ff6b6b" fillOpacity="0.07" />
-          <line
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="8"
-            stroke="#ff6b6b"
-            strokeOpacity="0.25"
-            strokeWidth="2"
-          />
-        </pattern>
-      </defs>
-      {w.motion.map((m, b) =>
-        m ? (
-          <rect
-            key={b}
-            x={G + b * binW}
-            y={0}
-            width={binW}
-            height={H - 22}
-            fill="url(#hb-hatch)"
-            data-testid="motion-bin"
-          />
-        ) : null,
-      )}
-      {Array.from({ length: Math.floor(secs / 5) + 1 }, (_, s) => (
-        <g key={s}>
-          <line
-            x1={G + (s * 5 * (W - G)) / secs}
-            x2={G + (s * 5 * (W - G)) / secs}
-            y1={0}
-            y2={H - 22}
-            stroke="#fff"
-            strokeOpacity="0.05"
-          />
-          <text
-            x={G + (s * 5 * (W - G)) / secs + 3}
-            y={H - 8}
-            fill="#fff"
-            fillOpacity="0.35"
-            fontSize="11"
+    // on a phone the 30 s window keeps a readable width and scrolls sideways
+    <div className="-mx-2 overflow-x-auto px-2">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full min-w-[640px]"
+        data-testid="raw-ppg"
+      >
+        <defs>
+          <pattern
+            id="hb-hatch"
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
           >
-            {s * 5}s
-          </text>
-        </g>
-      ))}
-      {CH.map((c, ci) => {
-        const ch = w.channels[c.k];
-        const top = ci * lane;
-        const y = (v: number) =>
-          top + lane / 2 - Math.max(-1.2, Math.min(1.2, v)) * (lane * 0.36);
-        const kept = new Set(ch.kept);
-        return (
-          <g key={c.k}>
-            <text
-              x={0}
-              y={top + lane / 2 + 4}
-              fill={c.color}
-              fontSize="12"
-              fontWeight="600"
-              opacity="0.9"
-            >
-              {c.label}
-            </text>
-            <polyline
-              points={ch.y
-                .map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)
-                .join(" ")}
-              fill="none"
-              stroke={c.color}
-              strokeWidth="1.4"
-              strokeOpacity="0.9"
+            <rect width="8" height="8" fill="#ff6b6b" fillOpacity="0.07" />
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="8"
+              stroke="#ff6b6b"
+              strokeOpacity="0.25"
+              strokeWidth="2"
             />
-            {ch.peaks.map((p) => {
-              const ok = kept.has(p) && !moving(p);
-              return ok ? (
-                <circle
-                  key={p}
-                  cx={x(p)}
-                  cy={y(ch.y[p]) - 7}
-                  r="3.2"
-                  fill={c.color}
-                  data-kept="1"
-                />
-              ) : (
-                <g
-                  key={p}
-                  data-kept="0"
-                  stroke="#fff"
-                  strokeOpacity="0.55"
-                  strokeWidth="1.4"
-                >
-                  <line
-                    x1={x(p) - 3}
-                    x2={x(p) + 3}
-                    y1={y(ch.y[p]) - 10}
-                    y2={y(ch.y[p]) - 4}
-                  />
-                  <line
-                    x1={x(p) + 3}
-                    x2={x(p) - 3}
-                    y1={y(ch.y[p]) - 10}
-                    y2={y(ch.y[p]) - 4}
-                  />
-                </g>
-              );
-            })}
+          </pattern>
+        </defs>
+        {w.motion.map((m, b) =>
+          m ? (
+            <rect
+              key={b}
+              x={G + b * binW}
+              y={0}
+              width={binW}
+              height={H - 22}
+              fill="url(#hb-hatch)"
+              data-testid="motion-bin"
+            />
+          ) : null,
+        )}
+        {Array.from({ length: Math.floor(secs / 5) + 1 }, (_, s) => (
+          <g key={s}>
+            <line
+              x1={G + (s * 5 * (W - G)) / secs}
+              x2={G + (s * 5 * (W - G)) / secs}
+              y1={0}
+              y2={H - 22}
+              stroke="#fff"
+              strokeOpacity="0.05"
+            />
+            <text
+              x={G + (s * 5 * (W - G)) / secs + 3}
+              y={H - 8}
+              fill="#fff"
+              fillOpacity="0.35"
+              fontSize="11"
+            >
+              {s * 5}s
+            </text>
           </g>
-        );
-      })}
-      <g>
-        <text
-          x={0}
-          y={lane * 3 + accH / 2 + 10}
-          fill="#fff"
-          fillOpacity="0.6"
-          fontSize="12"
-          fontWeight="600"
-        >
-          Motion
-        </text>
-        <polyline
-          points={w.accel
-            .map(
-              ([t, v]) =>
-                `${(G + (t / secs) * (W - G)).toFixed(1)},${(lane * 3 + accH / 2 + 6 - (v / accMax) * (accH / 2 - 4)).toFixed(1)}`,
-            )
-            .join(" ")}
-          fill="none"
-          stroke="#fff"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
-        />
-      </g>
-    </svg>
+        ))}
+        {CH.map((c, ci) => {
+          const ch = w.channels[c.k];
+          const top = ci * lane;
+          const y = (v: number) =>
+            top + lane / 2 - Math.max(-1.2, Math.min(1.2, v)) * (lane * 0.36);
+          const kept = new Set(ch.kept);
+          return (
+            <g key={c.k}>
+              <text
+                x={0}
+                y={top + lane / 2 + 4}
+                fill={c.color}
+                fontSize="12"
+                fontWeight="600"
+                opacity="0.9"
+              >
+                {c.label}
+              </text>
+              <polyline
+                points={ch.y
+                  .map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+                  .join(" ")}
+                fill="none"
+                stroke={c.color}
+                strokeWidth="1.4"
+                strokeOpacity="0.9"
+              />
+              {ch.peaks.map((p) => {
+                const ok = kept.has(p) && !moving(p);
+                return ok ? (
+                  <circle
+                    key={p}
+                    cx={x(p)}
+                    cy={y(ch.y[p]) - 7}
+                    r="3.2"
+                    fill={c.color}
+                    data-kept="1"
+                  />
+                ) : (
+                  <g
+                    key={p}
+                    data-kept="0"
+                    stroke="#fff"
+                    strokeOpacity="0.55"
+                    strokeWidth="1.4"
+                  >
+                    <line
+                      x1={x(p) - 3}
+                      x2={x(p) + 3}
+                      y1={y(ch.y[p]) - 10}
+                      y2={y(ch.y[p]) - 4}
+                    />
+                    <line
+                      x1={x(p) + 3}
+                      x2={x(p) - 3}
+                      y1={y(ch.y[p]) - 10}
+                      y2={y(ch.y[p]) - 4}
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        <g>
+          <text
+            x={0}
+            y={lane * 3 + accH / 2 + 10}
+            fill="#fff"
+            fillOpacity="0.6"
+            fontSize="12"
+            fontWeight="600"
+          >
+            Motion
+          </text>
+          <polyline
+            points={w.accel
+              .map(
+                ([t, v]) =>
+                  `${(G + (t / secs) * (W - G)).toFixed(1)},${(lane * 3 + accH / 2 + 6 - (v / accMax) * (accH / 2 - 4)).toFixed(1)}`,
+              )
+              .join(" ")}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity="0.55"
+            strokeWidth="1.2"
+          />
+        </g>
+      </svg>
+    </div>
   );
 }
 
@@ -581,7 +584,7 @@ export function SignalTab({
   return (
     <div className="space-y-4" data-testid="signal-tab">
       <section
-        className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-[18px] bg-[#111216] px-6 py-5 text-white"
+        className="grid grid-cols-2 items-end gap-x-10 gap-y-4 rounded-[18px] bg-[#111216] px-6 py-5 text-white lg:flex lg:flex-wrap"
         data-testid="processing-stats"
       >
         <Stat
@@ -591,7 +594,7 @@ export function SignalTab({
         <Stat v={t.beats_detected.toLocaleString()} label="beats detected" />
         <Stat v={t.beats_kept.toLocaleString()} label="clean beats kept" />
         <Stat v={String(t.nights_analyzed)} label="nights analyzed" />
-        <div className="ml-auto max-w-[360px] text-[0.78rem] text-white/45">
+        <div className="col-span-2 max-w-[360px] text-[0.78rem] text-white/45 lg:ml-auto">
           {lab.source}. Pipeline: engine/herbaseline/ppg. Ran in {t.seconds}s on
           this machine.
         </div>

@@ -71,8 +71,8 @@ function Chart() {
             <BandStatus device={p.device} now={now} kind={p.kind} />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <a href={`/api/patients/${p.id}/export`} className="inline-flex h-9 items-center rounded-full bg-white px-3.5 text-[0.85rem] font-medium text-ink-2 no-underline ring-1 ring-black/[0.08] hover:text-ink" data-testid="export-csv" download>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href={`/api/patients/${p.id}/export`} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-white px-3.5 text-[0.85rem] font-medium text-ink-2 no-underline ring-1 ring-black/[0.08] hover:text-ink" data-testid="export-csv" download>
             Export nights
           </a>
           {p.kind === "real" ? <SyncButton id={p.id} label /> : null}
