@@ -12,6 +12,7 @@ import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import type { Answers, CheckinKind, Night, Patient, PatientState } from "@/lib/types";
 import { greeting } from "@/components/mother/copy";
+import { personOf } from "@/lib/people";
 import { Orb, type OrbTone } from "./Orb";
 
 type Screen =
@@ -228,6 +229,7 @@ export function HerApp({ patient }: { patient: Patient }) {
       <div key={shown.k + ("i" in shown ? shown.i : "") + ("n" in shown ? shown.n : "")} className="hb-screen h-full">
         {shown.k === "home" ? (
           <Home
+            name={personOf(patient.id)?.name ?? null}
             t={t}
             day={day}
             mode={mode}
@@ -370,6 +372,7 @@ function BigButton({ children, onClick, tone = "ink", testid, disabled }: { chil
 // ---------------------------------------------------------------- home
 
 function Home({
+  name,
   t,
   day,
   mode,
@@ -381,6 +384,7 @@ function Home({
   onCall,
   onResult,
 }: {
+  name: string | null;
   t: number;
   day: number | null;
   mode: Mode;
@@ -401,7 +405,9 @@ function Home({
         <div className="text-[13px] font-medium uppercase tracking-[0.08em] text-muted">{t ? fmtShortDate(t) : ""}{day !== null && day >= 0 ? ` · Day ${day}` : ""}</div>
         <AppIcon size={30} />
       </div>
-      <h1 className="font-title mt-1 text-[38px] leading-[1.05] text-ink">{t ? greeting(t).replace(". It's late", "") : "Hello"}</h1>
+      <h1 className="font-title mt-1 text-[38px] leading-[1.05] text-ink" data-testid="greeting">{t ? greeting(t).replace(". It's late", "") : "Hello"}
+        {name ? `, ${name}` : ""}
+      </h1>
 
       <div className="mt-4 flex flex-col items-center">
         <Orb tone={ORB[mode]} size={172} nights={ring} />

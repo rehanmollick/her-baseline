@@ -8,14 +8,15 @@ import { DataTag } from "@/components/ui/DataTag";
 import { useClock, useLive } from "@/lib/clock";
 import { DAY_MS } from "@/lib/config";
 import { latestNight } from "@/lib/derive";
-import { daysPostpartum, fmtShortDate, fmtTime, SIGNAL_META } from "@/lib/format";
+import { fmtShortDate, fmtTime, SIGNAL_META } from "@/lib/format";
 import { useIndex, usePatient } from "@/lib/hooks";
 import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import type { Night, Patient, PatientState } from "@/lib/types";
 import { Drawer } from "./Drawer";
 import { devOf, HeroChart, movedKeys, SERIES, type SeriesKey } from "./HeroChart";
-import { loopSteps, statusOf, toneColor, type Step } from "./loop";
+import { loopSteps, plainHeadline, statusOf, toneColor, watchKind, type Step } from "./loop";
+import { nameOf, subLineOf } from "@/lib/people";
 import { PpgLive } from "./PpgLive";
 import { SyncButton } from "./Sync";
 
@@ -32,9 +33,8 @@ export function PatientPage({ id }: { id: string }) {
 
   const t = clock.t;
   const night = latestNight(patient, t);
-  const st = statusOf(state);
+  const st = statusOf(state, watchKind(patient, state));
   const col = toneColor(st.tone);
-  const day = daysPostpartum(patient.delivered, t);
   const steps = loopSteps(patient, state, t, live.responses);
   // two weeks of history and a little room ahead, so the newest night sits near the right edge
   const end = t + 1.5 * DAY_MS;
@@ -44,7 +44,7 @@ export function PatientPage({ id }: { id: string }) {
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 sm:px-8" data-testid="patient-detail" data-level={state.level} data-status={state.status} data-urgency={state.urgency ?? ""} data-acked={acked ? "1" : "0"}>
-      <Link href="/" className="text-[0.86rem] font-medium text-muted no-underline hover:text-ink">
+      <Link href="/ward" className="text-[0.86rem] font-medium text-muted no-underline hover:text-ink">
         ‹ Care team
       </Link>
 
@@ -52,11 +52,11 @@ export function PatientPage({ id }: { id: string }) {
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <h1 className="page-title">{patient.id}</h1>
+            <h1 className="page-title" data-testid="patient-name">{nameOf(patient)}</h1>
             <DataTag tag={patient.tag} size="sm" />
           </div>
           <div className="mt-1.5 text-[0.95rem] text-muted">
-            {day !== null && day >= 0 ? `Day ${day} after birth` : patient.id === "R-01" ? "Team wearer" : "Hackathon band"}
+            {subLineOf(patient, t) ?? (patient.id === "R-01" ? "Team wearer" : "Hackathon volunteer's band")}
             {night ? <span> · last night {fmtShortDate(night.t)}</span> : null}
           </div>
         </div>
@@ -93,6 +93,11 @@ export function PatientPage({ id }: { id: string }) {
           </button>
         </div>
       </div>
+
+      {/* why, in one sentence */}
+      <p key={plainHeadline(patient, state, t)} className="hb-rise mt-6 max-w-[880px] text-[1.45rem] font-medium leading-snug text-ink" data-testid="plain-headline">
+        {plainHeadline(patient, state, t)}
+      </p>
 
       {/* the loop */}
       <Stepper steps={steps} />

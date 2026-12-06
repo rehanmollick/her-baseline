@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Sat Dec 5, 8:10 PM CT: story mode (items 1 to 3)
+- **A way in.** `/` is a landing page: the name, one sentence, and two doors: "Follow Maya's week" and "Explore the ward". The ward moved to `/ward`.
+- **Story mode** (`/story/maya`, `/story/priya`): her phone on the left, her care team's view on the right, both live. A 5-step bar runs along the top.
+  - Next moves the clock to the next moment in her own data. When it's the viewer's turn, Next waits and a hint points at her phone or the care side.
+  - Captions are 10 words or fewer, and a test checks every beat.
+  - The beat is read from live state, never from a script: answers and readings are typed by the viewer and the rules decide.
+- **Names.** Maya (S-02, 34, first baby) and Priya (S-01, 29, breastfeeding). Ana (S-03) and Grace (S-04) are in the ward only. Ages and births come from each vignette; the first names are ours. Names show on the phone greeting, ward cards and the patient page. Real bands stay R-xx.
+- **Nav:** Story, Care team, About. About has 3 items (pages rebuilt in item 8). The free clock shows only on the ward, patient pages and her app alone.
+- **Bug fixes from your run:**
+  - Stale state: the server starts clean at the default moment on every boot, and a story start clears that patient. Moving the clock back now erases events after the new time.
+  - "Headache, vision" with only a headache: ward reasons now come from her actual yes-answers and readings.
+  - Open time vs Reset time: both now use the one default (Nov 28, 9 AM).
+  - Blank "Loading…": the phone shows a skeleton of its home screen, and the landing page preloads both stories.
+- **Tests:** `e2e/story.spec.ts` covers the landing, every beat of both stories, the care team acting, Restart, clean state on load, the clock moving back, and Reset matching the open time. 18 e2e tests pass.
+- **Screenshots:** `qa/screens/story/`.
+
 ## Sat Dec 5, 7:45 PM CT: deployed, and the ward is honest about real bands
 Public link: https://her-baseline.onrender.com (Render, one Docker container, free plan).
 

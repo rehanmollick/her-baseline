@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DataTag } from "@/components/ui/DataTag";
 import { usePatient } from "@/lib/hooks";
 import { HerApp } from "./HerApp";
+import { PhoneSkeleton } from "./PhoneSkeleton";
 
 export const LEAD = [
   { id: "S-02", label: "Blood pressure" },
@@ -13,10 +14,10 @@ export const LEAD = [
 ];
 
 /** A modern phone: 390 x 844 points, scaled down to fit the window. */
-export function Phone({ children }: { children: React.ReactNode }) {
+export function Phone({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className="hb-phone relative shrink-0 rounded-[58px] bg-[#0e0f12] p-[12px] shadow-[0_50px_100px_-30px_rgba(22,23,26,0.45),0_0_0_1.5px_#2a2c33_inset] max-[480px]:!w-full max-[480px]:rounded-none max-[480px]:bg-transparent max-[480px]:p-0 max-[480px]:shadow-none"
+      className={`hb-phone ${className} relative shrink-0 rounded-[58px] bg-[#0e0f12] p-[12px] shadow-[0_50px_100px_-30px_rgba(22,23,26,0.45),0_0_0_1.5px_#2a2c33_inset] max-[480px]:!w-full max-[480px]:rounded-none max-[480px]:bg-transparent max-[480px]:p-0 max-[480px]:shadow-none`}
       style={{ width: 414 }}
     >
       <div className="relative h-full w-full overflow-hidden rounded-[46px] bg-[#fbfaf7] max-[480px]:rounded-[28px]">
@@ -53,7 +54,7 @@ export function HerView() {
         </div>
         {patient ? <DataTag tag={patient.tag} size="sm" className="max-[480px]:hidden" /> : null}
       </div>
-      <Phone>{patient ? <HerApp key={patient.id} patient={patient} /> : <div className="grid h-full place-items-center text-muted">{error ?? "Loading…"}</div>}</Phone>
+      <Phone>{patient ? <HerApp key={patient.id} patient={patient} /> : error ? <div className="grid h-full place-items-center text-muted">{error}</div> : <PhoneSkeleton />}</Phone>
       <Link href={`/patient/${id}`} className="mt-5 max-[480px]:hidden text-[0.86rem] font-medium text-muted hover:text-ink" data-testid="open-care-view">
         Care team view →
       </Link>

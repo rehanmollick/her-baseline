@@ -9,7 +9,7 @@ test("ward re-ranks within a second when her reading routes", async ({ browser }
   const ward = await wardCtx.newPage();
   await ward.request.post("/api/live", { data: { op: "reset" } });
   await ward.request.post("/api/live", { data: { op: "clock", t: central("2026-12-01T07:30"), playing: false } });
-  await ward.goto("/");
+  await ward.goto("/ward");
   await expect(ward.getByTestId("ward-card-S-02")).toHaveAttribute("data-status", "checkin");
   const first = ward.locator("[data-flip-id]").first();
   await expect(first).not.toHaveAttribute("data-flip-id", "S-02");
@@ -41,7 +41,7 @@ test("Sync from Sensor Bio pulls a real band and the engine scores it", async ({
   const a = await (await browser.newContext()).newPage();
   const b = await (await browser.newContext()).newPage();
   await a.goto("/patient/R-05");
-  await b.goto("/");
+  await b.goto("/ward");
   await a.getByTestId("sync-button").click();
   await expect(a.getByTestId("sync-button")).toContainText("Syncing");
   const result = a.getByTestId("sync-result");

@@ -71,17 +71,11 @@ export function toneColor(t: Tone) {
 /** Four words or fewer for a ward card. */
 export function reasonWords(p: PatientIndex, s: PatientState): string {
   if (s.status === "routed") {
-    const r = (s.route ?? "").toLowerCase();
-    if (r.startsWith("severe-range")) return "Severe blood pressure";
-    if (r.startsWith("blood pressure above")) return "High blood pressure";
-    if (r.includes("breast")) return "Breast symptoms, rising temp";
-    if (r.startsWith("headache")) return "Headache, vision";
-    if (r.includes("swelling")) return "New swelling";
-    if (r.includes("emergency")) return "Breathless with fever";
-    if (r.includes("very unwell")) return "Very unwell, rising temp";
-    if (r.startsWith("shock index")) return "Shock index high";
-    if (r.startsWith("low blood")) return "Low blood pressure";
-    return "Her answers routed";
+    const yes = yesChips(s);
+    const cuff = topCuff(s);
+    if (s.route?.toLowerCase().startsWith("shock index")) return "Shock index high";
+    const parts = [...yes.slice(0, cuff ? 1 : 2), ...(cuff ? [`${cuff.systolic}/${cuff.diastolic}`] : [])];
+    return parts.length ? parts.join(", ") : s.temperature_c ? `Temp ${s.temperature_c.toFixed(1)}°C` : "Her answers routed";
   }
   if (s.status === "checkin") {
     const k = s.prompt?.kind;
@@ -91,6 +85,78 @@ export function reasonWords(p: PatientIndex, s: PatientState): string {
   if (s.status === "under_care") return "Seen by care team";
   if (s.status === "watch" && "nights" in p) return watchWords(p as Patient, s);
   return p.source === "real" ? "Real band, steady" : "On her baseline";
+}
+
+/** Short names of the questions she said yes to, in the order asked. */
+export function yesChips(s: PatientState): string[] {
+  if (!s.answers) return [];
+  return Object.keys(s.answers).filter((k) => s.answers![k] && CHIP[k]).map((k) => CHIP[k]);
+}
+
+const PHRASE: Record<string, string> = {
+  breast_pain: "breast pain",
+  breast_red: "a red, warm spot",
+  fever_chills: "fever or chills",
+  uterine: "belly pain",
+  very_unwell: "feeling very unwell",
+  breathless: "shortness of breath",
+  wound: "a worse wound",
+  headache: "a headache",
+  vision: "vision changes",
+  swelling: "new swelling",
+  upper_pain: "upper belly pain",
+};
+
+function yesPhrases(s: PatientState): string[] {
+  if (!s.answers) return [];
+  return Object.keys(s.answers).filter((k) => s.answers![k] && PHRASE[k]).map((k) => PHRASE[k]);
+}
+
+/** Her highest cuff reading this episode (the one the rules act on first). */
+export function topCuff(s: PatientState): CuffResponse | null {
+  if (!s.cuff.length) return null;
+  return [...s.cuff].sort((a, b) => b.systolic - a.systolic || b.diastolic - a.diastolic)[0];
+}
+
+/** Nights in a row, ending at the latest night, that the band flagged (level 1 or more). */
+function runOfFlagged(p: Patient, t: number): Night[] {
+  const ns = p.nights.filter((n) => n.t <= t);
+  const out: Night[] = [];
+  for (let i = ns.length - 1; i >= 0; i--) {
+    if (ns[i].result.level >= 1 || ns[i].pulse_screen_positive) out.unshift(ns[i]);
+    else break;
+  }
+  return out;
+}
+
+const n_ = (k: number) => (k === 1 ? "last night" : `${k} nights`);
+
+/** One plain sentence: what the band saw, then what she said or measured. */
+export function plainHeadline(p: Patient, s: PatientState, t: number): string {
+  const run = runOfFlagged(p, t);
+  let band = "";
+  if (run.length) {
+    const last = run[run.length - 1];
+    const pulseNights = run.filter((n) => n.pulse_screen_positive).length;
+    if (pulseNights) band = `Pulse shape drifted ${n_(pulseNights)}.`;
+    else {
+      const sys = [...new Set((last.result.moved ?? []).map((k) => SIG_WORD[k] ?? k))].slice(0, 2);
+      const what = sys.length ? sys.map((w, i) => (i ? w.toLowerCase() : w)).join(" and ") : "Her signals";
+      band = `${what} ${sys.length > 1 ? "were" : "was"} off her usual ${n_(run.length)}.`;
+    }
+  }
+  const yes = yesPhrases(s);
+  const cuff = topCuff(s);
+  const list = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0]);
+  let her = "";
+  if (cuff) her = `Cuff read ${cuff.systolic}/${cuff.diastolic}${yes.length ? ` with ${list(yes)}` : ""}.`;
+  else if (s.quick === "rough_night") her = "She says just a rough night.";
+  else if (s.answers) her = yes.length ? `She has ${list(yes)}.` : "She feels fine.";
+  else if (s.status === "checkin") her = "Waiting for her answers.";
+  if (s.temperature_c) her += ` Temp ${s.temperature_c.toFixed(1)}°C.`;
+  const out = [band, her].filter(Boolean).join(" ").trim();
+  if (out) return out;
+  return s.status === "under_care" ? "Seen by her care team. Back to quiet monitoring." : "On her baseline. Nothing to do.";
 }
 
 const SIG_WORD: Record<string, string> = { hr: "Heart rate", hrv: "HRV", resp: "Breathing", temp: "Temperature", spo2: "Oxygen" };

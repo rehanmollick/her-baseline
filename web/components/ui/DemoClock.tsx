@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { resetAllLive, useClock } from "@/lib/clock";
+import { startScene, useClock } from "@/lib/clock";
 import { CLOCK_SPEEDS, DAY_MS } from "@/lib/config";
 import { fmtDay, fmtShortDate, fmtTime, startOfLocalDay } from "@/lib/format";
 
@@ -31,8 +31,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
   const nextSpeed = CLOCK_SPEEDS[(speedIdx + 1) % CLOCK_SPEEDS.length];
 
   const onReset = () => {
-    resetAllLive();
-    clock.reset();
+    startScene(null);
     window.scrollTo({ top: 0 });
   };
 

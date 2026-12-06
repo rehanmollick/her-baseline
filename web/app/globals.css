@@ -447,3 +447,18 @@ body:has([data-testid="tour"]) .tour-hide {
   0% { box-shadow: 0 0 0 0 rgba(63, 163, 124, 0.55); }
   100% { box-shadow: 0 0 0 14px rgba(63, 163, 124, 0); }
 }
+
+.hb-phone.hb-phone-story {
+  height: min(820px, calc(100dvh - 300px));
+  min-height: 540px;
+}
+@keyframes hb-nudge-l {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-5px); }
+}
+@keyframes hb-nudge-r {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+.hb-nudge-left { display: inline-block; animation: hb-nudge-l 1.2s ease-in-out infinite; }
+.hb-nudge-right { display: inline-block; animation: hb-nudge-r 1.2s ease-in-out infinite; }

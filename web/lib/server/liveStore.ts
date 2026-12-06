@@ -1,6 +1,7 @@
 // The shared live state: the demo clock, everything she enters on her phone, and every care-team
 // action. One copy on the server, pushed to every open window, so the phone and the care-team view
-// change together. Kept on disk (gitignored data/) so a restart does not lose a demo in progress.
+// change together. Every server start is a clean demo at the default moment: answers from an
+// earlier session never carry over. Only finished syncs (real data on disk) are remembered.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -49,16 +50,26 @@ interface Store {
 
 const FILE = join(process.cwd(), "..", "data", "live", "state.json");
 
+const INDEX = join(process.cwd(), "public", "artifacts", "index.json");
+
+/** The demo's default moment, the same one Reset goes back to. */
+export function defaultT(): number | null {
+  try {
+    const ix = JSON.parse(readFileSync(INDEX, "utf8"));
+    return Number(ix?.demo?.default) || null;
+  } catch {
+    return null;
+  }
+}
+
 function load(): Store {
-  const s: Store = { rev: 1, clock: null, live: {}, syncs: {}, listeners: new Set(), saveTimer: null };
+  const t0 = defaultT();
+  const s: Store = { rev: 1, clock: t0 ? { t: t0, playing: false, speed: 3600 * 1000 * 6, at: Date.now() } : null, live: {}, syncs: {}, listeners: new Set(), saveTimer: null };
   try {
     if (existsSync(FILE)) {
       const v = JSON.parse(readFileSync(FILE, "utf8"));
-      s.clock = v.clock ?? null;
-      s.live = v.live ?? {};
       s.syncs = v.syncs ?? {};
       s.rev = Number(v.rev) || 1;
-      if (s.clock) s.clock = { ...s.clock, playing: false, at: Date.now() };
     }
   } catch {
     /* start clean */
@@ -111,10 +122,24 @@ export function clockNow(c: ClockSnap | null): number | null {
   return c.playing ? c.t + ((Date.now() - c.at) / 1000) * c.speed : c.t;
 }
 
+/** Events after time t never happened yet: moving the clock back erases them. */
+function dropAfter(s: Store, t: number) {
+  let any = false;
+  const next: Record<string, LiveEvent[]> = {};
+  for (const [id, evs] of Object.entries(s.live)) {
+    const keep = evs.filter((e) => e.t <= t);
+    if (keep.length !== evs.length) any = true;
+    if (keep.length) next[id] = keep;
+  }
+  if (any) s.live = next;
+}
+
 export function setClock(patch: { t?: number; playing?: boolean; speed?: number }): void {
   const s = store();
   const cur = s.clock;
-  const t = patch.t ?? clockNow(cur) ?? 0;
+  const was = clockNow(cur);
+  const t = patch.t ?? was ?? 0;
+  if (was !== null && t < was - 1000) dropAfter(s, t);
   s.clock = { t, playing: patch.playing ?? cur?.playing ?? false, speed: patch.speed ?? cur?.speed ?? 3600 * 1000 * 6, at: Date.now() };
   changed();
 }
@@ -140,5 +165,19 @@ export function resetLive(patient?: string | null): void {
 export function setSync(patient: string, info: SyncInfo): void {
   const s = store();
   s.syncs = { ...s.syncs, [patient]: info };
+  changed();
+}
+
+/** Start a scene: clear one patient's (or everyone's) live events and set the clock, paused, at once. */
+export function startScene(patient: string | null, t: number): void {
+  const s = store();
+  if (patient) {
+    const next = { ...s.live };
+    delete next[patient];
+    s.live = next;
+  } else {
+    s.live = {};
+  }
+  s.clock = { t, playing: false, speed: s.clock?.speed ?? 3600 * 1000 * 6, at: Date.now() };
   changed();
 }

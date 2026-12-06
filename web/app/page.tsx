@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { Ward } from "@/components/care/Ward";
-
-export const metadata: Metadata = { title: "Care team" };
+import { Landing } from "@/components/landing/Landing";
 
 export default function Page() {
-  return <Ward />;
+  return <Landing />;
 }

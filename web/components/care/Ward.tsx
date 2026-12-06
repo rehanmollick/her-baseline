@@ -10,6 +10,7 @@ import { useAllLive, useClock } from "@/lib/clock";
 import { daysPostpartum } from "@/lib/format";
 import { useAllPatients } from "@/lib/hooks";
 import { liveStateAt } from "@/lib/liveState";
+import { nameOf } from "@/lib/people";
 import type { Patient, PatientState } from "@/lib/types";
 import { useWidth } from "@/components/charts/util";
 import { devOf, SERIES } from "./HeroChart";
@@ -207,9 +208,9 @@ function Card({ p, s, wk, t }: { p: Patient; s: PatientState; wk: WatchKind | nu
       >
         <div data-level-paint className="px-5 pb-4 pt-4" style={{ background: st.loud ? c.solid : c.soft }}>
           <div className="flex items-center justify-between">
-            <span className={`font-title text-[1.7rem] leading-none ${st.loud ? "text-white" : "text-ink"}`}>{p.id}</span>
-            <span className={`text-[0.72rem] font-medium ${st.loud ? "text-white/80" : "text-muted"}`}>
-              {real ? "" : day !== null && day >= 0 ? `Day ${day}` : ""}
+            <span className={`font-title text-[1.7rem] leading-none ${st.loud ? "text-white" : "text-ink"}`} data-testid="card-name">{nameOf(p)}</span>
+            <span className={`tnum text-[0.72rem] font-medium ${st.loud ? "text-white/80" : "text-muted"}`}>
+              {real ? "" : `${p.id}${day !== null && day >= 0 ? ` · Day ${day}` : ""}`}
             </span>
           </div>
           <div className="mt-5 flex items-center gap-2" data-testid="card-status">

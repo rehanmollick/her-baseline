@@ -9,31 +9,28 @@ import { DemoClock } from "./DemoClock";
 import { Footer } from "./Footer";
 
 export const NAV_PRIMARY = [
-  { href: "/mother", label: "Her app" },
-  { href: "/", label: "Care team" },
+  { href: "/story/maya", label: "Story" },
+  { href: "/ward", label: "Care team" },
 ];
 
 /** Everything that is not the loop lives behind About. */
 export const NAV_ABOUT = [
   { href: "/how-it-works", label: "How it works" },
-  { href: "/sensor-bio", label: "Sensor Bio" },
-  { href: "/quiet", label: "Quiet by design" },
-  { href: "/tonight", label: "Replay a night" },
-  { href: "/model-card", label: "Model card" },
-  { href: "/sources", label: "Sources" },
-  { href: "/limitations", label: "Limitations" },
-  { href: "/roadmap", label: "Roadmap" },
+  { href: "/sensor-bio", label: "Built on Sensor Bio" },
+  { href: "/limitations", label: "Limitations and roadmap" },
 ];
 export const NAV_EVIDENCE = NAV_ABOUT;
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/ward") || pathname.startsWith("/patient");
+  if (href === "/ward") return pathname.startsWith("/ward") || pathname.startsWith("/patient");
+  if (href.startsWith("/story")) return pathname.startsWith("/story");
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-/** Pages where the demo clock is shown: the care-team pages and her app. */
+/** Pages where the free demo clock is shown: exploring the ward (and her app on its own).
+ *  Story mode moves time with Next instead. */
 export function showsClock(pathname: string): boolean {
-  return pathname === "/" || pathname.startsWith("/ward") || pathname.startsWith("/patient") || pathname.startsWith("/mother");
+  return pathname.startsWith("/ward") || pathname.startsWith("/patient") || pathname.startsWith("/mother");
 }
 
 export function Mark({ size = 26 }: { size?: number }) {

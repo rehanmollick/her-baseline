@@ -267,6 +267,27 @@ export function getClockT(): number {
   return clock.t;
 }
 
+/** A clean start in one step: one patient's live events (or everyone's) cleared and the clock set,
+ *  paused. With no time given it goes to the demo's default moment, the same one the app opens at. */
+export function startScene(patientId: string | null, t?: number): void {
+  if (patientId) {
+    const next = { ...liveMap };
+    delete next[patientId];
+    liveMap = next;
+  } else {
+    liveMap = EMPTY_MAP;
+  }
+  emitLive();
+  const at = t ?? clock.range?.default;
+  if (at !== undefined && clock.range) {
+    clock = { ...clock, t: clamp(at, clock.range), playing: false };
+    server = { t: clock.t, playing: false, speed: clock.speed, at: Date.now() + skew };
+    emitClock();
+    stopTimer();
+  }
+  api({ op: "scene", ...(patientId ? { patient: patientId } : {}), ...(at !== undefined ? { t: at } : {}) });
+}
+
 export function resetAllLive(): void {
   liveMap = EMPTY_MAP;
   emitLive();
