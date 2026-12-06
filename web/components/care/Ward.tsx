@@ -13,17 +13,17 @@ import { liveStateAt } from "@/lib/liveState";
 import type { Patient, PatientState } from "@/lib/types";
 import { useWidth } from "@/components/charts/util";
 import { devOf, SERIES } from "./HeroChart";
-import { reasonWords, statusOf, toneColor } from "./loop";
-import { SyncButton } from "./Sync";
+import { reasonWords, statusOf, toneColor, watchKind, type WatchKind } from "./loop";
+import { SyncBar, SyncButton, SyncStamp } from "./Sync";
 
-function rank(s: PatientState): number {
+function rank(s: PatientState, wk: WatchKind | null): number {
   if (s.status === "routed" && s.acknowledged_t === null) return s.emergency_first ? 0 : s.urgency === "now" ? 1 : 2;
   if (s.status === "checkin") return 3;
   if (s.status === "routed") return 4;
-  if (s.status === "watch") return 5;
-  if (s.status === "reassured") return 6;
-  if (s.status === "under_care") return 7;
-  return 8;
+  if (s.status === "watch") return wk === "clear" ? 5 : 6;
+  if (s.status === "reassured") return 7;
+  if (s.status === "under_care") return 8;
+  return 9;
 }
 
 /** The furthest any signal sat from her usual that night (worse is up). */
@@ -69,50 +69,131 @@ export function Ward() {
   const rows = useMemo(() => {
     if (!patients || !clock.ready) return [];
     return patients
-      .map((p) => ({ p, s: liveStateAt(p, clock.t, live[p.id] ?? []) }))
-      .sort((a, b) => rank(a.s) - rank(b.s) || (a.p.source === b.p.source ? 0 : a.p.source === "simulated" ? -1 : 1) || a.p.id.localeCompare(b.p.id));
+      .map((p) => {
+        const s = liveStateAt(p, clock.t, live[p.id] ?? []);
+        return { p, s, wk: watchKind(p, s) };
+      })
+      .sort((a, b) => rank(a.s, a.wk) - rank(b.s, b.wk) || (a.p.source === b.p.source ? 0 : a.p.source === "simulated" ? -1 : 1) || a.p.id.localeCompare(b.p.id));
   }, [patients, clock.ready, clock.t, live]);
   const order = rows.map((r) => r.p.id).join(",");
   const ref = useGridFlip(order);
 
   const needCall = rows.filter((r) => r.s.status === "routed" && r.s.acknowledged_t === null).length;
-  const waiting = rows.filter((r) => r.s.status === "checkin").length;
-  const watching = rows.filter((r) => r.s.status === "watch").length;
-  const quiet = rows.length - needCall - waiting - watching;
+  const asked = rows.filter((r) => r.s.status === "checkin").length;
+  const watching = rows.filter((r) => r.wk === "clear").length;
+  const calm = rows.filter((r) => r.wk === "mild" || r.wk === "short").length;
+  const quiet = rows.length - needCall - asked - watching - calm;
 
   return (
     <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-8 sm:px-8" data-testid="ward">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <h1 className="page-title">Care team</h1>
-        <div className="flex flex-wrap gap-2 text-[0.85rem]" data-testid="ward-summary">
-          <Count n={needCall} label="need a call" color="#e5484d" />
-          <Count n={waiting} label="asked" color="#ec7a45" />
-          <Count n={watching} label="watching" color="#e2a336" />
-          <Count n={quiet} label="quiet" color="#3fa37c" />
-        </div>
+        <Summary
+          total={rows.length}
+          parts={[
+            { n: needCall, label: "need a call", color: "#e5484d" },
+            { n: asked, label: "asked", color: "#ec7a45" },
+            { n: watching, label: "watching", color: "#e2a336" },
+            { n: calm, label: "mild", color: "#e6d3a6" },
+            { n: quiet, label: "quiet", color: "#3fa37c" },
+          ]}
+        />
       </div>
       {error ? <p className="mt-8 text-muted">{error}</p> : null}
       <div ref={ref} className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="ward-list">
-        {rows.map(({ p, s }) => (
-          <Card key={p.id} p={p} s={s} t={clock.t} />
+        {rows.map(({ p, s, wk }) => (
+          <Card key={p.id} p={p} s={s} wk={wk} t={clock.t} />
         ))}
       </div>
+      {patients && clock.ready ? <RealNights patients={patients} t={clock.t} /> : null}
     </main>
   );
 }
 
-function Count({ n, label, color }: { n: number; label: string; color: string }) {
+/** One bar for the whole ward: how many cards sit in each state. */
+function Summary({ total, parts }: { total: number; parts: { n: number; label: string; color: string }[] }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 ring-1 ring-black/5 transition-all">
-      <span className="h-2 w-2 rounded-full" style={{ background: color, opacity: n ? 1 : 0.3 }} />
-      <span className="tnum font-semibold">{n}</span>
-      <span className="text-muted">{label}</span>
-    </span>
+    <div className="w-full max-w-[460px]" data-testid="ward-summary">
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-black/[0.05]">
+        {parts.map((x) => (
+          <div key={x.label} className="h-full transition-[width] duration-500 ease-out" style={{ width: `${total ? (100 * x.n) / total : 0}%`, background: x.color }} />
+        ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.82rem]">
+        {parts.map((x) => (
+          <span key={x.label} className={`inline-flex items-center gap-1.5 ${x.n ? "" : "opacity-35"}`} data-testid={`summary-${x.label.replace(/ /g, "-")}`}>
+            <span className="h-2 w-2 rounded-full" style={{ background: x.color }} />
+            <span className="tnum font-semibold">{x.n}</span>
+            <span className="text-muted">{x.label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function Card({ p, s, t }: { p: Patient; s: PatientState; t: number }) {
-  const st = statusOf(s);
+/** Every real band night scored so far, one dot each. The honest rate of the engine on real data. */
+function RealNights({ patients, t }: { patients: Patient[]; t: number }) {
+  const nights = patients
+    .filter((p) => p.source === "real")
+    .flatMap((p) => p.nights.filter((n) => n.t <= t && n.result.grade !== "unscored").map((n) => ({ id: p.id, n })))
+    .sort((a, b) => a.n.t - b.n.t);
+  if (!nights.length) return null;
+  const kind = (r: Patient["nights"][number]["result"]) =>
+    r.level >= 2 ? "asked" : r.level === 1 ? (r.downgraded_from || (r.grade === "mild" && !r.persistent_single) ? "mild" : "watch") : "quiet";
+  const quiet = nights.filter((x) => kind(x.n.result) === "quiet").length;
+  const neverAsked = nights.filter((x) => x.n.result.level < 2).length;
+  const color = { quiet: "#3fa37c", mild: "#e6d3a6", watch: "#e2a336", asked: "#ec7a45" } as const;
+  return (
+    <section className="mt-12 rounded-[22px] bg-white px-6 py-6 ring-1 ring-black/[0.05] sm:px-8" data-testid="real-nights">
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <Big n={quiet} of={nights.length} label="real nights stayed quiet" testid="real-quiet" />
+        <Big n={neverAsked} of={nights.length} label="never asked her anything" testid="real-never-asked" />
+        <span className="ml-auto inline-flex items-center gap-1.5 text-[0.75rem] text-muted">
+          <SensorBioMark /> via Sensor Bio API
+        </span>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-[5px]" aria-label="Every real night, oldest first">
+        {nights.map(({ id, n }) => {
+          const k = kind(n.result);
+          return (
+            <span
+              key={id + n.date}
+              title={`${id} · ${n.date} · ${k}`}
+              className="h-3 w-3 rounded-full"
+              style={{ background: k === "mild" ? "transparent" : color[k], boxShadow: k === "mild" ? `inset 0 0 0 2px ${color.mild}` : undefined, animation: "hb-fade 400ms both" }}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Big({ n, of, label, testid }: { n: number; of: number; label: string; testid: string }) {
+  return (
+    <div data-testid={testid} data-n={n} data-of={of}>
+      <div className="tnum flex items-baseline gap-1.5">
+        <span className="font-title text-[2.6rem] leading-none">{n}</span>
+        <span className="text-[1rem] text-muted">of {of}</span>
+      </div>
+      <div className="mt-1 text-[0.85rem] text-ink-2">{label}</div>
+    </div>
+  );
+}
+
+export function SensorBioMark({ className = "" }: { className?: string }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" className={className} aria-hidden>
+      <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2.2 6.4h1.9l1-2.2 1.6 4 1-1.8h2.1" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Card({ p, s, wk, t }: { p: Patient; s: PatientState; wk: WatchKind | null; t: number }) {
+  const st = statusOf(s, wk);
+  const calm = st.tone === "calm";
   const c = toneColor(st.tone);
   const nights = p.nights.filter((n) => n.t <= t).slice(-7);
   const day = daysPostpartum(p.delivered, t);
@@ -133,10 +214,10 @@ function Card({ p, s, t }: { p: Patient; s: PatientState; t: number }) {
           </div>
           <div className="mt-5 flex items-center gap-2" data-testid="card-status">
             <span className="relative flex h-2.5 w-2.5" style={{ color: st.loud ? "#fff" : c.solid }}>
-              <span className="absolute inset-0 rounded-full bg-current" />
+              <span className={`absolute inset-0 rounded-full ${calm ? "ring-2 ring-current ring-inset" : "bg-current"}`} />
               {st.loud ? <span className="hb-pulse absolute inset-0 rounded-full" /> : null}
             </span>
-            <span className="text-[1.35rem] font-semibold leading-none tracking-tight" style={{ color: st.loud ? "#fff" : c.fg }}>
+            <span className={`text-[1.35rem] leading-none tracking-tight ${calm ? "font-medium" : "font-semibold"}`} style={{ color: st.loud ? "#fff" : c.fg }}>
               {st.word}
             </span>
           </div>
@@ -147,10 +228,12 @@ function Card({ p, s, t }: { p: Patient; s: PatientState; t: number }) {
             <span className="truncate text-[0.88rem] text-ink-2" data-testid="card-reason">
               {reasonWords(p, s)}
             </span>
-            <DataTag tag={p.tag} size="sm" className="!px-1.5 !text-[0.6rem]" />
+            {real ? null : <DataTag tag={p.tag} size="sm" className="!px-1.5 !text-[0.6rem]" />}
           </div>
+          {real ? <SyncStamp id={p.id} className="mt-1.5 flex" /> : null}
         </div>
       </Link>
+      {real ? <SyncBar id={p.id} /> : null}
       {real ? <SyncButton id={p.id} compact className="absolute right-3 top-3" /> : null}
     </div>
   );

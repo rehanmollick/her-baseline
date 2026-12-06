@@ -14,7 +14,7 @@ import math
 from statistics import median
 from typing import Any, Iterable
 
-from .signals import (BASELINE_NIGHTS, MIN_BASELINE_NIGHTS, SHORT_SLEEP_HOURS, SIGNALS, Z_CAP,
+from .signals import (BASELINE_NIGHTS, MIN_BASELINE_NIGHTS, SHORT_SLEEP_HOURS, SIGNALS, SYSTEM, Z_CAP,
                       Z_MILD, Z_STRONG, Signal)
 
 MAD_TO_SIGMA = 1.4826
@@ -154,8 +154,14 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
                 "confidence": confidence(night, 0, 0), "rule": "no baseline"}
 
     adverse = sorted((s for s in signals if s["z"] >= Z_MILD), key=lambda s: -s["z"])
-    n_strong = sum(s["z"] >= Z_STRONG for s in adverse)
-    n_mild = len(adverse)
+    # count body systems, not readings: heart rate and HRV together are one
+    systems: dict[str, float] = {}
+    for s in adverse:
+        g = SYSTEM.get(s["key"], s["key"])
+        systems[g] = max(systems.get(g, 0.0), s["z"])
+    n_strong = sum(z >= Z_STRONG for z in systems.values())
+    n_mild = len(systems)
+    heart_only = n_mild == 1 and len(adverse) == 2
     baseline_n = min(st["n"] for st in baseline.values())
     conf = confidence(night, len(signals), int(baseline_n))
 
@@ -165,9 +171,14 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
     elif n_mild >= 3 or (n_mild >= 2 and n_strong >= 1):
         grade = GRADE_MILD
         rule = "3 signals slightly off baseline" if n_strong == 0 or n_mild >= 3 else "2 signals off baseline, only 1 clearly"
+    elif heart_only and n_strong >= 1:
+        # the drink or late-workout signature: worth a quiet look, never more than mild on its own
+        grade = GRADE_MILD
+        rule = "heart rate and HRV off together (one system), one clearly"
     elif n_mild >= 1:
         grade = GRADE_SINGLE
-        rule = ("1 signal moved alone: ignored by design" if n_mild == 1
+        rule = ("heart rate and HRV slightly off together, one system: ignored by design" if heart_only
+                else "1 signal moved alone: ignored by design" if n_mild == 1
                 else "2 signals slightly off, neither clearly: ignored by design")
     else:
         grade = GRADE_NONE
@@ -181,7 +192,7 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
         grade = GRADE_MILD if grade == GRADE_STRONG else GRADE_SINGLE
         rule += f"; stepped down one grade for low confidence ({', '.join(conf['reasons'])})"
 
-    raw = sum(min(s["z"], Z_CAP) for s in adverse)
+    raw = sum(min(z, Z_CAP) for z in systems.values())
     score = 100 * min(1.0, raw / 8.0)
     if grade in (GRADE_NONE, GRADE_SINGLE):
         score = min(score, 24.0)      # a lone signal never produces an alarming number
@@ -202,7 +213,8 @@ def score_night(night: dict[str, Any], baseline: dict[str, dict[str, float]]) ->
     elif grade == GRADE_MILD:
         headline = "Mild change from baseline"
     elif grade == GRADE_SINGLE:
-        headline = ("One signal moved on its own. No action." if n_mild == 1
+        headline = ("Small changes, not enough to act on. No action." if heart_only
+                    else "One signal moved on its own. No action." if n_mild == 1
                     else "Small changes, not enough to act on. No action.")
     else:
         headline = "Within her usual range"

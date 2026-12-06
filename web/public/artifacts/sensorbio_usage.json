@@ -1,12 +1,12 @@
 {
  "endpoints": {
   "/v1/organizations/users/ids": {
-   "calls": 4,
-   "bytes": 4735
+   "calls": 5,
+   "bytes": 5925
   },
   "/v1/sleep": {
-   "calls": 3320,
-   "bytes": 31987258
+   "calls": 4166,
+   "bytes": 40134639
   },
   "/v1/scores": {
    "calls": 852,
@@ -29,7 +29,7 @@
    "bytes": 8936130
   }
  },
- "last_sync": "2026-12-05T15:34:45+00:00",
+ "last_sync": "2026-12-05T16:43:59+00:00",
  "http_version": "HTTP/2",
  "coverage": {
   "members": 47,
@@ -39,6 +39,15 @@
   ],
   "members_with_5_plus_nights": 17,
   "rows": [
+   {
+    "patient": "R-17",
+    "sleep_sessions": 18,
+    "main_nights": 15,
+    "nights_with_hr_hrv_resp": 15,
+    "first_night": "2026-11-22",
+    "last_night": "2026-12-05",
+    "median_hours": 6.1
+   },
    {
     "patient": "R-19",
     "sleep_sessions": 17,
@@ -56,15 +65,6 @@
     "first_night": "2026-11-21",
     "last_night": "2026-12-04",
     "median_hours": 8.08
-   },
-   {
-    "patient": "R-17",
-    "sleep_sessions": 17,
-    "main_nights": 14,
-    "nights_with_hr_hrv_resp": 14,
-    "first_night": "2026-11-22",
-    "last_night": "2026-12-04",
-    "median_hours": 6.1
    },
    {
     "patient": "R-32",
@@ -85,6 +85,15 @@
     "median_hours": 8.77
    },
    {
+    "patient": "R-07",
+    "sleep_sessions": 19,
+    "main_nights": 13,
+    "nights_with_hr_hrv_resp": 13,
+    "first_night": "2026-11-20",
+    "last_night": "2026-12-05",
+    "median_hours": 7.72
+   },
+   {
     "patient": "R-34",
     "sleep_sessions": 13,
     "main_nights": 13,
@@ -92,15 +101,6 @@
     "first_night": "2026-11-21",
     "last_night": "2026-12-04",
     "median_hours": 7.57
-   },
-   {
-    "patient": "R-07",
-    "sleep_sessions": 18,
-    "main_nights": 12,
-    "nights_with_hr_hrv_resp": 12,
-    "first_night": "2026-11-20",
-    "last_night": "2026-12-04",
-    "median_hours": 7.97
    },
    {
     "patient": "R-21",
@@ -122,12 +122,12 @@
    },
    {
     "patient": "R-12",
-    "sleep_sessions": 10,
-    "main_nights": 10,
-    "nights_with_hr_hrv_resp": 10,
+    "sleep_sessions": 11,
+    "main_nights": 11,
+    "nights_with_hr_hrv_resp": 11,
     "first_night": "2026-11-20",
-    "last_night": "2026-12-04",
-    "median_hours": 7.1
+    "last_night": "2026-12-05",
+    "median_hours": 6.98
    },
    {
     "patient": "R-16",

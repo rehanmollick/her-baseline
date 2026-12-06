@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { useSyncs } from "@/lib/clock";
+import { useIndex } from "@/lib/hooks";
 import { fmtRelative } from "@/lib/format";
 
 export function startSync(id: string): Promise<void> {
@@ -68,5 +69,46 @@ export function SyncButton({ id, compact = false, className = "" }: { id: string
         </span>
       ) : null}
     </div>
+  );
+}
+
+function Mark() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0">
+      <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M2.2 6.4h1.9l1-2.2 1.6 4 1-1.8h2.1" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** "via Sensor Bio API · 3 min ago" on every real band. Shows the pull while it runs and the result just after. */
+export function SyncStamp({ id, className = "" }: { id: string; className?: string }) {
+  const s = useSyncs()[id];
+  const idx = useIndex().data;
+  const now = useNow(1000);
+  const built = idx?.generated_at ? Date.parse(idx.generated_at) : null;
+  const at = s?.at ?? built;
+  const justDone = Boolean(s?.at && !s.running && now - s.at < 8000);
+  let body;
+  if (s?.running) body = <span className="hb-shimmer">Pulling from Sensor Bio…</span>;
+  else if (justDone && s?.ok) body = <span className="hb-rise font-medium text-[#23704f]">✓ {s.nights} nights scored{s.newNights ? ` · ${s.newNights} new` : ""}</span>;
+  else if (justDone && !s?.ok) body = <span className="hb-rise text-[#b4232b]">Sync failed</span>;
+  else body = <span>via Sensor Bio API{at ? ` · ${fmtRelative(at, now)}` : ""}</span>;
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 text-[0.72rem] text-muted ${className}`} data-testid={`stamp-${id}`} data-state={s?.running ? "running" : justDone ? "done" : "idle"}>
+      <Mark />
+      <span className="truncate">{body}</span>
+    </span>
+  );
+}
+
+/** A thin bar across the top of a card while its band syncs. */
+export function SyncBar({ id }: { id: string }) {
+  const s = useSyncs()[id];
+  if (!s?.running) return null;
+  return (
+    <span className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] overflow-hidden rounded-t-[22px]">
+      <span className="hb-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-[#5b54d6]" />
+    </span>
   );
 }

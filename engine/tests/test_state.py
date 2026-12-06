@@ -165,9 +165,8 @@ def test_one_tap_rough_night_reassures_and_reaches_the_clinician():
 
 
 def test_care_team_outreach_on_an_unanswered_checkin_is_recorded():
-    p = patient("R-01")
-    idx = json.loads((ART / "index.json").read_text())
-    end = idx["demo"]["end"]
+    p = patient("S-04")
+    end = moment(p, "targeted check-in") + 2 * 3600_000     # sent, not yet answered
     assert state_at(p, end)["status"] == "checkin" and state_at(p, end)["outreach"] is None
     live = [{"t": end - 3600_000, "type": "care_outreach", "text": "Left a message"}]
     s = state_at(p, end, live)

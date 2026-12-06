@@ -5,9 +5,9 @@ import { CHIP } from "@/components/her/HerApp";
 import { RULES } from "@/lib/rules";
 import { liveStateAt as stateAt } from "@/lib/liveState";
 import { isCareEvent } from "@/lib/types";
-import type { CuffResponse, LiveEvent, Patient, PatientIndex, PatientState, Response } from "@/lib/types";
+import type { CuffResponse, LiveEvent, Night, Patient, PatientIndex, PatientState, Response } from "@/lib/types";
 
-export type Tone = 0 | 1 | 2 | 3 | "care";
+export type Tone = 0 | 1 | 2 | 3 | "care" | "calm";
 
 export interface Status {
   word: string;
@@ -16,7 +16,25 @@ export interface Status {
   loud: boolean;
 }
 
-export function statusOf(s: PatientState): Status {
+/** The night behind the current state (the timeline entry it came from). */
+export function currentNight(p: Patient, s: PatientState): Night | null {
+  return s.entry_t === null ? null : (p.nights.find((n) => n.t === s.entry_t) ?? null);
+}
+
+/** clear: several systems off, or one signal off for nights. mild: a small one-night change.
+ *  short: a night too short to trust, stepped down. Mild and short are shown calmer. */
+export type WatchKind = "clear" | "mild" | "short";
+
+export function watchKind(p: Patient, s: PatientState): WatchKind | null {
+  if (s.status !== "watch") return null;
+  const r = currentNight(p, s)?.result;
+  if (!r) return "clear";
+  if (r.downgraded_from) return "short";
+  if (r.grade === "mild" && !r.persistent_single) return "mild";
+  return "clear";
+}
+
+export function statusOf(s: PatientState, wk: WatchKind | null = null): Status {
   switch (s.status) {
     case "routed":
       if (s.acknowledged_t !== null) return { word: "Acknowledged", tone: "care", loud: false };
@@ -29,6 +47,8 @@ export function statusOf(s: PatientState): Status {
     case "under_care":
       return { word: "Resolved", tone: "care", loud: false };
     case "watch":
+      if (wk === "short") return { word: "Short night", tone: "calm", loud: false };
+      if (wk === "mild") return { word: "Mild night", tone: "calm", loud: false };
       return { word: "Watching", tone: 1, loud: false };
     default:
       return { word: "Quiet", tone: 0, loud: false };
@@ -41,6 +61,7 @@ export const TONE_COLOR: Record<string, { solid: string; soft: string; fg: strin
   "2": { solid: "#ec7a45", soft: "#fde8dc", fg: "#a3441a" },
   "3": { solid: "#e5484d", soft: "#fce4e5", fg: "#b4232b" },
   care: { solid: "#5b54d6", soft: "#eeedfb", fg: "#3f39b0" },
+  calm: { solid: "#d6b36a", soft: "#f5f3ee", fg: "#6f6556" },
 };
 
 export function toneColor(t: Tone) {
@@ -68,8 +89,25 @@ export function reasonWords(p: PatientIndex, s: PatientState): string {
   }
   if (s.status === "reassured") return s.cuff.length ? "Readings in range" : "She says she's fine";
   if (s.status === "under_care") return "Seen by care team";
-  if (s.status === "watch") return "Signals drifting";
+  if (s.status === "watch" && "nights" in p) return watchWords(p as Patient, s);
   return p.source === "real" ? "Real band, steady" : "On her baseline";
+}
+
+const SIG_WORD: Record<string, string> = { hr: "Heart rate", hrv: "HRV", resp: "Breathing", temp: "Temperature", spo2: "Oxygen" };
+const SYS_WORD: Record<string, string> = { hr: "Heart", hrv: "Heart", resp: "Breathing", temp: "Temp", spo2: "Oxygen" };
+
+/** Why she is being watched, in four words or fewer, from the night itself. */
+export function watchWords(p: Patient, s: PatientState): string {
+  const n = currentNight(p, s);
+  const r = n?.result;
+  if (!r) return "Signals drifting";
+  if (r.downgraded_from) return `Only ${(n.asleep_hours ?? n.hours ?? 0).toFixed(1)} h asleep`;
+  if (r.persistent_single?.length) return `${SIG_WORD[r.persistent_single[0]] ?? "One signal"}, 3+ nights`;
+  if (r.pattern === "pulse_watch") return "Pulse shape, one night";
+  const sys = [...new Set((r.moved ?? []).map((k) => SYS_WORD[k] ?? k))];
+  if (sys.length === 1 && sys[0] === "Heart") return "Heart rate and HRV";
+  const two = sys.slice(0, 2).map((w, i) => (i ? w.toLowerCase() : w));
+  return two.join(" and ") + (r.grade === "mild" ? ", slightly" : "");
 }
 
 export interface Step {

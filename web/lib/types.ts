@@ -156,6 +156,9 @@ export interface NightResult {
   streak: number;
   resolved: boolean;
   downgraded_from: string | null;
+  /** One signal clearly off, alone, for three nights running. */
+  persistent_single?: string[] | null;
+  hard_limit?: string[] | null;
 }
 
 export interface Night {

@@ -26,6 +26,11 @@ SIGNALS: dict[str, Signal] = {
     "spo2": Signal("spo2", "blood oxygen estimate", "%", -1, floor=1.5, decimals=0, edge=0.5),
 }
 
+# Heart rate and HRV are two readings of one system (the autonomic nervous system). A drink, a late
+# workout or a stressful day moves both together, so on their own they are one signal, not two.
+# "Several signals" in the multi-signal rule means more than one body system.
+SYSTEM = {"hr": "heart", "hrv": "heart"}
+
 # thresholds for the multi-signal rule
 Z_STRONG = 1.5
 Z_MILD = 1.0
