@@ -11,6 +11,9 @@ import { ingestToken } from "./token";
 
 const running = new Set<string>();
 
+/** The shortest gap between two manual pulls of the same band. */
+export const SYNC_COOLDOWN_MS = 60_000;
+
 export interface SyncOutcome {
   ok: boolean;
   patient: string;
@@ -28,8 +31,14 @@ export function syncRunning(id: string): boolean {
 export async function syncBand(id: string, origin: string, trigger: "manual" | "schedule"): Promise<SyncOutcome> {
   if (!REAL.includes(id)) return { ok: false, patient: id, error: "not a real band" };
   if (running.has(id)) return { ok: false, patient: id, error: "already syncing" };
-  running.add(id);
   const d = db();
+  // each pull is about 50 Sensor Bio API calls: a manual pull right after the last one is refused
+  if (trigger === "manual") {
+    const last = d.prepare("SELECT MAX(finished_at) AS t FROM sync_runs WHERE patient_id = ? AND ok = 1").get(id) as { t: number | null };
+    const wait = last.t ? Math.ceil((last.t + SYNC_COOLDOWN_MS - Date.now()) / 1000) : 0;
+    if (wait > 0) return { ok: false, patient: id, error: `synced moments ago; try again in ${wait} s` };
+  }
+  running.add(id);
   const runId = Number(d.prepare("INSERT INTO sync_runs (patient_id, started_at, trigger) VALUES (?, ?, ?)").run(id, Date.now(), trigger).lastInsertRowid);
   publish({ patient: id, type: "sync_started" });
   const out = await new Promise<SyncOutcome>((resolve) => {
