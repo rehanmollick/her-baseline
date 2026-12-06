@@ -19,7 +19,7 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
   - Check-ins arrive as push notifications (Web Push, with an ntfy fallback), with one reminder if she hasn't answered. She answers one question per screen and types her cuff reading and pulse, and the clinical rules decide what happens next. The outcome tells her what to say when she calls, and Call dials the clinic's care line.
   - She can log a reading anytime, tap how she feels, and message her care team.
 - **`/care`, the care console.**
-  - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, takes notes, and is marked when she hasn't answered.
+  - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, takes notes, and is marked when she hasn't answered. Triage works from the keyboard: j/k move, a acknowledges, Enter opens.
   - A patient list with search, filter and sort, showing each real band's battery and last upload (from `/v1/device-info`).
   - A chart for each patient: Overview (the engine's computation behind every flag, her nights against her usual, two-way messages), Signal (the raw-PPG pipeline), Timeline and Check-ins, plus a CSV export.
   - A System page: engine round trip, Sensor Bio sync runs, and ingest by source.
