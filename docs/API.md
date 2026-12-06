@@ -50,4 +50,5 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 | Method | Path | Does |
 |---|---|---|
 | GET | `/api/stream?as=mother\|clinician` | Server-sent events, one per change: `{ rev, t, patient, type, text? }`. A mother hears only about herself |
+| GET | `/api/system` | Clinician only: engine round trip, sync schedule and runs, ingest counts by source, notifications sent |
 | GET | `/api/health` | Database and engine worker round trip; counts; last successful sync. No patient data |

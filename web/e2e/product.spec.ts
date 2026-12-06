@@ -110,3 +110,12 @@ test("her installed app opens offline with her last data", async ({ browser }) =
   await ctx.setOffline(false);
   await ctx.close();
 });
+
+test("System: the pipeline's own health is visible to the care team", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care/system");
+  await expect(page.getByTestId("system-stats")).toContainText("engine worker round trip");
+  await expect(page.getByTestId("ingests")).toContainText(/Simulator|First-start seed|Sensor Bio API/);
+  const h = await (await page.request.get("/api/health")).json();
+  expect(h).toMatchObject({ ok: true, db: true, engine: true });
+});

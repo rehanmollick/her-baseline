@@ -37,6 +37,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const nav = [
     { href: "/care", label: "Worklist", count: fresh, on: path === "/care" },
     { href: "/care/patients", label: "Patients", count: 0, on: path.startsWith("/care/patients") },
+    { href: "/care/system", label: "System", count: 0, on: path.startsWith("/care/system") },
   ];
   return (
     <div className="flex min-h-[100dvh] bg-[#f6f5f1]" data-testid="console">

@@ -1,0 +1,111 @@
+"use client";
+
+// System: the pipeline's own health. Engine worker, Sensor Bio sync runs, what has been ingested.
+
+import { Card, Empty, RowsSkeleton } from "@/components/console/ui";
+import { ago } from "@/components/console/ui";
+import { SyncAllButton } from "@/components/console/Sync";
+import { useApi } from "@/lib/client/api";
+import { useNow } from "@/lib/client/now";
+
+interface Sys {
+  engine: { ok: boolean; ms: number };
+  schedule_hours: number;
+  counts: Record<string, number>;
+  ingests: { source: string; nights: number; last: number }[];
+  syncs: { patient_id: string; trigger: string; started_at: number; finished_at: number | null; ok: number | null; nights: number | null; new_nights: number | null; api_calls: number | null; error: string | null }[];
+  notifications: { t: number; patient: string; via: string; title: string; ok: boolean }[];
+}
+
+function Stat({ v, label, ok }: { v: string; label: string; ok?: boolean }) {
+  return (
+    <div>
+      <div className="tnum flex items-center gap-2 text-[1.4rem] font-semibold leading-none">
+        {ok !== undefined ? <span className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-[#3fa37c]" : "bg-[#e5484d]"}`} /> : null}
+        {v}
+      </div>
+      <div className="mt-1 text-[0.78rem] text-muted">{label}</div>
+    </div>
+  );
+}
+
+export function System() {
+  const { data, loading } = useApi<Sys>("/api/system");
+  const now = useNow();
+  return (
+    <main className="mx-auto max-w-[1180px] px-5 pb-16 pt-7 sm:px-8" data-testid="system">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[1.6rem] font-semibold tracking-tight">System</h1>
+          <p className="mt-0.5 text-[0.92rem] text-muted">One ingestion path: Sensor Bio sync and the simulator post nights; the engine scores on arrival.</p>
+        </div>
+        <SyncAllButton />
+      </div>
+      {loading && !data ? <RowsSkeleton /> : null}
+      {data ? (
+        <>
+          <Card className="mt-5 flex flex-wrap gap-x-10 gap-y-4 px-6 py-5" testid="system-stats">
+            <Stat v={data.engine.ok ? `${data.engine.ms} ms` : "down"} label="engine worker round trip" ok={data.engine.ok} />
+            <Stat v={data.schedule_hours ? `every ${data.schedule_hours} h` : "off"} label="scheduled Sensor Bio sync" />
+            <Stat v={data.counts.nights.toLocaleString()} label="nights ingested" />
+            <Stat v={data.counts.samples.toLocaleString()} label="daytime samples" />
+            <Stat v={data.counts.events.toLocaleString()} label="timeline events" />
+            <Stat v={String(data.counts.open_flags)} label="open flags" />
+            <Stat v={String(data.counts.push_subscriptions)} label="phones with push" />
+          </Card>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+            <Card className="overflow-hidden" testid="ingests">
+              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Ingested, by source</div>
+              <ul className="divide-y divide-black/[0.05]">
+                {data.ingests.map((i) => (
+                  <li key={i.source} className="tnum flex items-center justify-between px-5 py-3 text-[0.92rem]">
+                    <span className="font-medium">{i.source === "sensorbio" ? "Sensor Bio API" : i.source === "seed" ? "First-start seed" : "Simulator"}</span>
+                    <span className="text-muted">
+                      {i.nights} nights · {ago(i.last, now)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            <Card className="overflow-hidden" testid="sync-runs">
+              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Sensor Bio sync runs</div>
+              {!data.syncs.length ? <Empty title="No syncs yet" sub="Press Sync from Sensor Bio, or wait for the schedule." /> : null}
+              <table className="tnum w-full text-[0.85rem]">
+                <tbody className="divide-y divide-black/[0.05]">
+                  {data.syncs.map((s, i) => (
+                    <tr key={i}>
+                      <td className="px-5 py-2.5 font-medium">{s.patient_id}</td>
+                      <td className="py-2.5 text-muted">{s.trigger}</td>
+                      <td className="py-2.5 text-muted">{ago(s.started_at, now)}</td>
+                      <td className="py-2.5">{s.finished_at ? `${((s.finished_at - s.started_at) / 1000).toFixed(1)} s` : "running"}</td>
+                      <td className="py-2.5">{s.api_calls ?? "–"} calls</td>
+                      <td className="py-2.5">{s.new_nights ? `${s.new_nights} new` : "nothing new"}</td>
+                      <td className="px-5 py-2.5 text-right">{s.ok === null ? "" : s.ok ? <span className="font-semibold text-[#23704f]">ok</span> : <span className="font-semibold text-[#b4232b]">{s.error ?? "failed"}</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+          {data.notifications.length ? (
+            <Card className="mt-5 overflow-hidden" testid="notifications-log">
+              <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Notifications sent (this process)</div>
+              <ul className="divide-y divide-black/[0.05] text-[0.88rem]">
+                {data.notifications.map((n, i) => (
+                  <li key={i} className="flex justify-between px-5 py-2.5">
+                    <span>
+                      {n.patient} · {n.title}
+                    </span>
+                    <span className="text-muted">
+                      {n.via} {n.ok ? "" : "(failed)"} · {ago(n.t, now)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+    </main>
+  );
+}
