@@ -24,7 +24,7 @@ from typing import Any
 
 from . import config
 from .build import pulse_threshold
-from .sim.generator import Condition, SimPatient, at, logistic_ramp
+from .sim.generator import TZ, Condition, SimPatient, at, logistic_ramp
 from .sim.patients import _infection_severity
 
 STATE = Path(os.environ.get("HB_SIM_STATE") or config.DATA_DIR / "sim" / "state.json")
@@ -125,7 +125,7 @@ def reset() -> dict[str, Any]:
         g = _generate(pid, st)
         nights = [n for n in _nights(pid, st, g) if n["date"] <= upto]
         # the last 8 days of awake samples: the baseline the fast daytime pattern is judged against
-        end_ms = int(dt.datetime.combine(dt.date.fromisoformat(upto), dt.time(), dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000)
+        end_ms = int(dt.datetime.combine(dt.date.fromisoformat(upto), dt.time(), TZ).timestamp() * 1000)
         samples = _awake(g, end_ms - 8 * 86400_000, end_ms)
         st["posted_through"] = nights[-1]["date"]
         st["delivered"] = (today - dt.timedelta(days=PATIENTS[pid]["delivered_days_ago"])).isoformat()
@@ -151,7 +151,7 @@ def advance(only: str | None = None) -> dict[str, Any]:
             out[pid] = {"ok": False, "error": "end of the simulated window: reset"}
             continue
         # the day before this night arrives with it: her awake samples since the last morning
-        day0 = int(dt.datetime.combine(dt.date.fromisoformat(st["posted_through"]), dt.time(), dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000)
+        day0 = int(dt.datetime.combine(dt.date.fromisoformat(st["posted_through"]), dt.time(), TZ).timestamp() * 1000)
         try:
             out[pid] = post(pid, [night], samples=_awake(g, day0, int(night["start_ms"])))
         except Exception as e:  # noqa: BLE001 - one patient's failed post must not lose the others' progress

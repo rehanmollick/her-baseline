@@ -11,6 +11,7 @@ Everything produced here is labeled Simulated in the app.
 from __future__ import annotations
 
 import datetime as dt
+from zoneinfo import ZoneInfo
 import json
 import math
 import random
@@ -18,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-TZ = dt.timezone(dt.timedelta(hours=-6))  # Central
+TZ = ZoneInfo("America/Chicago")  # Central, with daylight saving
 STEP_MIN = 15
 SHAPES_DIR = Path(__file__).with_name("shapes")
 

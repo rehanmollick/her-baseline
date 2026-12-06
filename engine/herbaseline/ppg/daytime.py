@@ -12,6 +12,7 @@ rate against the same time of day, and pulse amplitude. Writes web/public/artifa
 from __future__ import annotations
 
 import datetime as dt
+from zoneinfo import ZoneInfo
 import json
 import time
 
@@ -22,7 +23,7 @@ from ..engine.intraday import detect_fast_pattern
 from . import band as BD
 
 OUT = config.ARTIFACTS_DIR / "daytime_ppg.json"
-TZ = dt.timezone(dt.timedelta(hours=-6))
+TZ = ZoneInfo("America/Chicago")
 STILL_FRACTION = 0.7
 DAY_STILL_STD_G = 0.02     # awake wrists are never as still as asleep ones; the beat-shape step does the rest
 MIN_BEATS = 8
