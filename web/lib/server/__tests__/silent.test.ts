@@ -28,3 +28,20 @@ describe("silentBands", () => {
     expect(ids).toContain("R-01"); // no nights at all in this database
   });
 });
+
+describe("sweepSilent", () => {
+  it("tells her once per gap, and again only after a new night and a new gap", async () => {
+    const { sweepSilent } = await import("../care");
+    const told = (id: string) => (db().prepare("SELECT COUNT(*) AS n FROM events WHERE patient_id = ? AND type = 'band_silent'").get(id) as { n: number }).n;
+    sweepSilent(NOW);
+    expect(told("S-02")).toBe(1);
+    expect(told("S-01")).toBe(0); // synced last night
+    sweepSilent(NOW + 3600_000);
+    expect(told("S-02")).toBe(1); // same gap: once
+    night("S-02", "2026-12-07", NOW + 10 * 3600_000); // her band comes back
+    sweepSilent(NOW + 30 * 3600_000);
+    expect(told("S-02")).toBe(1);
+    sweepSilent(NOW + 60 * 3600_000); // and goes quiet again
+    expect(told("S-02")).toBe(2);
+  });
+});

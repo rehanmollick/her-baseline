@@ -1,6 +1,7 @@
 // Runs once when the server starts:
 // - the first-start seed, in the background, so nobody waits for it;
-// - the sweep that hands unanswered check-ins to the care team (every 5 minutes);
+// - the sweep that hands unanswered check-ins to the care team and nudges her when her band
+//   has gone silent (every 5 minutes);
 // - the scheduled Sensor Bio sync: every HB_SYNC_HOURS hours (default 6; 0 turns it off),
 //   every real band is pulled and ingested.
 
@@ -13,10 +14,11 @@ export async function register() {
   const { ensureSeeded } = await import("./lib/server/seed");
   setTimeout(() => void ensureSeeded(selfOrigin()).catch(() => undefined), 3000).unref?.();
   // unanswered check-ins become the care team's to chase (every 5 minutes)
-  const { sweepOverdue } = await import("./lib/server/care");
+  const { sweepOverdue, sweepSilent } = await import("./lib/server/care");
   setInterval(() => {
     try {
       sweepOverdue();
+      sweepSilent();
     } catch {
       /* the next sweep tries again */
     }

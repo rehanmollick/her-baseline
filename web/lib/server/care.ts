@@ -317,3 +317,20 @@ export function sweepOverdue(now = Date.now()): number {
   }
   return n;
 }
+
+/** A band that has sent no night for over 36 h: tell her once per gap (charge it, wear it). The care
+ * team sees the same gap on the worklist. Returns how many were told. */
+export function sweepSilent(now = Date.now()): number {
+  const d = db();
+  const rows = d.prepare("SELECT patient_id AS id, MAX(t) AS last FROM nights GROUP BY patient_id").all() as { id: string; last: number }[];
+  let n = 0;
+  for (const r of rows) {
+    if (now - r.last <= 36 * 3600_000) continue;
+    const told = d.prepare("SELECT 1 FROM events WHERE patient_id = ? AND type = 'band_silent' AND t > ?").get(r.id, r.last);
+    if (told) continue;
+    addEvent(r.id, now, "band_silent", "engine", { since: r.last });
+    notifyMother(r.id, "Your band hasn't sent a night", "Check it's charged and on your wrist. Your care team can only see what it sends.", "/app");
+    n++;
+  }
+  return n;
+}

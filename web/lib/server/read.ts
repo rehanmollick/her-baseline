@@ -238,7 +238,7 @@ export function motherView(id: string) {
   const full = patientDetail(id);
   if (!full) return null;
   const visible = full.flags.filter((f) => f.kind !== "watch").map((f) => ({ id: f.id, kind: f.kind, status: f.status, urgency: f.urgency, updatedAt: f.updatedAt, checkinId: f.checkinId, resolution: f.status === "resolved" ? f.resolution : null }));
-  const hide = new Set(["watch_opened", "note", "assigned", "night", "checkin_reminded"]);
+  const hide = new Set(["watch_opened", "note", "assigned", "night", "checkin_reminded", "band_silent"]);
   return {
     careLine: process.env.HB_CARE_LINE || null,
     units: readSettings(id).units,
