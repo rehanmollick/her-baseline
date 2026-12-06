@@ -1,0 +1,77 @@
+// The Python engine, kept running as a worker (engine/herbaseline/worker.py) and called over
+// stdin/stdout with one JSON line per request. Restarted if it exits.
+
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import type { NightResult } from "../types";
+
+const ROOT = join(process.cwd(), "..");
+export const PYTHON = process.env.HB_PYTHON || join(ROOT, ".venv", "bin", "python");
+export const ENGINE_DIR = join(ROOT, "engine");
+
+interface Pending {
+  resolve: (v: Record<string, unknown>) => void;
+  reject: (e: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+interface Worker {
+  proc: ChildProcessWithoutNullStreams;
+  pending: Map<number, Pending>;
+  next: number;
+}
+
+const g = globalThis as unknown as { __hbEngine?: Worker };
+
+function start(): Worker {
+  const proc = spawn(PYTHON, ["-m", "herbaseline.worker"], { cwd: ENGINE_DIR, stdio: ["pipe", "pipe", "pipe"] });
+  const w: Worker = { proc, pending: new Map(), next: 1 };
+  createInterface({ input: proc.stdout }).on("line", (line) => {
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    const p = w.pending.get(Number(msg.id));
+    if (!p) return;
+    w.pending.delete(Number(msg.id));
+    clearTimeout(p.timer);
+    if (msg.ok) p.resolve(msg);
+    else p.reject(new Error(String(msg.error ?? "engine error")));
+  });
+  proc.stderr.on("data", () => undefined); // never forward engine stderr (it may hold paths)
+  proc.on("exit", () => {
+    for (const p of w.pending.values()) p.reject(new Error("engine worker exited"));
+    if (g.__hbEngine === w) g.__hbEngine = undefined;
+  });
+  return w;
+}
+
+function worker(): Worker {
+  if (!g.__hbEngine || g.__hbEngine.proc.exitCode !== null) g.__hbEngine = start();
+  return g.__hbEngine;
+}
+
+function call(req: Record<string, unknown>, timeoutMs = 30_000): Promise<Record<string, unknown>> {
+  const w = worker();
+  const id = w.next++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      w.pending.delete(id);
+      reject(new Error("engine timed out"));
+    }, timeoutMs);
+    w.pending.set(id, { resolve, reject, timer });
+    w.proc.stdin.write(JSON.stringify({ ...req, id }) + "\n");
+  });
+}
+
+export type EngineNight = Record<string, unknown> & { date: string };
+export type EngineResult = NightResult & { pattern: string | null; checkin_kind: string | null; level_reason: string; hard_limit?: string[] | null };
+
+/** Score every night of one person, oldest first. Same mode for everyone: causal once there is a baseline. */
+export async function score(nights: EngineNight[]): Promise<EngineResult[]> {
+  const r = await call({ op: "score", nights, mode: "auto" });
+  return r.results as EngineResult[];
+}

@@ -1,0 +1,119 @@
+// The one ingestion path. Real bands (Sensor Bio sync), simulated patients (the simulator service)
+// and the first-start seed all arrive here as night records:
+//
+//   1. store the nights (upsert by patient and date)
+//   2. re-score the patient's whole history with the engine (it needs her baseline)
+//   3. store every night's result
+//   4. turn what is new into events, flags and check-ins (care.ts)
+//   5. tell every open app and console (bus.ts)
+//
+// One patient's ingests run one at a time; different patients run in parallel.
+
+import { publish } from "./bus";
+import { applyNight } from "./care";
+import { db, tx } from "./db";
+import { score, type EngineNight, type EngineResult } from "./engine";
+
+export interface IngestRequest {
+  patient: string;
+  source: "sensorbio" | "simulator" | "seed";
+  nights: EngineNight[];
+  /** history: events are dated at each night, not now, and nobody is notified */
+  backfill?: boolean;
+  profile?: { delivered?: string | null };
+}
+
+export interface IngestResult {
+  ok: true;
+  patient: string;
+  nights: number;
+  added: string[];
+  changed: string[];
+  events: number;
+  last: { date: string; level: number; grade: string; headline: string } | null;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export class IngestError extends Error {
+  status: number;
+  constructor(msg: string, status = 400) {
+    super(msg);
+    this.status = status;
+  }
+}
+
+function validate(req: IngestRequest): void {
+  if (!req || typeof req.patient !== "string" || !/^[RS]-\d{2}$/.test(req.patient)) throw new IngestError("patient must be a pseudonym like R-01 or S-02");
+  if (!Array.isArray(req.nights) || !req.nights.length) throw new IngestError("nights must be a non-empty array");
+  if (req.nights.length > 400) throw new IngestError("at most 400 nights per request");
+  for (const n of req.nights) {
+    if (!n || typeof n.date !== "string" || !DATE.test(n.date)) throw new IngestError("every night needs a date YYYY-MM-DD");
+    if (typeof n.end_ms !== "number") throw new IngestError(`night ${n.date}: end_ms (wake time, epoch ms) is required`);
+  }
+  const p = db().prepare("SELECT id FROM patients WHERE id = ?").get(req.patient);
+  if (!p) throw new IngestError(`unknown patient ${req.patient}`, 404);
+}
+
+const locks = new Map<string, Promise<unknown>>();
+function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = locks.get(key) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  locks.set(key, run.catch(() => undefined));
+  return run;
+}
+
+export function ingest(req: IngestRequest): Promise<IngestResult> {
+  validate(req);
+  return serial(req.patient, () => ingestNow(req));
+}
+
+async function ingestNow(req: IngestRequest): Promise<IngestResult> {
+  const d = db();
+  const pid = req.patient;
+  const now = Date.now();
+  const before = new Map(
+    (d.prepare("SELECT date, level FROM nights WHERE patient_id = ?").all(pid) as { date: string; level: number | null }[]).map((r) => [r.date, r.level]),
+  );
+  const incoming = [...req.nights].sort((a, b) => a.date.localeCompare(b.date));
+
+  // 1. store inputs
+  tx(() => {
+    const up = d.prepare(
+      `INSERT INTO nights (patient_id, date, t, input, source, ingested_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(patient_id, date) DO UPDATE SET t = excluded.t, input = excluded.input, source = excluded.source, ingested_at = excluded.ingested_at`,
+    );
+    for (const n of incoming) up.run(pid, n.date, Number(n.end_ms), JSON.stringify(n), req.source, now);
+    if (req.profile?.delivered) d.prepare("UPDATE patients SET delivered = ? WHERE id = ?").run(req.profile.delivered, pid);
+  });
+
+  // 2. score her whole history
+  const all = (d.prepare("SELECT date, input FROM nights WHERE patient_id = ? ORDER BY date").all(pid) as { date: string; input: string }[]).map((r) => JSON.parse(r.input) as EngineNight);
+  const results = await score(all);
+
+  // 3 and 4. store results, then act on what is new
+  const added = incoming.map((n) => n.date).filter((dt) => !before.has(dt));
+  const changed: string[] = [];
+  let events = 0;
+  tx(() => {
+    const set = d.prepare("UPDATE nights SET result = ?, level = ?, grade = ?, score = ? WHERE patient_id = ? AND date = ?");
+    all.forEach((n, i) => {
+      const r = results[i];
+      set.run(JSON.stringify(r), r.level, r.grade, r.score, pid, n.date);
+      const old = before.get(n.date);
+      if (old !== undefined && old !== null && old !== r.level) changed.push(n.date);
+    });
+    // act only on nights that arrived now: history that merely re-scored never re-sends a check-in
+    const fresh = new Set(incoming.map((n) => n.date));
+    all.forEach((n, i) => {
+      if (!fresh.has(n.date)) return;
+      if (before.has(n.date) && before.get(n.date) === results[i].level) return;
+      events += applyNight(pid, n, results[i] as EngineResult, req.backfill ? Number(n.end_ms) : now, Boolean(req.backfill));
+    });
+  });
+
+  const lastI = all.length - 1;
+  const last = lastI >= 0 ? { date: all[lastI].date, level: results[lastI].level, grade: results[lastI].grade, headline: results[lastI].headline } : null;
+  publish({ patient: pid, type: "ingest", text: req.backfill ? undefined : added.length ? `${added.length} new night${added.length > 1 ? "s" : ""} for ${pid}` : undefined });
+  return { ok: true, patient: pid, nights: all.length, added, changed, events, last };
+}

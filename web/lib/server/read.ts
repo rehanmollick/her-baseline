@@ -1,0 +1,227 @@
+// Read models: what the console and her app show, assembled from the database.
+
+import type { Night, NightResult } from "../types";
+import { db } from "./db";
+import { clinicianName } from "./session";
+
+type Row = Record<string, unknown>;
+const j = <T,>(s: unknown): T | null => (typeof s === "string" && s ? (JSON.parse(s) as T) : null);
+
+export interface StatusView {
+  key: "quiet" | "watch" | "checkin" | "waiting" | "routed" | "acknowledged" | "called";
+  word: string;
+  tone: 0 | 1 | 2 | 3 | "care" | "calm";
+  urgency: string | null;
+  flagId: number | null;
+  reason: string | null;
+}
+
+export interface FlagView {
+  id: number;
+  patient: string;
+  patientName: string;
+  patientKind: "sim" | "real";
+  kind: "watch" | "checkin" | "routed";
+  level: number;
+  urgency: string | null;
+  reason: string;
+  status: "new" | "acknowledged" | "called" | "resolved";
+  assignee: string | null;
+  assigneeName: string | null;
+  resolution: string | null;
+  nightDate: string | null;
+  checkinId: number | null;
+  openedAt: number;
+  updatedAt: number;
+  notes: { id: number; author: string; authorName: string | null; text: string; t: number }[];
+}
+
+function flagView(f: Row, notes: Row[]): FlagView {
+  return {
+    id: f.id as number,
+    patient: f.patient_id as string,
+    patientName: (f.name as string) ?? (f.patient_id as string),
+    patientKind: (f.pkind as "sim" | "real") ?? "sim",
+    kind: f.kind as FlagView["kind"],
+    level: f.level as number,
+    urgency: (f.urgency as string) ?? null,
+    reason: f.reason as string,
+    status: f.status as FlagView["status"],
+    assignee: (f.assignee as string) ?? null,
+    assigneeName: clinicianName(f.assignee as string),
+    resolution: (f.resolution as string) ?? null,
+    nightDate: (f.night_date as string) ?? null,
+    checkinId: (f.checkin_id as number) ?? null,
+    openedAt: f.opened_at as number,
+    updatedAt: f.updated_at as number,
+    notes: notes.map((n) => ({ id: n.id as number, author: n.author as string, authorName: clinicianName(n.author as string), text: n.text as string, t: n.t as number })),
+  };
+}
+
+/** How urgent, for sorting: lower is first. */
+export function priority(f: Pick<FlagView, "kind" | "urgency" | "status">): number {
+  const open = f.status === "new" ? 0 : f.status === "resolved" ? 40 : 10;
+  if (f.kind === "routed") return open + (f.urgency === "emergency" ? 0 : f.urgency === "now" ? 1 : 2);
+  if (f.kind === "checkin") return open + 4;
+  return open + 6;
+}
+
+export function flags(filter: { open?: boolean; patient?: string; assignee?: string } = {}): FlagView[] {
+  const where: string[] = [];
+  const args: (string | number)[] = [];
+  if (filter.open) where.push("f.status != 'resolved'");
+  if (filter.patient) (where.push("f.patient_id = ?"), args.push(filter.patient));
+  if (filter.assignee) (where.push("f.assignee = ?"), args.push(filter.assignee));
+  const rows = db()
+    .prepare(`SELECT f.*, p.name, p.kind AS pkind FROM flags f JOIN patients p ON p.id = f.patient_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
+    .all(...args) as Row[];
+  const notes = db().prepare("SELECT * FROM notes WHERE flag_id = ? ORDER BY t");
+  return rows.map((f) => flagView(f, notes.all(f.id as number) as Row[])).sort((a, b) => priority(a) - priority(b) || b.updatedAt - a.updatedAt);
+}
+
+function statusOf(open: FlagView[], checkinStatus: string | null, lastNight: NightResult | null): StatusView {
+  const top = [...open].sort((a, b) => priority(a) - priority(b))[0];
+  if (!top) return { key: "quiet", word: "Quiet", tone: 0, urgency: null, flagId: null, reason: null };
+  const base = { urgency: top.urgency, flagId: top.id, reason: top.reason };
+  if (top.kind === "routed") {
+    if (top.status === "acknowledged") return { ...base, key: "acknowledged", word: "Acknowledged", tone: "care" };
+    if (top.status === "called") return { ...base, key: "called", word: "Called", tone: "care" };
+    return { ...base, key: "routed", word: top.urgency === "emergency" ? "Emergency" : top.urgency === "now" ? "Call now" : "Call today", tone: 3 };
+  }
+  if (top.kind === "checkin") return checkinStatus === "waiting" ? { ...base, key: "waiting", word: "Waiting for cuff", tone: 2 } : { ...base, key: "checkin", word: "Check-in sent", tone: 2 };
+  const calm = lastNight && (lastNight.downgraded_from || (lastNight.grade === "mild" && !lastNight.persistent_single));
+  return { ...base, key: "watch", word: calm ? (lastNight?.downgraded_from ? "Short night" : "Mild night") : "Watching", tone: calm ? "calm" : 1 };
+}
+
+export function toNight(r: Row): Night {
+  const input = j<Record<string, unknown>>(r.input) ?? {};
+  return { ...(input as unknown as Night), t: r.t as number, result: j<NightResult>(r.result) as NightResult };
+}
+
+export interface PatientSummary {
+  id: string;
+  kind: "sim" | "real";
+  name: string;
+  age: number | null;
+  line: string | null;
+  delivered: string | null;
+  status: StatusView;
+  openFlags: number;
+  nights: number;
+  last: { date: string; t: number; level: number; grade: string; headline: string } | null;
+  week: { date: string; level: number; dev: number }[];
+  lastSync: { at: number; ok: boolean; newNights: number | null } | null;
+}
+
+function devOf(res: NightResult | null, input: Record<string, unknown>): number {
+  let m = -1;
+  for (const s of res?.signals ?? []) if (s.z > m) m = s.z;
+  const pd = input.pulse_drift as number | undefined;
+  if (typeof pd === "number" && pd > m) m = pd;
+  return m;
+}
+
+export function patients(): PatientSummary[] {
+  const d = db();
+  const ps = d.prepare("SELECT * FROM patients").all() as Row[];
+  const open = flags({ open: true });
+  return ps.map((p) => {
+    const id = p.id as string;
+    const nights = d.prepare("SELECT date, t, input, result, level, grade FROM nights WHERE patient_id = ? ORDER BY date DESC LIMIT 7").all(id) as Row[];
+    const count = (d.prepare("SELECT COUNT(*) AS n FROM nights WHERE patient_id = ?").get(id) as Row).n as number;
+    const lastRes = nights[0] ? j<NightResult>(nights[0].result) : null;
+    const ck = d.prepare("SELECT status FROM checkins WHERE patient_id = ? AND status IN ('open','waiting') ORDER BY id DESC LIMIT 1").get(id) as Row | undefined;
+    const mine = open.filter((f) => f.patient === id);
+    const sync = d.prepare("SELECT finished_at, ok, new_nights FROM sync_runs WHERE patient_id = ? AND finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").get(id) as Row | undefined;
+    return {
+      id,
+      kind: p.kind as "sim" | "real",
+      name: p.name as string,
+      age: (p.age as number) ?? null,
+      line: (p.line as string) ?? null,
+      delivered: (p.delivered as string) ?? null,
+      status: statusOf(mine, (ck?.status as string) ?? null, lastRes),
+      openFlags: mine.length,
+      nights: count,
+      last: nights[0] ? { date: nights[0].date as string, t: nights[0].t as number, level: nights[0].level as number, grade: nights[0].grade as string, headline: lastRes?.headline ?? "" } : null,
+      week: [...nights].reverse().map((n) => ({ date: n.date as string, level: n.level as number, dev: devOf(j<NightResult>(n.result), j<Record<string, unknown>>(n.input) ?? {}) })),
+      lastSync: sync ? { at: sync.finished_at as number, ok: Boolean(sync.ok), newNights: (sync.new_nights as number) ?? null } : null,
+    };
+  });
+}
+
+export interface CheckinView {
+  id: number;
+  kind: string;
+  nightDate: string | null;
+  sentAt: number;
+  answeredAt: number | null;
+  answers: Record<string, boolean> | null;
+  temperatureC: number | null;
+  quick: string | null;
+  status: string;
+  outcome: { level: number | null; urgency: string | null; route: string | null; criterion: string | null; status: string; emergency_first?: boolean } | null;
+  readings: { t: number; systolic: number; diastolic: number }[];
+}
+
+export function checkins(patient: string): CheckinView[] {
+  const d = db();
+  const rows = d.prepare("SELECT * FROM checkins WHERE patient_id = ? ORDER BY sent_at DESC, id DESC").all(patient) as Row[];
+  const rd = d.prepare("SELECT t, systolic, diastolic FROM readings WHERE checkin_id = ? ORDER BY t, id");
+  return rows.map((c) => ({
+    id: c.id as number,
+    kind: c.kind as string,
+    nightDate: (c.night_date as string) ?? null,
+    sentAt: c.sent_at as number,
+    answeredAt: (c.answered_at as number) ?? null,
+    answers: j(c.answers),
+    temperatureC: (c.temperature_c as number) ?? null,
+    quick: (c.quick as string) ?? null,
+    status: c.status as string,
+    outcome: j(c.outcome),
+    readings: rd.all(c.id as number) as CheckinView["readings"],
+  }));
+}
+
+export interface EventView {
+  id: number;
+  t: number;
+  type: string;
+  actor: string;
+  actorName: string | null;
+  data: Record<string, unknown> | null;
+}
+
+export function events(patient: string, limit = 400): EventView[] {
+  return (db().prepare("SELECT * FROM events WHERE patient_id = ? ORDER BY t DESC, id DESC LIMIT ?").all(patient, limit) as Row[]).map((e) => ({
+    id: e.id as number,
+    t: e.t as number,
+    type: e.type as string,
+    actor: e.actor as string,
+    actorName: clinicianName(e.actor as string),
+    data: j(e.data),
+  }));
+}
+
+export function patientDetail(id: string) {
+  const d = db();
+  const summary = patients().find((p) => p.id === id);
+  if (!summary) return null;
+  const nights = (d.prepare("SELECT * FROM nights WHERE patient_id = ? ORDER BY date").all(id) as Row[]).map(toNight);
+  return { patient: summary, nights, flags: flags({ patient: id }), checkins: checkins(id), events: events(id) };
+}
+
+/** Her own view: no watches (a watch is for the care team only) and no clinician notes. */
+export function motherView(id: string) {
+  const full = patientDetail(id);
+  if (!full) return null;
+  const visible = full.flags.filter((f) => f.kind !== "watch").map((f) => ({ id: f.id, kind: f.kind, status: f.status, urgency: f.urgency, updatedAt: f.updatedAt, checkinId: f.checkinId, resolution: f.status === "resolved" ? f.resolution : null }));
+  const hide = new Set(["watch_opened", "note", "assigned", "night"]);
+  return {
+    patient: { ...full.patient, status: undefined, openFlags: undefined },
+    nights: full.nights,
+    flags: visible,
+    checkins: full.checkins,
+    events: full.events.filter((e) => !hide.has(e.type) && !(e.type === "resolved" && e.actor === "engine")),
+  };
+}

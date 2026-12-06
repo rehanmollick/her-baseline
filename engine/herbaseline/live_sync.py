@@ -3,9 +3,8 @@
     python -m herbaseline.live_sync R-05
 
 Pulls the latest days for one pseudonymized member (the last few days are always re-fetched),
-re-runs the engine on all of that member's nights and writes the result to
-data/live/patients/<id>.json (gitignored), which the web app serves in place of the shipped
-artifact. The shipped artifacts in web/public/artifacts are left untouched.
+and POSTs that member's nights to the web app's ingest endpoint, where the engine scores them and
+any new flags or check-ins are created: the same path the simulator uses.
 
 Prints one JSON line with a summary (pseudonyms only, never a user id).
 """
@@ -13,17 +12,18 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import sys
 import time
+import urllib.request
 
 from . import config
-from .build import build_real, load_pulse_by_date, pulse_threshold
+from .build import load_pulse_by_date, prepare_real_nights
 from .sensorbio.client import SensorBioClient, SensorBioError, _first_list
 from .sensorbio.pseudonym import Pseudonyms
 from .sensorbio.sync import _read, _write, pull_user
 
 REFETCH_DAYS = 3
-OUT_DIR = config.DATA_DIR / "live" / "patients"
 
 
 def _forget_recent(pseud: str) -> None:
@@ -86,18 +86,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     pseud = args[0]
     t0 = time.time()
-    shipped = config.ARTIFACTS_DIR / "patients" / f"{pseud}.json"
-    before = json.loads(shipped.read_text()) if shipped.exists() else None
-    prev_live = OUT_DIR / f"{pseud}.json"
-    if prev_live.exists():
-        before = json.loads(prev_live.read_text())
-    before_dates = {n["date"] for n in (before or {}).get("nights", [])}
-
     if pseud == config.WEARER_PSEUDONYM:
         from . import export
         if not export.available():
             # the wearer's nights also use the raw export (skin temperature, raw PPG), which lives
-            # only on the team laptop; scoring without it would quietly change the shipped nights
+            # only on the team laptop; scoring without it would quietly change his nights
             print(json.dumps({"ok": False, "error": "R-01 syncs only on the team laptop (raw export)"}))
             return 2
     ps = Pseudonyms()
@@ -109,30 +102,26 @@ def main(argv: list[str] | None = None) -> int:
         calls = len(c.calls)
 
     is_wearer = pseud == config.WEARER_PSEUDONYM
-    patient = build_real(pseud, is_wearer, load_pulse_by_date() if is_wearer else {}, pulse_threshold())
-    if not patient:
-        print(json.dumps({"ok": False, "error": "fewer than 5 nights: nothing to score yet", "api_calls": calls}))
+    nights = prepare_real_nights(pseud, load_pulse_by_date() if is_wearer else {})
+    if len(nights) < 1:
+        print(json.dumps({"ok": False, "error": "no nights yet", "api_calls": calls}))
         return 1
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = OUT_DIR / f".{pseud}.json.tmp"
-    tmp.write_text(json.dumps(patient))
-    tmp.replace(OUT_DIR / f"{pseud}.json")
-
-    nights = patient["nights"]
-    new = [n["date"] for n in nights if n["date"] not in before_dates]
-    last = nights[-1]
-    r = last["result"]
+    # the same ingest endpoint the simulator uses: the engine scores on ingest
+    res = post(pseud, [{k: v for k, v in n.items() if k != "sensorbio_scores"} for n in nights])
     print(json.dumps({
-        "ok": True,
-        "patient": pseud,
-        "nights": len(nights),
-        "new_nights": new,
-        "last": {"date": last["date"], "level": r["level"], "grade": r["grade"], "headline": r["headline"]},
-        "api_calls": calls,
-        "pulled": counts,
-        "seconds": round(time.time() - t0, 1),
+        "ok": True, "patient": pseud, "nights": res.get("nights"), "new_nights": res.get("added", []),
+        "last": res.get("last"), "api_calls": calls, "pulled": counts, "seconds": round(time.time() - t0, 1),
     }))
     return 0
+
+
+def post(pseud: str, nights: list[dict]) -> dict:
+    url = os.environ.get("HB_INGEST_URL", "http://localhost:3000/api/ingest")
+    body = json.dumps({"patient": pseud, "source": "sensorbio", "nights": nights}, default=float).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('HB_INGEST_TOKEN', '')}"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())
 
 
 if __name__ == "__main__":

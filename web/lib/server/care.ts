@@ -1,0 +1,227 @@
+// What happens after the engine scores a night, after she answers, and when the care team acts.
+// The engine decides levels; the clinical rules (lib/rules.ts, shared with the Python engine)
+// decide what her answers and readings mean. This file only records and connects them.
+//
+// Flags are the care team's worklist:
+//   watch    one night off her usual. Care team only; she is not told.
+//   checkin  the engine asked her questions or a cuff reading. Open until she answers.
+//   routed   her answers or readings met a rule: call today, call now, or 911 first.
+// Each moves new -> acknowledged -> called -> resolved. A watch closes itself when her next night is
+// back in range; a check-in she answers "in range" closes itself (stood down by the rules).
+
+import { applyResponses, evaluateBp, RULES } from "../rules";
+import type { Answers, CheckinKind } from "../types";
+import { publish } from "./bus";
+import { db, tx } from "./db";
+import type { EngineNight, EngineResult } from "./engine";
+import { notifyMother } from "./push";
+import { CHECKIN_TITLE, nightReason } from "./words";
+
+type Row = Record<string, unknown>;
+
+export function addEvent(patient: string, t: number, type: string, actor: string, data?: unknown): number {
+  const r = db()
+    .prepare("INSERT INTO events (patient_id, t, type, actor, data) VALUES (?, ?, ?, ?, ?)")
+    .run(patient, t, type, actor, data === undefined ? null : JSON.stringify(data));
+  return Number(r.lastInsertRowid);
+}
+
+function openFlag(patient: string, kinds: string[]): Row | undefined {
+  return db()
+    .prepare(`SELECT * FROM flags WHERE patient_id = ? AND status != 'resolved' AND kind IN (${kinds.map(() => "?").join(",")}) ORDER BY id DESC LIMIT 1`)
+    .get(patient, ...kinds) as Row | undefined;
+}
+
+function openCheckin(patient: string): Row | undefined {
+  return db().prepare("SELECT * FROM checkins WHERE patient_id = ? AND status IN ('open', 'waiting') ORDER BY id DESC LIMIT 1").get(patient) as Row | undefined;
+}
+
+function resolveFlag(id: number, t: number, resolution: string, actor: string, patient: string) {
+  db().prepare("UPDATE flags SET status = 'resolved', resolution = ?, updated_at = ? WHERE id = ?").run(resolution, t, id);
+  addEvent(patient, t, "resolved", actor, { flag: id, resolution });
+}
+
+/** One newly scored night: open, update or close flags and check-ins. Returns events written. */
+export function applyNight(patient: string, night: EngineNight, r: EngineResult, t: number, backfill: boolean): number {
+  const d = db();
+  let n = 0;
+  addEvent(patient, t, "night", "engine", { date: night.date, level: r.level, grade: r.grade, score: r.score, headline: r.headline, reason: r.level ? nightReason(r) : null });
+  n++;
+  const reason = nightReason(r);
+  if (r.level >= 2 && r.checkin_kind) {
+    if (openCheckin(patient) || openFlag(patient, ["routed"])) return n; // already asking her, or already with the care team
+    const kind = r.checkin_kind as CheckinKind;
+    const c = d.prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES (?, ?, ?, ?)").run(patient, kind, night.date, t);
+    const cid = Number(c.lastInsertRowid);
+    const watch = openFlag(patient, ["watch"]);
+    if (watch) {
+      d.prepare("UPDATE flags SET kind = 'checkin', level = 2, checkin_id = ?, reason = ?, night_date = ?, updated_at = ? WHERE id = ?").run(cid, reason, night.date, t, watch.id as number);
+    } else {
+      d.prepare("INSERT INTO flags (patient_id, kind, night_date, checkin_id, level, reason, opened_at, updated_at) VALUES (?, 'checkin', ?, ?, 2, ?, ?, ?)").run(patient, night.date, cid, reason, t, t);
+    }
+    addEvent(patient, t, "checkin_sent", "engine", { checkin: cid, kind, reason, night: night.date });
+    n++;
+    if (!backfill) notifyMother(patient, RULES.checkins[kind]?.needs_cuff ? "Time for a blood pressure check" : "A quick check-in", "Your band noticed a change. About 2 minutes.", `/app/checkin/${cid}`);
+    return n;
+  }
+  if (r.level === 1) {
+    const watch = openFlag(patient, ["watch"]);
+    if (watch) {
+      d.prepare("UPDATE flags SET reason = ?, night_date = ?, updated_at = ? WHERE id = ?").run(reason, night.date, t, watch.id as number);
+    } else if (!openFlag(patient, ["checkin", "routed"])) {
+      d.prepare("INSERT INTO flags (patient_id, kind, night_date, level, reason, opened_at, updated_at) VALUES (?, 'watch', ?, 1, ?, ?, ?)").run(patient, night.date, reason, t, t);
+      addEvent(patient, t, "watch_opened", "engine", { reason, night: night.date });
+      n++;
+    }
+    return n;
+  }
+  // level 0: a watch clears; an unanswered check-in lapses (she is back in range before answering)
+  const watch = openFlag(patient, ["watch"]);
+  if (watch) {
+    resolveFlag(watch.id as number, t, "Back within her usual range", "engine", patient);
+    n++;
+  }
+  const c = d.prepare("SELECT * FROM checkins WHERE patient_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1").get(patient) as Row | undefined;
+  if (c) {
+    d.prepare("UPDATE checkins SET status = 'expired' WHERE id = ?").run(c.id as number);
+    const f = d.prepare("SELECT id FROM flags WHERE checkin_id = ? AND status != 'resolved'").get(c.id as number) as Row | undefined;
+    if (f) resolveFlag(f.id as number, t, "Check-in lapsed: back within her usual range before she answered", "engine", patient);
+    addEvent(patient, t, "checkin_expired", "engine", { checkin: c.id });
+    n++;
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------- her answers and readings
+
+const YES_WORD: Record<string, string> = {
+  breast_pain: "breast pain", breast_red: "a red, warm spot", fever_chills: "fever or chills", uterine: "belly pain",
+  very_unwell: "feeling very unwell", breathless: "short of breath", wound: "wound worse", headache: "headache",
+  vision: "vision changes", swelling: "new swelling", upper_pain: "upper belly pain",
+};
+
+function routedReason(answers: Answers | null, readings: { systolic: number; diastolic: number }[], temp: number | null): string {
+  const yes = Object.keys(answers ?? {}).filter((k) => answers![k] && YES_WORD[k]).map((k) => YES_WORD[k]);
+  const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
+  const parts = [...(top ? [`${top.systolic}/${top.diastolic}`] : []), ...yes.slice(0, 2), ...(temp ? [`${temp.toFixed(1)}°C`] : [])];
+  return parts.length ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Her answers met a rule";
+}
+
+/** Run the clinical rules over everything she has given for this check-in, and act on the outcome. */
+function evaluate(cid: number, t: number): Row {
+  const d = db();
+  const c = d.prepare("SELECT * FROM checkins WHERE id = ?").get(cid) as Row;
+  const pid = c.patient_id as string;
+  const answers = c.answers ? (JSON.parse(c.answers as string) as Answers) : null;
+  const readings = d.prepare("SELECT systolic, diastolic, heart_rate FROM readings WHERE checkin_id = ? ORDER BY t, id").all(cid) as { systolic: number; diastolic: number; heart_rate: number | null }[];
+  const hr = [...readings].reverse().find((x) => x.heart_rate)?.heart_rate ?? null;
+  const o = applyResponses(2, c.kind as CheckinKind, answers, readings.length ? readings : null, hr, (c.temperature_c as number | null) ?? null);
+  const status = o.status === "routed" ? "routed" : o.status === "reassured" ? "reassured" : "waiting";
+  d.prepare("UPDATE checkins SET status = ?, outcome = ? WHERE id = ?").run(answers === null && !readings.length ? "open" : status, JSON.stringify(o), cid);
+  const flag = d.prepare("SELECT * FROM flags WHERE checkin_id = ? ORDER BY id DESC LIMIT 1").get(cid) as Row | undefined;
+  if (status === "routed" && flag) {
+    const reason = routedReason(answers, readings, (c.temperature_c as number | null) ?? null);
+    d.prepare("UPDATE flags SET kind = 'routed', level = 3, urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(o.emergency_first ? "emergency" : o.urgency, reason, t, flag.id as number);
+    addEvent(pid, t, "routed", "rules", { checkin: cid, urgency: o.urgency, emergency_first: Boolean(o.emergency_first), route: o.route, criterion: o.criterion, reason });
+  } else if (status === "reassured" && flag && flag.status !== "resolved") {
+    resolveFlag(flag.id as number, t, `Stood down by the rules: ${o.route ?? "in range"}`, "rules", pid);
+  }
+  return { ...o, status };
+}
+
+export function answerCheckin(cid: number, body: { answers?: Answers; temperature_c?: number | null; quick?: string | null }): Row {
+  const d = db();
+  const t = Date.now();
+  return tx(() => {
+    const c = d.prepare("SELECT * FROM checkins WHERE id = ?").get(cid) as Row | undefined;
+    if (!c) throw new Error("no such check-in");
+    if (!["open", "waiting"].includes(c.status as string)) throw new Error("this check-in is closed");
+    const spec = RULES.checkins[c.kind as CheckinKind];
+    // every question gets a stored answer; a one-tap "rough night" means no to all
+    const answers: Answers = {};
+    for (const q of spec.questions) answers[q.id] = Boolean(body.answers?.[q.id]);
+    const temp = typeof body.temperature_c === "number" && body.temperature_c > 30 && body.temperature_c < 45 ? Math.round(body.temperature_c * 10) / 10 : null;
+    d.prepare("UPDATE checkins SET answers = ?, answered_at = ?, temperature_c = ?, quick = ? WHERE id = ?").run(JSON.stringify(answers), t, temp, body.quick ?? null, cid);
+    addEvent(c.patient_id as string, t, "checkin_answered", "her", { checkin: cid, answers, temperature_c: temp, quick: body.quick ?? null });
+    const out = evaluate(cid, t);
+    publish({ patient: c.patient_id as string, type: "checkin_answered", text: `${c.patient_id} answered her check-in` });
+    return { checkin: cid, ...out };
+  });
+}
+
+export function addReading(patient: string, body: { systolic: number; diastolic: number; heart_rate?: number | null; checkin?: number | null }): Row {
+  const d = db();
+  const t = Date.now();
+  const s = Math.round(body.systolic);
+  const di = Math.round(body.diastolic);
+  if (!(s >= 60 && s <= 260 && di >= 30 && di <= 170 && s > di)) throw new Error("reading out of range");
+  return tx(() => {
+    const cid = body.checkin ?? null;
+    if (cid) {
+      const c = d.prepare("SELECT status, patient_id FROM checkins WHERE id = ?").get(cid) as Row | undefined;
+      if (!c || c.patient_id !== patient || !["open", "waiting"].includes(c.status as string)) throw new Error("this check-in is closed");
+    }
+    d.prepare("INSERT INTO readings (patient_id, checkin_id, t, systolic, diastolic, heart_rate, source) VALUES (?, ?, ?, ?, ?, ?, ?)").run(patient, cid, t, s, di, body.heart_rate ?? null, cid ? "checkin" : "self");
+    addEvent(patient, t, "reading", "her", { systolic: s, diastolic: di, checkin: cid });
+    let out: Row;
+    if (cid) out = evaluate(cid, t);
+    else {
+      // a reading she takes on her own: the same blood pressure rule, over this sitting (the last hour)
+      const sitting = d.prepare("SELECT systolic, diastolic FROM readings WHERE patient_id = ? AND source = 'self' AND t >= ? ORDER BY t, id").all(patient, t - 3600_000) as { systolic: number; diastolic: number }[];
+      const o = evaluateBp(sitting);
+      out = { ...o, readings: sitting };
+      if ((o.level ?? 0) >= 3 && !openFlag(patient, ["routed"])) {
+        const reason = `Logged ${s}/${di} on her own`;
+        d.prepare("INSERT INTO flags (patient_id, kind, level, urgency, reason, opened_at, updated_at) VALUES (?, 'routed', 3, ?, ?, ?, ?)").run(patient, o.urgency, reason, t, t);
+        addEvent(patient, t, "routed", "rules", { urgency: o.urgency, route: o.route, criterion: o.criterion, reason, self_logged: true });
+      }
+    }
+    publish({ patient, type: "reading", text: `${patient} sent a reading: ${s}/${di}` });
+    return out;
+  });
+}
+
+export function addMood(patient: string, value: number): void {
+  if (!(value >= 1 && value <= 5)) throw new Error("mood is 1 to 5");
+  addEvent(patient, Date.now(), "mood", "her", { value: Math.round(value) });
+  publish({ patient, type: "mood" });
+}
+
+export function addMessage(patient: string, text: string): void {
+  const clean = String(text).trim().slice(0, 500);
+  if (!clean) throw new Error("empty message");
+  addEvent(patient, Date.now(), "message", "her", { text: clean });
+  publish({ patient, type: "message", text: `${patient}: “${clean}”` });
+}
+
+// ---------------------------------------------------------------- the care team
+
+export type FlagAction = { action: "acknowledge" | "called" | "resolve"; note?: string } | { action: "assign"; to: string | null } | { action: "note"; text: string };
+
+export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
+  const d = db();
+  const t = Date.now();
+  return tx(() => {
+    const f = d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row | undefined;
+    if (!f) throw new Error("no such flag");
+    const pid = f.patient_id as string;
+    if (a.action === "assign") {
+      d.prepare("UPDATE flags SET assignee = ?, updated_at = ? WHERE id = ?").run(a.to, t, id);
+      addEvent(pid, t, "assigned", clinician, { flag: id, to: a.to });
+    } else if (a.action === "note") {
+      const text = String(a.text ?? "").trim().slice(0, 2000);
+      if (!text) throw new Error("empty note");
+      d.prepare("INSERT INTO notes (flag_id, patient_id, author, text, t) VALUES (?, ?, ?, ?, ?)").run(id, pid, clinician, text, t);
+      addEvent(pid, t, "note", clinician, { flag: id, text });
+    } else {
+      if (f.status === "resolved") throw new Error("already resolved");
+      const status = a.action === "acknowledge" ? "acknowledged" : a.action === "called" ? "called" : "resolved";
+      d.prepare("UPDATE flags SET status = ?, assignee = COALESCE(assignee, ?), resolution = ?, updated_at = ? WHERE id = ?").run(status, clinician, a.action === "resolve" ? a.note || "Resolved by the care team" : null, t, id);
+      addEvent(pid, t, status, clinician, { flag: id, note: a.note ?? null });
+      if (a.action === "resolve" && f.checkin_id) d.prepare("UPDATE checkins SET status = CASE WHEN status IN ('open','waiting') THEN 'expired' ELSE status END WHERE id = ?").run(f.checkin_id as number);
+      if (a.action !== "resolve" || f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team closed this. You're back to normal.", "/app/care");
+    }
+    publish({ patient: pid, type: `flag_${a.action}` });
+    return d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row;
+  });
+}

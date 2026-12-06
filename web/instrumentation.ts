@@ -1,0 +1,14 @@
+// Runs once when the server starts: the scheduled Sensor Bio sync.
+// Every HB_SYNC_HOURS hours (default 6; 0 turns it off), every real band is pulled and ingested.
+
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const hours = Number(process.env.HB_SYNC_HOURS ?? 6);
+  if (!hours) return;
+  const { selfOrigin } = await import("./lib/server/api");
+  const { syncAll } = await import("./lib/server/sync");
+  const { isSeeded } = await import("./lib/server/seed");
+  setInterval(() => {
+    if (isSeeded()) void syncAll(selfOrigin(), "schedule");
+  }, hours * 3600_000).unref?.();
+}
