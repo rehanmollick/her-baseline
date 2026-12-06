@@ -65,8 +65,11 @@ def _load() -> dict[str, Any]:
 
 
 def _save(s: dict[str, Any]) -> None:
+    """Atomic: a kill mid-write leaves the old file, never half of a new one."""
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(s, indent=1))
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(s, indent=1))
+    os.replace(tmp, STATE)
 
 
 def _sim(pid: str, st: dict[str, Any]) -> SimPatient:
@@ -149,9 +152,13 @@ def advance(only: str | None = None) -> dict[str, Any]:
             continue
         # the day before this night arrives with it: her awake samples since the last morning
         day0 = int(dt.datetime.combine(dt.date.fromisoformat(st["posted_through"]), dt.time(), dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000)
-        out[pid] = post(pid, [night], samples=_awake(g, day0, int(night["start_ms"])))
+        try:
+            out[pid] = post(pid, [night], samples=_awake(g, day0, int(night["start_ms"])))
+        except Exception as e:  # noqa: BLE001 - one patient's failed post must not lose the others' progress
+            out[pid] = {"ok": False, "error": f"post failed ({type(e).__name__})"}
+            continue
         st["posted_through"] = nxt
-    _save(state)
+        _save(state)  # after each patient: what was posted is recorded even if a later one fails
     return {"ok": True, "advanced": out}
 
 
@@ -194,5 +201,13 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _main_safe() -> int:
+    try:
+        return main()
+    except Exception as e:  # noqa: BLE001 - the server reads the last JSON line; say what failed, no paths
+        print(json.dumps({"ok": False, "error": f"simulator error ({type(e).__name__})"}))
+        return 1
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_main_safe())

@@ -5,7 +5,16 @@ import { spawn } from "node:child_process";
 import { ENGINE_DIR, PYTHON } from "./engine";
 import { ingestToken } from "./token";
 
+// one run at a time: two runs would read and write the same state file over each other
+let queue: Promise<unknown> = Promise.resolve();
+
 export function runSimulator(origin: string, args: string[]): Promise<Record<string, unknown>> {
+  const run = queue.then(() => runOnce(origin, args));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+function runOnce(origin: string, args: string[]): Promise<Record<string, unknown>> {
   return new Promise((resolve) => {
     const py = spawn(PYTHON, ["-m", "herbaseline.simulator", ...args], {
       cwd: ENGINE_DIR,
