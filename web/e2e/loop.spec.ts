@@ -41,6 +41,8 @@ for (const c of CASES) {
     await expect(phone.getByTestId("result")).toHaveAttribute("data-outcome", c.outcome);
     if (c.outcome !== "clear") await expect(phone.getByTestId("what-to-say")).toBeVisible();
     if (strict) expect(await a11yViolations(phone), "outcome").toEqual([]);
+    // once a reading has routed her, the outcome never asks for another one
+    if (c.outcome !== "clear") await expect(phone.getByTestId("result-more")).toHaveCount(0);
     // the console, live, within a second
     if (c.flag === "resolved") await expect(care.locator('[data-patient="S-02"]')).toHaveCount(0, { timeout: 1000 });
     else await expect(care.locator('[data-patient="S-02"]').first()).toHaveAttribute("data-kind", "routed", { timeout: 1000 });

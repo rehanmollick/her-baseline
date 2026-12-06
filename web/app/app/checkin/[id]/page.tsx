@@ -149,7 +149,7 @@ export default function CheckinFlow() {
           </div>
         ) : (
           <Outcome
-            more={needsCuff && c.status === "routed" && c.readings.length < 2 ? { label: "Add your cuff reading", onClick: () => setStep({ k: "rest", n: c.readings.length + 1 }) } : undefined}
+            more={needsCuff && c.status === "routed" && c.readings.length === 0 ? { label: "Add your cuff reading", onClick: () => setStep({ k: "rest", n: c.readings.length + 1 }) } : undefined}
             reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC, me?.units ?? "F")} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>
