@@ -80,6 +80,11 @@ export interface FastFlag {
   hr_usual: number;
 }
 
+/** A round trip to the worker (health checks). */
+export async function ping(): Promise<void> {
+  await call({ op: "ping" }, 10_000);
+}
+
 /** The fast daytime pattern (hemorrhage) over her awake samples, oldest first. */
 export async function fastPattern(samples: { t: number; hr: number; amp: number | null; temp: number | null }[]): Promise<FastFlag[]> {
   const r = await call({ op: "intraday", samples });

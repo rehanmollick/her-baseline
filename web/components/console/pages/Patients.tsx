@@ -4,7 +4,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, Empty, KindChip, RowsSkeleton, StatusPill } from "@/components/console/ui";
+import { ago, Card, Empty, KindChip, RowsSkeleton, StatusPill } from "@/components/console/ui";
+import { useNow } from "@/lib/client/now";
 import { SyncButton, SyncAllButton } from "@/components/console/Sync";
 import { nightLabel } from "@/components/app/common";
 import { useApi } from "@/lib/client/api";
@@ -33,6 +34,7 @@ function Spark({ week }: { week: PatientSummary["week"] }) {
 
 export function Patients() {
   const { data, loading } = useApi<{ patients: PatientSummary[] }>("/api/patients");
+  const now = useNow();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "sim" | "real" | "flagged">("all");
   const [sort, setSort] = useState<"urgency" | "name" | "night">("urgency");
@@ -104,7 +106,10 @@ export function Patients() {
                 <StatusPill s={p.status} size="sm" />
               </span>
               <span className="truncate text-[0.9rem] text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
-              <span className="text-[0.82rem] text-muted">{p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
+              <span className="text-[0.82rem] text-muted">
+                {p.last ? nightLabel(p.last.date) : "No nights yet"}
+                {p.lastSync ? <span className="block text-[0.72rem]" data-testid="last-sync">synced {ago(p.lastSync.at, now)}</span> : null}
+              </span>
               <Spark week={p.week} />
               <span className="relative z-10 flex justify-end">{p.kind === "real" ? <SyncButton id={p.id} /> : null}</span>
               </div>

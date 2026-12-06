@@ -36,6 +36,8 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
 - **The engine is unchanged by the apps.** `engine/herbaseline/engine` is plain functions over night dicts, tested on its own (`engine/tests`, including three ground-truth nights from our wearer).
 - **The rules are shared.** `web/public/artifacts/clinical_rules.json` holds the cuff thresholds, check-in routing and shock index. The Python engine uses it, and so does the TypeScript port in `web/lib/rules.ts`.
 
+Every endpoint is listed in [`docs/API.md`](docs/API.md).
+
 ## How it uses Sensor Bio
 
 - **REST API** (read-only, HTTP/2): `/v1/biometrics`, `/v1/sleep`, `/v1/sleep/details/day`, `/v1/scores`, `/v1/steps`, `/v1/device-info`, `/v1/organizations/users/ids`.
