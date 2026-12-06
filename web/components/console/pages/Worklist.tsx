@@ -18,7 +18,12 @@ import {
 import { api, useApi } from "@/lib/client/api";
 import { useNow } from "@/lib/client/now";
 import { toast } from "@/lib/client/toast";
-import { fmtShortDate, fmtTime } from "@/lib/format";
+import {
+  NoCareLineBanner,
+  SilentBands,
+  SyncFailingBanner,
+  UnreadMessages,
+} from "@/components/console/WorklistStrips";
 import type { FlagView, Session } from "@/lib/client/types";
 
 type Tab = "open" | "mine" | "all";
@@ -184,34 +189,8 @@ export function Worklist() {
           ))}
         </div>
       </div>
-      {data && !data.careLine ? (
-        <div className="mt-4 rounded-[14px] bg-[#fdf3dc] px-4 py-3 text-[0.9rem] text-[#8a5a00]" data-testid="no-care-line-banner">
-          <span className="font-semibold">Mothers&apos; Call buttons can&apos;t reach the clinic:</span> no care line is set, so they can only offer 911.{" "}
-          <Link href="/care/system" className="font-semibold text-[#8a5a00] underline">
-            Add it on System
-          </Link>
-        </div>
-      ) : null}
-      {data?.sync.failing ? (
-        <div
-          className="mt-4 rounded-[14px] bg-[#fce4e5] px-4 py-3 text-[0.9rem] text-[#8f1d24]"
-          role="alert"
-          data-testid="sync-failing"
-        >
-          <span className="font-semibold">Sensor Bio sync is failing</span>
-          {data.sync.since
-            ? ` since ${fmtShortDate(data.sync.since)} ${fmtTime(data.sync.since)}`
-            : ""}
-          {data.sync.error ? ` (${data.sync.error})` : ""}. Real bands&apos; new
-          nights are not arriving, so their quiet is not real.{" "}
-          <Link
-            href="/care/system"
-            className="font-semibold text-[#8f1d24] underline"
-          >
-            System
-          </Link>
-        </div>
-      ) : null}
+      {data && !data.careLine ? <NoCareLineBanner /> : null}
+      {data?.sync.failing ? <SyncFailingBanner sync={data.sync} /> : null}
       <div className="mt-5 flex flex-wrap gap-2 text-[0.85rem]">
         {(["all", "routed", "checkin", "watch"] as const).map((k) => (
           <button
@@ -394,55 +373,10 @@ export function Worklist() {
         </ul>
       </Card>
       {data?.messages.length ? (
-        <section className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]" data-testid="unread-messages">
-          <h2 className="text-[0.92rem] font-semibold">Messages waiting for a reply · {data.messages.length}</h2>
-          <ul className="mt-2 divide-y divide-black/[0.05]">
-            {data.messages.map((m) => (
-              <li key={m.patient}>
-                <Link href={`/care/patients/${m.patient}#conversation`} className="flex items-baseline gap-3 py-2 text-[0.9rem] no-underline hover:bg-black/[0.015]" data-testid={`unread-${m.patient}`}>
-                  <span className="w-20 shrink-0 font-semibold text-ink">{m.name}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink-2">“{m.text}”</span>
-                  <span className="tnum shrink-0 text-[0.8rem] text-muted">{now ? ago(m.t, now) : ""}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <UnreadMessages messages={data.messages} now={now} />
       ) : null}
       {data?.silent.length ? (
-        <section
-          className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]"
-          data-testid="silent"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[0.92rem] font-semibold">
-              No night in over a day · {data.silent.length}
-            </h2>
-            <span className="text-[0.78rem] text-muted">
-              Band off, not worn or not syncing. No data is not a quiet night.
-            </span>
-          </div>
-          <ul className="mt-2 flex flex-wrap gap-2 text-[0.85rem]">
-            {data.silent.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/care/patients/${p.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f5f1] px-3 py-1 text-ink no-underline hover:bg-black/[0.06]"
-                  data-testid={`silent-${p.id}`}
-                >
-                  <span className="font-medium">{p.name}</span>
-                  <span className="tnum text-muted">
-                    {!p.lastNight
-                      ? "never"
-                      : now
-                        ? `${Math.max(1, Math.floor((now - p.lastNight) / 86400_000))} d`
-                        : ""}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <SilentBands silent={data.silent} now={now} />
       ) : null}
     </main>
   );
