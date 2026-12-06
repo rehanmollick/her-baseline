@@ -44,7 +44,7 @@ function bandpass(x: number[]): number[] {
   return sm.map((v) => (v - lo) / (hi - lo || 1));
 }
 
-export function PpgLive({ className = "" }: { className?: string }) {
+export function PpgLive({ className = "", note }: { className?: string; note?: string }) {
   const { data } = useSnippets();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [hr, setHr] = useState<number | null>(null);
@@ -144,7 +144,7 @@ export function PpgLive({ className = "" }: { className?: string }) {
         </div>
       </div>
       <div className="relative mt-3">
-        <canvas ref={canvas} className="block h-[210px] w-full" />
+        <canvas ref={canvas} className="block h-[170px] w-full" />
         <div className="pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-around text-[0.72rem] font-medium">
           {CH.map((c) => (
             <span key={c.key} style={{ color: c.color }} className="opacity-80">
@@ -153,7 +153,7 @@ export function PpgLive({ className = "" }: { className?: string }) {
           ))}
         </div>
       </div>
-      <div className="mt-2 text-[0.75rem] text-white/40">Real band data · 50 Hz · recorded overnight, replayed</div>
+      <div className="mt-2 text-[0.75rem] text-white/40">Sensor Bio raw PPG · 50 Hz · {note ?? "recorded overnight, replayed"}</div>
     </section>
   );
 }

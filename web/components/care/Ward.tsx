@@ -15,7 +15,7 @@ import type { Patient, PatientState } from "@/lib/types";
 import { useWidth } from "@/components/charts/util";
 import { devOf, SERIES } from "./HeroChart";
 import { reasonWords, statusOf, toneColor, watchKind, type WatchKind } from "./loop";
-import { SyncBar, SyncButton, SyncStamp } from "./Sync";
+import { SyncAll, SyncBar, SyncButton, SyncStamp } from "./Sync";
 
 function rank(s: PatientState, wk: WatchKind | null): number {
   if (s.status === "routed" && s.acknowledged_t === null) return s.emergency_first ? 0 : s.urgency === "now" ? 1 : 2;
@@ -88,7 +88,10 @@ export function Ward() {
   return (
     <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-8 sm:px-8" data-testid="ward">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h1 className="page-title">Care team</h1>
+        <div>
+          <h1 className="page-title">Care team</h1>
+          {patients && clock.ready ? <QuietStat patients={patients} t={clock.t} /> : null}
+        </div>
         <Summary
           total={rows.length}
           parts={[
@@ -100,8 +103,13 @@ export function Ward() {
           ]}
         />
       </div>
+      {patients ? (
+        <div className="mt-6 flex justify-end">
+          <SyncAll ids={patients.filter((p) => p.source === "real").map((p) => p.id)} />
+        </div>
+      ) : null}
       {error ? <p className="mt-8 text-muted">{error}</p> : null}
-      <div ref={ref} className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="ward-list">
+      <div ref={ref} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="ward-list">
         {rows.map(({ p, s, wk }) => (
           <Card key={p.id} p={p} s={s} wk={wk} t={clock.t} />
         ))}
@@ -134,11 +142,27 @@ function Summary({ total, parts }: { total: number; parts: { n: number; label: s
 }
 
 /** Every real band night scored so far, one dot each. The honest rate of the engine on real data. */
-function RealNights({ patients, t }: { patients: Patient[]; t: number }) {
-  const nights = patients
+function realNights(patients: Patient[], t: number) {
+  return patients
     .filter((p) => p.source === "real")
     .flatMap((p) => p.nights.filter((n) => n.t <= t && n.result.grade !== "unscored").map((n) => ({ id: p.id, n })))
     .sort((a, b) => a.n.t - b.n.t);
+}
+
+/** "78 of 106 real band nights stayed quiet", up to the clock. */
+function QuietStat({ patients, t }: { patients: Patient[]; t: number }) {
+  const nights = realNights(patients, t);
+  if (!nights.length) return null;
+  const quiet = nights.filter((x) => x.n.result.level === 0).length;
+  return (
+    <p className="mt-2 text-[1rem] text-ink-2" data-testid="quiet-stat" data-n={quiet} data-of={nights.length}>
+      <b className="tnum font-semibold text-ink">{quiet}</b> of <b className="tnum font-semibold text-ink">{nights.length}</b> real band nights stayed quiet
+    </p>
+  );
+}
+
+function RealNights({ patients, t }: { patients: Patient[]; t: number }) {
+  const nights = realNights(patients, t);
   if (!nights.length) return null;
   const kind = (r: Patient["nights"][number]["result"]) =>
     r.level >= 2 ? "asked" : r.level === 1 ? (r.downgraded_from || (r.grade === "mild" && !r.persistent_single) ? "mild" : "watch") : "quiet";

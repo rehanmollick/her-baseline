@@ -83,13 +83,15 @@ export function CareSide({ patient, state, t, evidence }: { patient: Patient; st
       <div className="mt-4 empty:hidden">
         <HerFeed live={live.responses} t={t} compact />
       </div>
-      {evidence ? <div className="mt-5">{evidence}</div> : null}
-      <div className="card-night mt-5 px-5 pb-3 pt-4">
-        <div className="mb-1 flex items-baseline justify-between">
-          <div className="text-[0.9rem] font-medium text-white/85">Her nights vs her usual</div>
-          <div className="text-[0.74rem] text-white/40">{patient.source === "simulated" ? "Simulated" : "Real band"} · nightly</div>
+      <div className={`mt-5 grid gap-4 ${evidence ? "xl:grid-cols-2" : ""}`}>
+        {evidence ? <div className="min-w-0">{evidence}</div> : null}
+        <div className="card-night min-w-0 px-5 pb-3 pt-4">
+          <div className="mb-1 flex items-baseline justify-between">
+            <div className="text-[0.9rem] font-medium text-white/85">Her nights vs her usual</div>
+            <div className="text-[0.74rem] text-white/40">{patient.source === "simulated" ? "Simulated" : "Real band"} · nightly</div>
+          </div>
+          <HeroChart patient={patient} t={t} start={start} end={end} height={evidence ? 200 : 250} />
         </div>
-        <HeroChart patient={patient} t={t} start={start} end={end} height={evidence ? 190 : 250} />
       </div>
     </section>
   );

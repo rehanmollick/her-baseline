@@ -52,6 +52,9 @@ test("Maya's week, beat by beat: a normal reading stands down quietly", async ({
   await page.getByTestId("story-next").click();
   await step(page, 1);
   await expect(page.getByTestId("status-pill")).toHaveText("Watching");
+  // the band noticing is shown, not told: her heartbeat shape against her usual, from raw PPG
+  await expect(page.getByTestId("pulse-shape")).toHaveAttribute("data-moved", "1");
+  await expect(page.getByTestId("pulse-shape")).toContainText("from Sensor Bio raw PPG, 50 Hz");
   await page.getByTestId("story-next").click();
   await step(page, 2);
   await expect(page.getByTestId("story-next")).toBeDisabled();
@@ -139,4 +142,19 @@ test("Reset demo returns to the same moment the app opens at", async ({ page }) 
   await page.goto("/ward");
   await page.getByRole("button", { name: "Reset demo" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/live")).json()).clock.t).toBe(index.demo.default);
+});
+
+test("the ward leads with how many real band nights stayed quiet, and the preeclampsia page shows the PPG evidence", async ({ page }) => {
+  await page.request.post("/api/live", { data: { op: "scene", t: central("2026-12-01T07:30") } });
+  await page.goto("/ward");
+  const stat = page.getByTestId("quiet-stat");
+  await expect(stat).toContainText("real band nights stayed quiet");
+  const n = Number(await stat.getAttribute("data-n"));
+  const of = Number(await stat.getAttribute("data-of"));
+  expect(n).toBeGreaterThan(of / 2);
+  await expect(page.getByTestId("sync-all-button")).toHaveText(/Sync from Sensor Bio/);
+  await page.goto("/patient/S-02");
+  await expect(page.getByTestId("pulse-shape")).toBeVisible();
+  await expect(page.getByTestId("ppg-live")).toBeVisible();
+  await expect(page.getByTestId("tile-words-pulse")).toHaveText(/outside/);
 });

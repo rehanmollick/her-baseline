@@ -13,6 +13,7 @@ import { setT, startScene, useClock, useLive } from "@/lib/clock";
 import { usePatient } from "@/lib/hooks";
 import { liveStateAt } from "@/lib/liveState";
 import { CareSide } from "./CareSide";
+import { PulseShape } from "@/components/care/PulseShape";
 import { beatOf, STEPS, STORIES, type StoryDef } from "./stories";
 
 export function Story({ slug }: { slug: StoryDef["slug"] }) {
@@ -86,7 +87,7 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
         <div className="flex justify-center">
           <Phone className="hb-phone-story">{ready && patient ? <HerApp key={patient.id} patient={patient} /> : <PhoneSkeleton />}</Phone>
         </div>
-        {ready && patient && state ? <CareSide patient={patient} state={state} t={t} /> : <div className="h-[420px] animate-pulse rounded-[28px] bg-white/60" />}
+        {ready && patient && state ? <CareSide patient={patient} state={state} t={t} evidence={slug === "maya" && (beat?.step ?? 0) >= 1 && (beat?.step ?? 0) <= 2 ? <PulseShape patient={patient} t={t} compact /> : null} /> : <div className="h-[420px] animate-pulse rounded-[28px] bg-white/60" />}
       </div>
     </main>
   );

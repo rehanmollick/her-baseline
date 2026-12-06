@@ -19,6 +19,7 @@ import { devOf, HeroChart, movedKeys, SERIES, type SeriesKey } from "./HeroChart
 import { loopSteps, plainHeadline, statusOf, toneColor, watchKind, type Step } from "./loop";
 import { nameOf, subLineOf } from "@/lib/people";
 import { PpgLive } from "./PpgLive";
+import { PulseShape } from "./PulseShape";
 import { SyncButton } from "./Sync";
 
 export function PatientPage({ id }: { id: string }) {
@@ -116,12 +117,18 @@ export function PatientPage({ id }: { id: string }) {
         <HeroChart patient={patient} t={t} start={start} end={end} height={300} />
       </section>
 
+      {patient.nights.some((n) => n.pulse_drift !== null && n.pulse_drift !== undefined) ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2" data-testid="sensor-science">
+          <PulseShape patient={patient} t={t} />
+          <PpgLive note={patient.id === "R-01" ? undefined : "Recorded on our team wearer's band, replayed"} />
+        </div>
+      ) : null}
+
       {/* tiles */}
       {night ? <Tiles patient={patient} night={night} t={t} threshold={index?.pulse_threshold} /> : null}
 
       {patient.source === "real" ? <SyncButton id={patient.id} className="mt-6" /> : null}
 
-      {patient.id === "R-01" ? <PpgLive className="mt-6" /> : null}
 
       <div className="mt-8 flex flex-wrap gap-2">
         <button type="button" className="btn btn-sm" onClick={() => setDrawer("notes")} data-testid="notes-open">
