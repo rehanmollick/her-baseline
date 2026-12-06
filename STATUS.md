@@ -2,6 +2,36 @@
 
 Newest first.
 
+## Sun Dec 6, 8:42 AM CT: overnight summary
+**Where it stands:** items A to H are done and deployed at https://her-baseline.onrender.com.
+- Proof is in `qa/screens/proof/` (an index maps each item to its screenshots and tests).
+- Tests: e2e 47, unit 56, engine 82, all in CI. The live suite passes 45 of 45 (1 local-only test skipped).
+
+**How the night went:** after the product was built, I had separate agents review it. Each reported findings, and I verified and fixed each one with a test, most of them shown to fail on the old code.
+- **Two code reviews:**
+  - privacy (her view is now an allowlist),
+  - consent enforcement,
+  - state machines,
+  - double submits,
+  - push ownership,
+  - offline cache isolation.
+- **A security pass:** the public `/artifacts` data was gated, plus CSRF, push host and input checks.
+- **Two UX passes and two first-time-user walkthroughs:**
+  - the urgent Call flow,
+  - "back to normal" after a resolve,
+  - her own messages, and the worklist showing unanswered ones,
+  - stale and no-data states.
+- **A Sensor Bio engineer's review:** sync costs 1 call when nothing changed, honest R and feature display, atomic cache, retry fixes.
+- **Two regression reviews** of the fixes themselves.
+
+**Decisions for you:**
+1. **Engine scoring** (not changed, as asked): pulse-shape drift uses future nights, and the 1σ threshold flags too many normal nights. Details are in the 7:47 AM entry.
+2. **Care line:** set it on the System page (no redeploy needed). Until then, her Call offers 911 only, and the worklist says so.
+3. **Persistent disk on Render:** each deploy reseeds, and the first sync per band is a full pull.
+4. **Patient phone numbers:** the console has none to call, which is a product decision.
+5. **"No wound" answer:** the infection check-in's wound question would need it, which changes the clinical rules.
+6. **`lib/derive.ts`, `state.ts`, `stats.ts`:** unreachable, but they have passing tests. Keep or delete.
+
 ## Sun Dec 6, 8:17 AM CT: final regression review
 No crashes and no privacy leaks. It found two real regressions and some smaller bugs, all fixed:
 1. **A partial Sensor Bio pull saved the upload marker,** so the gap was skipped for good. The marker is now saved only after a complete pull, and failed per-day calls count as failures.
