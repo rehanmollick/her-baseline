@@ -214,6 +214,7 @@ export interface EventView {
   data: Record<string, unknown> | null;
 }
 
+/** Her timeline, newest first. limit -1 means all of it (her export). */
 export function events(patient: string, limit = 400): EventView[] {
   return (db().prepare("SELECT * FROM events WHERE patient_id = ? ORDER BY t DESC, id DESC LIMIT ?").all(patient, limit) as Row[]).map((e) => ({
     id: e.id as number,
@@ -225,20 +226,20 @@ export function events(patient: string, limit = 400): EventView[] {
   }));
 }
 
-export function patientDetail(id: string) {
+export function patientDetail(id: string, opts: { allEvents?: boolean } = {}) {
   const d = db();
   const summary = patients().find((p) => p.id === id);
   if (!summary) return null;
   const nights = (d.prepare("SELECT * FROM nights WHERE patient_id = ? ORDER BY date").all(id) as Row[]).map(toNight);
-  return { patient: summary, nights, flags: flags({ patient: id }), checkins: checkins(id), events: events(id) };
+  return { patient: summary, nights, flags: flags({ patient: id }), checkins: checkins(id), events: events(id, opts.allEvents ? -1 : 400) };
 }
 
 const HER_EVENTS = new Set(["mood", "message", "care_message", "reading", "settings", "checkin_sent", "checkin_answered", "checkin_expired", "routed"]);
 const CARE_ACTIONS = new Set(["acknowledged", "called", "resolved"]);
 
 /** Her own view: no watches (a watch is for the care team only), no clinician notes or free text. */
-export function motherView(id: string) {
-  const full = patientDetail(id);
+export function motherView(id: string, opts: { allEvents?: boolean } = {}) {
+  const full = patientDetail(id, opts);
   if (!full) return null;
   // never the care team's free text: a resolution can hold what was typed in the note box
   const visible = full.flags.filter((f) => f.kind !== "watch").map((f) => ({ id: f.id, kind: f.kind, status: f.status, urgency: f.urgency, updatedAt: f.updatedAt, checkinId: f.checkinId, resolution: null }));
@@ -267,10 +268,12 @@ export function motherView(id: string) {
 export function responseStats(now = Date.now()): { routed: number; acknowledged: number; median_minutes: number | null } {
   const rows = db()
     .prepare(
-      `SELECT f.opened_at AS opened,
+      // the clock starts when it became a call (a watch or check-in can turn into one), not when it first opened
+      `SELECT * FROM (SELECT COALESCE((SELECT MIN(r.t) FROM events r WHERE r.type = 'routed' AND json_extract(r.data, '$.flag') = f.id), f.opened_at) AS opened,
               (SELECT MIN(e.t) FROM events e WHERE e.type IN ('acknowledged','called','resolved') AND e.actor IN (SELECT value FROM json_each(?))
-                 AND json_extract(e.data, '$.flag') = f.id) AS first
-       FROM flags f WHERE f.kind = 'routed' AND f.opened_at >= ?`,
+                 AND json_extract(e.data, '$.flag') = f.id
+                 AND e.t >= COALESCE((SELECT MIN(r.t) FROM events r WHERE r.type = 'routed' AND json_extract(r.data, '$.flag') = f.id), f.opened_at)) AS first
+       FROM flags f WHERE f.kind = 'routed') WHERE opened >= ?`,
     )
     .all(JSON.stringify(CLINICIANS.map((c) => c.id)), now - 7 * 86400_000) as { opened: number; first: number | null }[];
   const waits = rows.filter((r) => r.first !== null).map((r) => (r.first! - r.opened) / 60_000).sort((a, b) => a - b);

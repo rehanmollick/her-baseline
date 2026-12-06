@@ -7,7 +7,7 @@ import { motherView } from "@/lib/server/read";
 export async function GET(req: NextRequest) {
   return handle(() => {
     const id = need(req, "mother").id;
-    const v = motherView(id);
+    const v = motherView(id, { allEvents: true }); // her whole record, not the app's recent window
     if (!v) throw new HttpError(404, "not found");
     const { careLine: _careLine, ...record } = v;
     void _careLine;

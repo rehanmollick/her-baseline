@@ -39,5 +39,11 @@ describe("responseStats", () => {
     const old = flag(NOW - 8 * 86400_000);
     event(NOW - 8 * 86400_000 + MIN, "acknowledged", "jlee", old);
     expect(responseStats(NOW)).toEqual({ routed: 3, acknowledged: 2, median_minutes: 20 });
+    // a watch opened days ago becomes a call now: the clock starts at the call, and the earlier acknowledge of the watch does not count
+    const w = flag(NOW - 9 * 86400_000);
+    event(NOW - 9 * 86400_000 + 60_000, "acknowledged", "jlee", w);
+    event(NOW - 40 * MIN, "routed", "rules", w);
+    event(NOW - 30 * MIN, "called", "jlee", w); // 10 min after it became a call
+    expect(responseStats(NOW)).toEqual({ routed: 4, acknowledged: 3, median_minutes: 10 });
   });
 });
