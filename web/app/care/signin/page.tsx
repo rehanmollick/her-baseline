@@ -21,6 +21,8 @@ export default function SignIn() {
               onClick={async () => {
                 setBusy(c.id);
                 await api("/api/session", { body: { role: "clinician", id: c.id } });
+                // a full load, so the app shell re-reads the session cookie
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.assign("/care");
               }}
               className="flex w-full cursor-pointer items-center gap-3 rounded-[16px] bg-white px-4 py-3.5 text-left ring-1 ring-black/[0.06] hover:ring-black/15 disabled:opacity-60"

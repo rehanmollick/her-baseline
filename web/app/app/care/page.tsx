@@ -12,7 +12,7 @@ export default function Care() {
   const { me, reload } = useMe();
   const [sheet, setSheet] = useState(false);
   const [calling, setCalling] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("call"));
-  if (calling) return <div className="h-[100dvh]"><Calling who="care" onEnd={() => setCalling(false)} /></div>;
+  if (calling) return <div className="h-[100dvh]"><Calling who="care" number={me?.careLine} onEnd={() => setCalling(false)} /></div>;
   if (!me) return <ScreenSkeleton />;
   const thread = me.events.filter((e) => e.type === "message" || (["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules"));
   const lastMsg = me.events.find((e) => e.type === "message");

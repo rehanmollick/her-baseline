@@ -15,7 +15,7 @@ type R = OutcomeView & { level: number | null; readings?: { systolic: number; di
 
 export default function LogReading() {
   const router = useRouter();
-  const { reload } = useMe();
+  const { me, reload } = useMe();
   const [n, setN] = useState(1);
   const [res, setRes] = useState<R | null>(null);
   const [calling, setCalling] = useState<null | "care" | "911">(null);
@@ -24,7 +24,7 @@ export default function LogReading() {
     setRes(r);
     reload();
   };
-  if (calling) return <div className="h-[100dvh]"><Calling who={calling} onEnd={() => router.push("/app")} /></div>;
+  if (calling) return <div className="h-[100dvh]"><Calling who={calling} number={me?.careLine} onEnd={() => router.push("/app")} /></div>;
   if (!res) return <div className="h-[100dvh]" data-testid="log-flow"><Cuff n={n} title={n === 1 ? "Log a reading" : "Second reading"} onSave={save} onBack={() => router.push("/app")} /></div>;
   const chips = (res.readings ?? []).map((r) => `${r.systolic}/${r.diastolic}`);
   if ((res.level ?? 0) >= 3) return <Outcome o={{ ...res, status: "routed" }} chips={chips} onDone={() => router.push("/app")} onCall={setCalling} />;

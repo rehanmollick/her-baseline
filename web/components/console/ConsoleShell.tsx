@@ -75,6 +75,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   onClick={async () => {
                     disconnectLive();
                     await api("/api/session?as=clinician", { method: "DELETE" });
+                    // a full load, so the app shell re-reads the session cookie
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                     window.location.assign("/care/signin");
                   }}
                   data-testid="sign-out"

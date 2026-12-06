@@ -16,6 +16,8 @@ export default function SignIn() {
   const go = async (id: string) => {
     setBusy(id);
     await api("/api/session", { body: { role: "mother", id } });
+    // a full load, so the app shell re-reads the session cookie
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/app");
     void router;
   };

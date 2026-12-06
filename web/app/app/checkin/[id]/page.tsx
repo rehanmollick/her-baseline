@@ -95,7 +95,7 @@ export default function CheckinFlow() {
           </div>
         ) : cur.k === "calling" ? (
           <div className="h-[100dvh]">
-            <Calling who={cur.who} onEnd={() => router.push("/app")} />
+            <Calling who={cur.who} number={me?.careLine} onEnd={() => router.push("/app")} />
           </div>
         ) : (
           <Outcome o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC)} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />

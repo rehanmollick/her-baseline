@@ -76,6 +76,7 @@ Environment:
 - `HB_INGEST_TOKEN`, `HB_SECRET`: otherwise generated.
 - `HB_NTFY_URL`: ntfy fallback server.
 - `HB_VAPID_SUBJECT`: contact for Web Push.
+- `HB_CARE_LINE`: the clinic's care line, dialled by her Call buttons. Without it, the app says the clinic has not added one.
 
 ## Layout
 

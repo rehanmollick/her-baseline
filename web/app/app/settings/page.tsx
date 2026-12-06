@@ -105,6 +105,8 @@ export default function Settings() {
           onClick={async () => {
             disconnectLive();
             await api("/api/session?as=mother", { method: "DELETE" });
+            // a full load, so the app shell re-reads the session cookie
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             window.location.assign("/app/signin");
           }}
           className="h-12 w-full cursor-pointer rounded-[18px] bg-white text-[16px] font-semibold text-[#b4232b] ring-1 ring-black/[0.05]"

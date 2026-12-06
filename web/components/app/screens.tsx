@@ -252,21 +252,21 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
 }
 
 
-export function Calling({ who, onEnd }: { who: "care" | "911"; onEnd: () => void }) {
-  const [s, setS] = useState(0);
+/** Her care line. Dials it for real (tel:); a clinic without a number configured says so instead of pretending. */
+export function Calling({ who, onEnd, number }: { who: "care" | "911"; onEnd: () => void; number?: string | null }) {
+  const dial = who === "911" ? "911" : (number ?? null);
   useEffect(() => {
-    const id = setInterval(() => setS((x) => x + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+    if (dial) window.location.href = `tel:${dial.replace(/[^\d+]/g, "")}`;
+  }, [dial]);
   return (
-    <div className="flex h-full flex-col items-center bg-[#16171a] px-6 pb-12 pt-[110px] text-white" data-testid="calling">
+    <div className="flex h-full flex-col items-center bg-[#16171a] px-6 pb-12 pt-[110px] text-center text-white" data-testid="calling" data-dial={dial ?? ""}>
       <div className="grid h-24 w-24 place-items-center rounded-full bg-white/10">
         <PhoneIcon />
       </div>
-      <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Care team"}</div>
-      <div className="tnum mt-1 text-[16px] text-white/60">{s < 2 ? "calling…" : `0:${String(s - 2).padStart(2, "0")}`}</div>
-      <div className="mt-2 text-[13px] text-white/40">Demo: no real call is placed</div>
-      <button type="button" onClick={onEnd} aria-label="End call" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#e5484d]">
+      <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Your care line"}</div>
+      <div className="tnum mt-1 text-[16px] text-white/60">{dial ? `Calling ${dial}` : "Your clinic has not added its care line yet."}</div>
+      {!dial ? <div className="mt-2 max-w-[280px] text-[14px] text-white/45">Use the number on your discharge papers. If you feel very unwell, call 911.</div> : null}
+      <button type="button" onClick={onEnd} aria-label="Back" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#e5484d]">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" className="rotate-[135deg]">
           <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
         </svg>
@@ -274,4 +274,3 @@ export function Calling({ who, onEnd }: { who: "care" | "911"; onEnd: () => void
     </div>
   );
 }
-

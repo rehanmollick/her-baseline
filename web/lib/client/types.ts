@@ -80,6 +80,8 @@ export interface PatientDetail {
 }
 
 export interface MotherView {
+  /** the clinic's care line, dialled by her Call buttons */
+  careLine: string | null;
   patient: Omit<PatientSummary, "status" | "openFlags">;
   nights: Night[];
   flags: { id: number; kind: "checkin" | "routed"; status: FlagView["status"]; urgency: string | null; updatedAt: number; checkinId: number | null; resolution: string | null }[];
