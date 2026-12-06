@@ -29,6 +29,7 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 | POST | `/api/me/mood` | `{ value: 1..5 }` | How she feels today |
 | POST | `/api/me/messages` | `{ text }` | A message to her care team |
 | GET, POST | `/api/me/settings` | partial settings | Consent, notifications, units, ntfy topic |
+| GET | `/api/me/export` | | Her whole record as a JSON download: nights with the engine's verdict, check-ins, readings, moods, messages. Nothing care-team-only |
 | GET, POST, DELETE | `/api/me/push` | PushSubscription | Web Push subscription (GET returns the VAPID public key) |
 | POST | `/api/me/push/test` | | Sends her a test notification |
 

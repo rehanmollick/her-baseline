@@ -185,3 +185,18 @@ test("closing a tab releases its live connection", async ({ browser, playwright,
   await expect.poll(live, { timeout: 10_000 }).toBeLessThan(open);
   await api.dispose();
 });
+
+test("she can download her whole record, and it holds nothing care-team-only", async ({ playwright, baseURL }) => {
+  const r = await playwright.request.newContext({ baseURL });
+  await r.post("/api/session", { data: { role: "mother", id: "R-01" } });
+  const res = await r.get("/api/me/export");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-disposition"]).toContain("attachment");
+  const d = await res.json();
+  expect(d.nights.length).toBeGreaterThan(10);
+  expect(d.patient.id).toBe("R-01");
+  expect((d.flags as { kind: string }[]).some((f) => f.kind === "watch")).toBe(false);
+  expect((d.events as { type: string }[]).some((e) => ["note", "watch_opened", "assigned"].includes(e.type))).toBe(false);
+  expect(d.careLine).toBeUndefined();
+  await r.dispose();
+});

@@ -89,6 +89,17 @@ export default function Settings() {
         </section>
 
         <section>
+          <div className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Your data</div>
+          <a href="/api/me/export" download className="flex items-center justify-between rounded-[18px] bg-white px-4 py-3.5 no-underline ring-1 ring-black/[0.05]" data-testid="export-mine">
+            <span>
+              <span className="block text-[16px] font-medium text-ink">Download my data</span>
+              <span className="block text-[13px] text-muted">Every night, check-in, reading and message, as a file.</span>
+            </span>
+            <span aria-hidden className="text-muted">↓</span>
+          </a>
+        </section>
+
+        <section>
           <div className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Units</div>
           <div className="flex rounded-[18px] bg-white p-1 ring-1 ring-black/[0.05]">
             {(["F", "C"] as const).map((u) => (

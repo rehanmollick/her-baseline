@@ -15,7 +15,7 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
 ## Two apps, one pipeline
 
 - **`/app`, her app.** An installable web app (manifest, service worker) that runs full screen on her phone and opens offline with her last data.
-  - Tabs: Today, Trends, Check-ins and Care team, plus Settings with consent.
+  - Tabs: Today, Trends, Check-ins and Care team, plus Settings with consent and a download of her whole record.
   - Check-ins arrive as push notifications (Web Push, with an ntfy fallback), with one reminder if she hasn't answered. She answers one question per screen and types her cuff reading and pulse, and the clinical rules decide what happens next. The outcome tells her what to say when she calls, and Call dials the clinic's care line.
   - She can log a reading anytime, tap how she feels, and message her care team.
 - **`/care`, the care console.**
