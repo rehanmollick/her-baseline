@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 2:24 AM CT
+- **No data is not a quiet night:** the worklist lists every patient whose latest night is over 36 h old, longest silent first, each linking to the chart. Right now that's three real bands (R-01, R-21, R-32) and the simulated patients the simulator keeps behind. Unit and e2e tests cover it, and the API doc has the new fields.
+- **Push on iPhone:** Settings now says how to get it (Share, Add to Home Screen, open from there), since iOS gives Web Push only to installed apps. Other browsers without push are pointed to ntfy. Checked with iPhone emulation.
+- **Presenter on a narrow screen:** the controls wrap and the phone shows alone, sized to fit. No page in either app overflows sideways at 360, 768 or 1024 px.
+- **Tests:** e2e 36, unit 40, engine 77.
+
 ## Sun Dec 6, 2:17 AM CT
 - **Small phones (320×568, iPhone SE first gen):**
   - The cuff keypad slid under the Save button. Now the flow's content area scrolls rather than overlap at any height, and short screens get a compact keypad and number fields, so 0 and delete stay on screen.
