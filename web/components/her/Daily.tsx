@@ -298,3 +298,51 @@ export function moodToday(daily: DailyEvent[], t: number): number | null {
   const today = daily.filter((e) => e.type === "mood" && localDateKey(e.t) === key);
   return today.length ? (today[today.length - 1].value ?? null) : null;
 }
+
+/** How far her most-changed signal was from her usual that night, in her own spreads (0 = right on it). */
+export function nightDrift(n: Night): number | null {
+  if (n.result.grade === "unscored" || !n.result.signals.length) return null;
+  return Math.max(0, ...n.result.signals.map((s) => (s.direction === "worse" ? Math.abs(s.z) : Math.min(Math.abs(s.z), 1))));
+}
+
+/** The calm picture on a normal day: her nights as dots inside a soft band that is her usual. No numbers, no scores. */
+export function BaselineWeek({ nights, onOpen }: { nights: Night[]; onOpen: () => void }) {
+  const W = 300;
+  const H = 96;
+  const top = 14;
+  const bot = H - 14;
+  const MAX = 3;
+  const y = (d: number) => bot - (Math.min(d, MAX) / MAX) * (bot - top);
+  const bandTop = y(1.25);
+  const pts = nights.map((n, i) => ({ n, d: nightDrift(n), x: nights.length === 1 ? W / 2 : 16 + (i * (W - 32)) / (nights.length - 1) }));
+  const inside = pts.filter((p) => p.d !== null && p.d < 1.25).length;
+  return (
+    <button type="button" onClick={onOpen} className="block w-full cursor-pointer text-left" data-testid="last-night">
+      <div className="rounded-[28px] bg-[#fffafd]/70 p-5 ring-1 ring-[#5d2d4c]/[0.05]" data-testid="baseline-week">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Your last ${pts.length} nights: ${inside} inside your usual range`}>
+          <defs>
+            <linearGradient id="bw" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#6e9b84" stopOpacity="0.10" />
+              <stop offset="1" stopColor="#6e9b84" stopOpacity="0.28" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y={bandTop} width={W - 8} height={bot - bandTop + 8} rx="18" fill="url(#bw)" />
+          {pts.length > 1 ? (
+            <polyline points={pts.filter((p) => p.d !== null).map((p) => `${p.x},${y(p.d!)}`).join(" ")} fill="none" stroke="#6e9b84" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          ) : null}
+          {pts.map((p, i) =>
+            p.d === null ? (
+              <circle key={p.n.date} cx={p.x} cy={bot - 6} r="4" fill="none" stroke="#afa5bd" strokeWidth="1.5" />
+            ) : (
+              <circle key={p.n.date} cx={p.x} cy={y(p.d)} r={i === pts.length - 1 ? 6.5 : 4.5} fill={p.d >= 1.25 ? "#c9963f" : "#6e9b84"} stroke="#fffafd" strokeWidth="2" />
+            ),
+          )}
+        </svg>
+        <p className="mt-3 text-center text-[15px] leading-snug text-ink-2">
+          Your last {pts.length} nights, against your own usual.
+        </p>
+        <p className="mt-1 text-center text-[15px] font-medium text-[#5d2d4c]">We&apos;ll tell you if anything changes.</p>
+      </div>
+    </button>
+  );
+}

@@ -7,7 +7,7 @@ import { careWords, Header, latestCare, nightLabel, ScreenSkeleton, SendError, S
 import { useMe } from "@/components/app/MotherShell";
 import { BigButton, Chevron, PhoneIcon } from "@/components/app/screens";
 import { callWhy, modeOf, openCheckin, ORB_LABEL, ORB_SUB, ORB_TONE } from "@/components/app/state";
-import { CareTeamCard, CuffIcon, LastNightCard, MessageSheet, MoodCard, NightSheet, RowButton, WeekStrip } from "@/components/her/Daily";
+import { BaselineWeek, MessageSheet, NightSheet } from "@/components/her/Daily";
 import { Orb } from "@/components/her/Orb";
 import { greeting } from "@/components/mother/copy";
 import { api } from "@/lib/client/api";
@@ -28,10 +28,7 @@ export default function Today() {
   const last = nights[nights.length - 1] ?? null;
   const week = nights.slice(-7);
   const ring = week.map((n): "in" | "out" | "none" => (n.result?.level >= 2 ? "out" : n.result?.grade === "unscored" ? "none" : "in"));
-  const today = localDateKey(now);
-  const mood = me.events.find((e) => e.type === "mood" && localDateKey(e.t) === today)?.data?.value as number | undefined;
   const care = latestCare(me.events);
-  const lastMsg = me.events.find((e) => e.type === "message");
   const name = me.patient.kind === "sim" ? me.patient.name : null;
   const routed = me.flags.find((f) => f.kind === "routed" && f.status === "new");
   // no data is not "on your baseline": say we are waiting, and what to check
@@ -51,12 +48,12 @@ export default function Today() {
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
           {silent && last
-            ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?`
+            ? `Nothing from your band since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?`
             : why
               ? `${why} ${ORB_SUB[mode]}`
               : mode === "baseline" && last
                 ? // say what the latest night was, and when, rather than a generic "last night"
-                  `${last.result?.grade === "unscored" ? "Still learning your normal" : (last.result?.level ?? 0) >= 1 ? "A small change" : "Looked like you"} on the ${nightLabel(last.date).replace("Night", "night")}. Nothing for you to do.`
+                  `${last.result?.grade === "unscored" ? "Your band is still learning your normal." : now - last.t > 36 * 3600_000 ? `The ${nightLabel(last.date).replace("Night", "night")} looked like your usual.` : "Last night looked like your usual."} Nothing for you to do.`
                 : ORB_SUB[mode]}
         </div>
       </div>
@@ -72,16 +69,6 @@ export default function Today() {
             <span className="min-w-0 flex-1">
               <span className="block text-[17px] font-semibold text-ink">{ck.status === "waiting" ? "Next: blood pressure" : ck.kind === "hypertensive" ? "Blood pressure check" : "Quick check-in"}</span>
               <span className="block text-[14px] text-muted">{ck.status === "waiting" ? `Reading ${ck.readings.length + 1} of 2` : `Sent ${fmtTime(ck.sentAt)} · about 2 minutes`}</span>
-            </span>
-            <Chevron />
-          </Link>
-        ) : null}
-        {!me.reachable && !urgent ? (
-          // the whole loop depends on reaching her: say so where she looks
-          <Link href="/app/settings" data-testid="not-reachable" className="hb-rise flex items-center gap-3 rounded-[24px] bg-[#f8ecd6] p-4 text-[#7a5418] no-underline">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold">Turn on notifications</span>
-              <span className="block text-[14px]">So a check-in reaches you when your band notices a change.</span>
             </span>
             <Chevron />
           </Link>
@@ -109,17 +96,14 @@ export default function Today() {
             </span>
           </div>
         ) : null}
-        {/* while a call is needed, a calm night summary would only contradict it */}
-        {last && !urgent ? <LastNightCard unit={me.units} night={last} now={now} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
-        <MoodCard
-          today={mood ?? null}
-          onPick={async (v) => {
-            await api("/api/me/mood", { body: { value: v } }).then(reload, () => setFailed(true));
-          }}
-        />
-        {mode !== "checkin" ? <RowButton icon={<CuffIcon />} title="Log a blood pressure reading" sub="Anytime. Your care team sees it." onClick={() => router.push("/app/log")} testid="log-bp" /> : null}
-        {week.length ? <WeekStrip nights={week} onOpen={(n) => setSheet({ k: "night", n })} /> : null}
-        <CareTeamCard hasLine={Boolean(me.careLine)} onMessage={() => setSheet({ k: "message" })} onCall={() => router.push("/app/care?call=1")} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
+        {/* a normal day: one calm picture, nothing to do. When something needs her, the card above is all there is. */}
+        {mode === "baseline" && last && !silent ? <BaselineWeek nights={nights.slice(-7)} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
+        {!me.reachable && !urgent && !ck ? (
+          // the loop depends on reaching her, but on a calm day this is a quiet line, not a task
+          <Link href="/app/settings" data-testid="not-reachable" className="block pt-2 text-center text-[14px] text-muted no-underline">
+            Notifications are off. <span className="font-medium text-[#8c2c64]">Turn them on</span> so a check-in can reach you.
+          </Link>
+        ) : null}
       </div>
       {failed ? <SendError onClose={() => setFailed(false)} /> : null}
       {sheet?.k === "night" ? <NightSheet night={sheet.n} onClose={() => setSheet(null)} /> : null}

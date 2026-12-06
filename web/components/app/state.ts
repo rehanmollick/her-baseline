@@ -26,7 +26,7 @@ export function modeOf(v: MotherView, now = Date.now()): Mode {
 export const ORB_LABEL: Record<Mode, string> = {
   baseline: "On your baseline",
   clear: "All clear",
-  checkin: "Drifting a little",
+  checkin: "Let's check in",
   today: "Call today",
   now: "Call now",
   emergency: "Call 911",
@@ -35,9 +35,9 @@ export const ORB_LABEL: Record<Mode, string> = {
 };
 
 export const ORB_SUB: Record<Mode, string> = {
-  baseline: "Last night looked like you.",
+  baseline: "Last night looked like your usual. Nothing for you to do.",
   clear: "Thanks. Your team can see it.",
-  checkin: "A quick check-in is waiting.",
+  checkin: "Your band noticed a change. One quick check-in, about 2 minutes.",
   today: "Your answers need a call today.",
   now: "Please call your care team now.",
   emergency: "Call emergency services now.",

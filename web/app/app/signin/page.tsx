@@ -26,7 +26,8 @@ export default function SignIn() {
       <div className="flex flex-col items-center text-center">
         <Orb tone="baseline" size={120} />
         <h1 className="font-title mt-6 text-[40px] leading-none">Her Baseline</h1>
-        <p className="mt-3 text-[16px] text-muted">Your band learns your normal, and tells your care team when it changes.</p>
+        <p className="font-title mt-4 text-[24px] leading-tight text-[#8c2c64]" data-testid="tagline">Silent until your body says something.</p>
+        <p className="mt-2 text-[15px] text-muted">Your band learns your normal. If it changes, you and your care team will know.</p>
       </div>
       <div className="mt-10 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Choose your account</div>
       <div className="mt-3 space-y-2.5">
