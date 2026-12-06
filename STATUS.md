@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sun Dec 6, 1:30 AM CT
+- **Her check-in says why the band asked**, in her words (e.g. "Heart rate and breathing off your usual"), on the intro screen and in Why on the outcome.
+- **Why on the console says which way each signal moved:** "2.64 σ below", not "+2.64 σ" on a lower HRV.
+- **Trends:**
+  - The sleep bars had no height (a percentage of an unsized column). They now show, with last night's hours.
+  - Nights are named the same way everywhere in her app: the night of the evening it began.
+- **Console on a phone:** the chart tabs stay on one line, and worklist rows show the whole reason.
+- **Response time is a true median,** counting only clinician actions, with a unit test.
+- **The focus ring yields** to components that draw their own (no double ring on the cuff).
+- **Tests:** e2e 20 local and 19 against the live URL, unit 28, engine 75.
+
 ## Sun Dec 6, 12:45 AM CT
 - **Rules parity test:** the clinical rules live in the Python engine and in the TypeScript port that answers her check-ins. A vitest case runs 200+ cases through both: every single-symptom answer, cuff readings across the thresholds, the shock index and the thermometer. Both decide the same.
 - **Timeline:** any night opens to the engine's computation for that night, quiet ones included.
