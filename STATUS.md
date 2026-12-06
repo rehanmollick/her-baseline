@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 6:24 AM CT
+- **Worklist marks flags that changed since this nurse last looked** (kept per clinician in the browser), for shift handovers.
+  - The time is written when she leaves, so live refreshes keep the markers.
+  - React's double mount in development is ignored.
+  - e2e test: a colleague acknowledges a flag while she's away, and only that row is marked.
+- **Tests:** e2e 45, unit 55, engine 80.
+
 ## Sun Dec 6, 6:11 AM CT
 - **The Python side follows America/Chicago with daylight saving** instead of a fixed −6 h: the simulator, the generator, `build.py`'s daily keys and daytime PPG. I flagged this earlier as left for you.
   - Output for the current window is byte-identical (same hash over 70 simulated nights).
