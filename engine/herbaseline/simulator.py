@@ -77,9 +77,18 @@ def _sim(pid: str, st: dict[str, Any]) -> SimPatient:
                       base=dict(p["base"]), conditions=conds)
 
 
-def _nights(pid: str, st: dict[str, Any]) -> list[dict[str, Any]]:
+def _generate(pid: str, st: dict[str, Any]) -> dict[str, Any]:
     from .sim.generator import generate
-    g = generate(_sim(pid, st))
+    return generate(_sim(pid, st))
+
+
+def _awake(g: dict[str, Any], a_ms: int, b_ms: int) -> list[dict[str, Any]]:
+    """Awake samples in [a, b): what the band reports between nights (heart rate, pulse amplitude, temperature)."""
+    return [{"t": x["t"], "hr": x["hr"], "amp": x["amp"], "temp": x["temp"]} for x in g["trace"] if a_ms <= x["t"] < b_ms and not x["asleep"]]
+
+
+def _nights(pid: str, st: dict[str, Any], g: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    g = g or _generate(pid, st)
     thr = pulse_threshold()
     for n in g["nights"]:
         n["pulse_screen_positive"] = n["pulse_drift"] >= thr
@@ -89,10 +98,11 @@ def _nights(pid: str, st: dict[str, Any]) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- ingest
 
-def post(pid: str, nights: list[dict[str, Any]], backfill: bool = False, profile: dict[str, Any] | None = None) -> dict[str, Any]:
+def post(pid: str, nights: list[dict[str, Any]], backfill: bool = False, profile: dict[str, Any] | None = None,
+         samples: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     url = os.environ.get("HB_INGEST_URL", "http://localhost:3000/api/ingest")
     body = json.dumps({"patient": pid, "source": "simulator", "backfill": backfill, "nights": nights,
-                       **({"profile": profile} if profile else {})}).encode()
+                       **({"profile": profile} if profile else {}), **({"samples": samples} if samples else {})}).encode()
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('HB_INGEST_TOKEN', '')}"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -107,11 +117,15 @@ def reset() -> dict[str, Any]:
     for pid in PATIENTS:
         st = {"start": start.isoformat(), "scenarios": [], "posted_through": None}
         upto = (today - dt.timedelta(days=HEADROOM_NIGHTS)).isoformat()
-        nights = [n for n in _nights(pid, st) if n["date"] <= upto]
+        g = _generate(pid, st)
+        nights = [n for n in _nights(pid, st, g) if n["date"] <= upto]
+        # the last 8 days of awake samples: the baseline the fast daytime pattern is judged against
+        end_ms = int(dt.datetime.combine(dt.date.fromisoformat(upto), dt.time(), dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000)
+        samples = _awake(g, end_ms - 8 * 86400_000, end_ms)
         st["posted_through"] = nights[-1]["date"]
         st["delivered"] = (today - dt.timedelta(days=PATIENTS[pid]["delivered_days_ago"])).isoformat()
         state["patients"][pid] = st
-        out[pid] = post(pid, nights, backfill=True, profile={"delivered": st["delivered"]})
+        out[pid] = post(pid, nights, backfill=True, profile={"delivered": st["delivered"]}, samples=samples)
     _save(state)
     return {"ok": True, "reset": out}
 
@@ -126,11 +140,14 @@ def advance(only: str | None = None) -> dict[str, Any]:
         if nxt > dt.date.today().isoformat():
             out[pid] = {"ok": False, "error": "caught up to last night: reset to play again"}
             continue
-        night = next((n for n in _nights(pid, st) if n["date"] == nxt), None)
+        g = _generate(pid, st)
+        night = next((n for n in _nights(pid, st, g) if n["date"] == nxt), None)
         if not night:
             out[pid] = {"ok": False, "error": "end of the simulated window: reset"}
             continue
-        out[pid] = post(pid, [night])
+        # the day before this night arrives with it: her awake samples since the last morning
+        day0 = int(dt.datetime.combine(dt.date.fromisoformat(st["posted_through"]), dt.time(), dt.timezone(dt.timedelta(hours=-6))).timestamp() * 1000)
+        out[pid] = post(pid, [night], samples=_awake(g, day0, int(night["start_ms"])))
         st["posted_through"] = nxt
     _save(state)
     return {"ok": True, "advanced": out}
@@ -140,9 +157,13 @@ def inject(pid: str, name: str) -> dict[str, Any]:
     state = _load()
     st = state["patients"][pid]
     nxt = dt.date.fromisoformat(st["posted_through"]) + dt.timedelta(days=1)
-    lead = {"mastitis": 26, "preeclampsia": 20, "hemorrhage": 0, "heart_failure": 30}[name]
-    # onset so the first changed night is the next one (or the one after, for slow conditions)
-    onset = at((nxt - dt.timedelta(days=1)).isoformat(), "22:00") - dt.timedelta(hours=lead)
+    if name == "hemorrhage":
+        # a daytime event: it starts the morning after her last posted night, so the next advance carries it
+        onset = at((nxt - dt.timedelta(days=1)).isoformat(), "10:00")
+    else:
+        lead = {"mastitis": 26, "preeclampsia": 20, "heart_failure": 30}[name]
+        # onset so the first changed night is the next one (or the one after, for slow conditions)
+        onset = at((nxt - dt.timedelta(days=1)).isoformat(), "22:00") - dt.timedelta(hours=lead)
     scenario(name, onset)  # validate the name
     st.setdefault("scenarios", []).append({"name": name, "onset": onset.isoformat()})
     _save(state)

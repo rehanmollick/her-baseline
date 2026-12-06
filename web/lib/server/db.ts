@@ -10,6 +10,7 @@
 //   notes         clinician notes on a flag
 //   events        append-only timeline of everything that happened (engine, her phone, the care team)
 //   sync_runs     Sensor Bio API pulls
+//   samples       awake daytime samples (heart rate, pulse amplitude, temperature) for fast patterns
 //   push_subs     Web Push subscriptions for her installed app
 //   meta          small key/value settings (schema version, seeded-at)
 
@@ -124,6 +125,15 @@ CREATE TABLE IF NOT EXISTS push_subs (
   patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
   keys       TEXT NOT NULL,
   created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS samples (
+  patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  t          INTEGER NOT NULL,
+  hr         REAL,
+  amp        REAL,
+  temp       REAL,
+  PRIMARY KEY (patient_id, t)
 );
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

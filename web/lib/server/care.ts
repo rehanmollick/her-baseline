@@ -13,7 +13,7 @@ import { applyResponses, evaluateBp, RULES } from "../rules";
 import type { Answers, CheckinKind } from "../types";
 import { publish } from "./bus";
 import { db, tx } from "./db";
-import type { EngineNight, EngineResult } from "./engine";
+import type { EngineNight, EngineResult, FastFlag } from "./engine";
 import { notifyMother } from "./push";
 import { nightReason } from "./words";
 
@@ -90,6 +90,20 @@ export function applyNight(patient: string, night: EngineNight, r: EngineResult,
     n++;
   }
   return n;
+}
+
+/** The fast daytime pattern: heart rate climbing for hours while her pulse weakens. A bleeding check-in. */
+export function applyFastPattern(patient: string, f: FastFlag, t: number, backfill: boolean): number {
+  if (openCheckin(patient) || openFlag(patient, ["routed"])) return 0;
+  const d = db();
+  const reason = `Heart rate up ${Math.round(f.hr_rise_bpm)} bpm over ${f.hours} h, pulse ${Math.round(f.amp_drop_pct)}% weaker`;
+  const cid = Number(d.prepare("INSERT INTO checkins (patient_id, kind, sent_at) VALUES (?, 'hemorrhage', ?)").run(patient, t).lastInsertRowid);
+  const watch = openFlag(patient, ["watch"]);
+  if (watch) d.prepare("UPDATE flags SET kind = 'checkin', level = 2, checkin_id = ?, reason = ?, updated_at = ? WHERE id = ?").run(cid, reason, t, watch.id as number);
+  else d.prepare("INSERT INTO flags (patient_id, kind, checkin_id, level, reason, opened_at, updated_at) VALUES (?, 'checkin', ?, 2, ?, ?, ?)").run(patient, cid, reason, t, t);
+  addEvent(patient, t, "checkin_sent", "engine", { checkin: cid, kind: "hemorrhage", reason, fast: f });
+  if (!backfill) notifyMother(patient, "Please check in now", "Your band noticed a fast change. Two quick questions and your cuff.", `/app/checkin/${cid}`);
+  return 1;
 }
 
 // ---------------------------------------------------------------- her answers and readings

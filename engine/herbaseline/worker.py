@@ -13,6 +13,7 @@ import sys
 from typing import Any
 
 from .engine import run
+from .engine.intraday import detect_fast_pattern
 
 
 def _clean(o: Any) -> Any:
@@ -34,6 +35,10 @@ def handle(req: dict[str, Any]) -> dict[str, Any]:
     if req.get("op") == "score":
         nights = req.get("nights") or []
         return {"ok": True, "results": _clean(run(nights, req.get("mode", "auto")))}
+    if req.get("op") == "intraday":
+        # awake resting samples, oldest first: the fast pattern (heart rate climbing over hours while
+        # pulse amplitude falls and temperature does not rise), judged against her last 7 days
+        return {"ok": True, "flags": _clean(detect_fast_pattern(req.get("samples") or []))}
     return {"ok": False, "error": f"unknown op {req.get('op')!r}"}
 
 

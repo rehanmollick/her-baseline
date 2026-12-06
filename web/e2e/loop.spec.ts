@@ -111,3 +111,16 @@ test("a severe reading she logs on her own routes to the care team", async ({ pa
   const flags = await (await page.request.get("/api/flags")).json();
   expect(flags.flags.some((f: { patient: string; kind: string; reason: string }) => f.patient === "S-02" && f.kind === "routed" && f.reason.includes("166/112"))).toBeTruthy();
 });
+
+test("hemorrhage: the fast daytime pattern opens a bleeding check-in from her awake samples", async ({ page }) => {
+  test.setTimeout(120_000);
+  await presenter(page.request, { op: "reset" });
+  await presenter(page.request, { op: "inject", patient: "S-03", scenario: "hemorrhage" });
+  await presenter(page.request, { op: "advance", patient: "S-03" });
+  const flags = await (await page.request.get("/api/flags")).json();
+  const f = flags.flags.find((x: { patient: string }) => x.patient === "S-03");
+  expect(f.kind).toBe("checkin");
+  expect(f.reason).toMatch(/Heart rate up \d+ bpm over [\d.]+ h, pulse \d+% weaker/);
+  const d = await (await page.request.get("/api/patients/S-03")).json();
+  expect(d.checkins[0].kind).toBe("hemorrhage");
+});

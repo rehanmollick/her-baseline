@@ -10,9 +10,9 @@
 // One patient's ingests run one at a time; different patients run in parallel.
 
 import { publish } from "./bus";
-import { applyNight } from "./care";
+import { applyFastPattern, applyNight } from "./care";
 import { db, tx } from "./db";
-import { score, type EngineNight, type EngineResult } from "./engine";
+import { fastPattern, score, type EngineNight, type EngineResult } from "./engine";
 
 export interface IngestRequest {
   patient: string;
@@ -21,6 +21,8 @@ export interface IngestRequest {
   /** history: events are dated at each night, not now, and nobody is notified */
   backfill?: boolean;
   profile?: { delivered?: string | null };
+  /** awake daytime samples since her last night, for the fast daytime pattern */
+  samples?: { t: number; hr: number; amp?: number | null; temp?: number | null }[];
 }
 
 export interface IngestResult {
@@ -47,6 +49,9 @@ function validate(req: IngestRequest): void {
   if (!req || typeof req.patient !== "string" || !/^[RS]-\d{2}$/.test(req.patient)) throw new IngestError("patient must be a pseudonym like R-01 or S-02");
   if (!Array.isArray(req.nights) || !req.nights.length) throw new IngestError("nights must be a non-empty array");
   if (req.nights.length > 400) throw new IngestError("at most 400 nights per request");
+  if (req.samples && (!Array.isArray(req.samples) || req.samples.length > 5000 || req.samples.some((s) => typeof s?.t !== "number" || typeof s?.hr !== "number"))) {
+    throw new IngestError("samples must be at most 5000 of { t, hr, amp?, temp? }");
+  }
   for (const n of req.nights) {
     if (!n || typeof n.date !== "string" || !DATE.test(n.date)) throw new IngestError("every night needs a date YYYY-MM-DD");
     if (typeof n.end_ms !== "number") throw new IngestError(`night ${n.date}: end_ms (wake time, epoch ms) is required`);
@@ -111,6 +116,18 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
       events += applyNight(pid, n, results[i] as EngineResult, req.backfill ? Number(n.end_ms) : now, Boolean(req.backfill));
     });
   });
+
+  // the fast daytime pattern, over her last 8 days of awake samples
+  if (req.samples?.length) {
+    tx(() => {
+      const up = d.prepare("INSERT OR REPLACE INTO samples (patient_id, t, hr, amp, temp) VALUES (?, ?, ?, ?, ?)");
+      for (const s of req.samples!) up.run(pid, s.t, s.hr, s.amp ?? null, s.temp ?? null);
+    });
+    const from = Math.min(...req.samples.map((s) => s.t));
+    const window = d.prepare("SELECT t, hr, amp, temp FROM samples WHERE patient_id = ? AND t >= ? ORDER BY t").all(pid, from - 8 * 86400_000) as { t: number; hr: number; amp: number | null; temp: number | null }[];
+    const fast = (await fastPattern(window)).filter((f) => f.t >= from);
+    if (fast.length) tx(() => fast.forEach((f) => (events += applyFastPattern(pid, f, req.backfill ? f.t : now, Boolean(req.backfill)))));
+  }
 
   const lastI = all.length - 1;
   const last = lastI >= 0 ? { date: all[lastI].date, level: results[lastI].level, grade: results[lastI].grade, headline: results[lastI].headline } : null;

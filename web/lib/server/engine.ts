@@ -70,6 +70,22 @@ function call(req: Record<string, unknown>, timeoutMs = 30_000): Promise<Record<
 export type EngineNight = Record<string, unknown> & { date: string };
 export type EngineResult = NightResult & { pattern: string | null; checkin_kind: string | null; level_reason: string; hard_limit?: string[] | null };
 
+export interface FastFlag {
+  t: number;
+  hr_rise_bpm: number;
+  amp_drop_pct: number;
+  temp_rise: number;
+  hours: number;
+  hr_now: number;
+  hr_usual: number;
+}
+
+/** The fast daytime pattern (hemorrhage) over her awake samples, oldest first. */
+export async function fastPattern(samples: { t: number; hr: number; amp: number | null; temp: number | null }[]): Promise<FastFlag[]> {
+  const r = await call({ op: "intraday", samples });
+  return r.flags as FastFlag[];
+}
+
 /** Score every night of one person, oldest first. Same mode for everyone: causal once there is a baseline. */
 export async function score(nights: EngineNight[]): Promise<EngineResult[]> {
   const r = await call({ op: "score", nights, mode: "auto" });
