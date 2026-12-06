@@ -32,6 +32,7 @@ describe("syncBand", () => {
 
 describe("syncHealth", () => {
   it("is failing after three failed pulls in a row, and clears with one success", () => {
+    process.env.SENSORBIO_API_KEY ||= "test-key-not-real"; // the check only runs where an integration is configured
     const run = db().prepare("INSERT INTO sync_runs (patient_id, started_at, finished_at, trigger, ok, error) VALUES (?, ?, ?, 'schedule', ?, ?)");
     const t = Date.now() + 1000;
     run.run("R-05", t, t + 1, 0, "API key refused");

@@ -51,7 +51,7 @@ export function saveSubscription(patient: string, sub: { endpoint: string; keys:
   // a few phones each, the oldest going first
   const mine = db().prepare("SELECT endpoint FROM push_subs WHERE patient_id = ? AND endpoint != ? ORDER BY created_at DESC").all(patient, sub.endpoint) as { endpoint: string }[];
   for (const old of mine.slice(MAX_SUBS - 1)) removeSubscription(old.endpoint, patient);
-  db().prepare("INSERT INTO push_subs (endpoint, patient_id, keys, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET patient_id = excluded.patient_id, keys = excluded.keys").run(sub.endpoint, patient, JSON.stringify(sub.keys), Date.now());
+  db().prepare("INSERT INTO push_subs (endpoint, patient_id, keys, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET patient_id = excluded.patient_id, keys = excluded.keys, created_at = excluded.created_at").run(sub.endpoint, patient, JSON.stringify(sub.keys), Date.now());
 }
 
 /** Stop pushes to one of her own phones (never someone else's). */

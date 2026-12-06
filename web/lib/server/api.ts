@@ -49,14 +49,18 @@ export async function body<T>(req: NextRequest, max = MAX_BODY_BYTES): Promise<T
   if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) throw new HttpError(415, "send JSON");
   const origin = req.headers.get("origin");
   if (origin && origin !== "null") {
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    // behind proxies: the first forwarded host, or the Host header; a default port may have been dropped
+    const hosts = [req.headers.get("x-forwarded-host")?.split(",")[0]?.trim(), req.headers.get("host")].filter(Boolean) as string[];
     let from = "";
+    let fromName = "";
     try {
-      from = new URL(origin).host;
+      const u = new URL(origin);
+      from = u.host;
+      fromName = u.hostname;
     } catch {
       /* unparseable */
     }
-    if (!host || from !== host) throw new HttpError(403, "cross-site request");
+    if (!from || !hosts.some((h) => h === from || h === fromName)) throw new HttpError(403, "cross-site request");
   } else if (origin === "null") throw new HttpError(403, "cross-site request");
   if (Number(req.headers.get("content-length") ?? 0) > max) throw new HttpError(413, "request too large");
   const chunks: Uint8Array[] = [];

@@ -6,7 +6,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readSession } from "@/lib/server/session";
 
 export function proxy(req: NextRequest) {
-  if (!decodeURIComponent(req.nextUrl.pathname).toLowerCase().startsWith("/artifacts/")) return NextResponse.next();
+  let path = req.nextUrl.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* a malformed escape: judge the raw path */
+  }
+  if (!path.toLowerCase().startsWith("/artifacts/") && !(path !== req.nextUrl.pathname && req.nextUrl.pathname.toLowerCase().includes("artifacts"))) return NextResponse.next();
   if (!readSession(req, "clinician")) return new NextResponse("sign in", { status: 401 });
   return NextResponse.next();
 }

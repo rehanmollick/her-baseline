@@ -9,7 +9,7 @@ import { ago, Card, Empty, flagKindWord, FlagStatus, flagTone, KindChip, RowsSke
 import { api, useApi } from "@/lib/client/api";
 import { useNow } from "@/lib/client/now";
 import { toast } from "@/lib/client/toast";
-import { fmtTime } from "@/lib/format";
+import { fmtShortDate, fmtTime } from "@/lib/format";
 import type { FlagView, Session } from "@/lib/client/types";
 
 type Tab = "open" | "mine" | "all";
@@ -80,7 +80,7 @@ export function Worklist() {
       {data?.sync.failing ? (
         <div className="mt-4 rounded-[14px] bg-[#fce4e5] px-4 py-3 text-[0.9rem] text-[#8f1d24]" role="alert" data-testid="sync-failing">
           <span className="font-semibold">Sensor Bio sync is failing</span>
-          {data.sync.since ? ` since ${fmtTime(data.sync.since)}` : ""}
+          {data.sync.since ? ` since ${fmtShortDate(data.sync.since)} ${fmtTime(data.sync.since)}` : ""}
           {data.sync.error ? ` (${data.sync.error})` : ""}. Real bands&apos; new nights are not arriving, so their quiet is not real.{" "}
           <Link href="/care/system" className="font-semibold text-[#8f1d24] underline">
             System

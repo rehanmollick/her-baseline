@@ -1,5 +1,7 @@
 // Read models: what the console and her app show, assembled from the database.
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { Night, NightResult } from "../types";
 import { db } from "./db";
 import { readSettings } from "./settings";
@@ -309,6 +311,8 @@ export const SILENT_AFTER_MS = 36 * 3600_000;
 /** Is the Sensor Bio integration itself failing? The last three finished pulls all failed, across bands.
  * Then real bands' new nights are not arriving, and the care team must not read that as quiet. */
 export function syncHealth(): { failing: boolean; since: number | null; error: string | null } {
+  // no Sensor Bio key here (dev, CI, a demo): there is no integration to be failing
+  if (!process.env.SENSORBIO_API_KEY && !existsSync(join(process.cwd(), "..", ".env"))) return { failing: false, since: null, error: null };
   const runs = db().prepare("SELECT finished_at, ok, error FROM sync_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 3").all() as { finished_at: number; ok: number; error: string | null }[];
   if (runs.length < 3 || runs.some((r) => r.ok)) return { failing: false, since: null, error: null };
   const lastOk = db().prepare("SELECT MAX(finished_at) AS t FROM sync_runs WHERE ok = 1").get() as { t: number | null };

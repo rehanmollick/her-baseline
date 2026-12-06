@@ -47,7 +47,7 @@ export default function Trends() {
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today + "T12:00:00Z") - (6 - i) * 86400_000).toISOString().slice(0, 10));
   return (
     <main data-testid="trends">
-      <Header eyebrow={last && now && now - last.t > 36 * 3600_000 ? `Through the ${nightLabel(last.date).replace("Night", "night")}` : "Last 14 nights"} title="Trends" />
+      <Header eyebrow={me.patient.kind === "real" && last && now && now - last.t > 36 * 3600_000 ? `Through the ${nightLabel(last.date).replace("Night", "night")}` : "Last 14 nights"} title="Trends" />
       {last ? (
         // the same calm sentence Today uses for this night, so "lower than your usual" never stands alone
         <p className="mt-1 px-6 text-[15px] text-ink-2" data-testid="trends-summary">
