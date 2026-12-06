@@ -22,7 +22,7 @@ Newest first.
    - The notification test reports failures.
    - The session cookie is Secure on https, verified live.
 - **The reviewer checked and found correct:** the outcome screen's urgency modes, the what-to-say sentences, temperature units, ownership checks on every `/api/me` route, and clinician-only routes.
-- **The whole suite against the live URL:** 37 of 37. Totals: e2e 38, unit 51, engine 80.
+- **The whole suite against the live URL:** 37 of 37. Totals: e2e 38, unit 51, engine 79.
 
 ## Sun Dec 6, 2:55 AM CT: fixes from an independent code review
 A fresh review of `lib/server` and the API routes (by a separate agent that didn't see my reasoning) reported seven bugs and three smaller ones. I checked each against the code, fixed it, and added a test; where it made sense, I confirmed the test fails on the old code.
