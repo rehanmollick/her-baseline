@@ -2,6 +2,31 @@
 
 Newest first.
 
+## Sat Dec 5, 11:05 PM CT: a real product (A and B)
+- **Two apps, no demo scaffolding:**
+  - `/app` is her installable app: manifest, icons, service worker, full screen with no drawn frame. It has sign-in (Maya, Priya, or the team wearer R-01), tabs for Today, Trends, Check-ins and Care team, plus Settings with consent that persists. The check-in, cuff, thermometer, outcome ("what to say"), mood, log-a-reading and message flows moved in.
+  - `/care` is the clinician console:
+    - sign-in;
+    - a worklist of flags (watch, check-in, routed) moving new → acknowledged → called → resolved, assignable, with notes;
+    - a patient list with search, filter and sort, and Sensor Bio sync;
+    - a patient chart with Overview, Signal, Timeline and Check-ins tabs;
+    - live updates, with a toast when a patient responds.
+- **SQLite** (`node:sqlite`, `data/app.db`): patients, nights, checkins, readings, flags, notes, events, sync_runs, push_subs. It survives restarts.
+- **One ingestion path, `POST /api/ingest`** (service token): it stores the nights, re-scores the patient with the unchanged engine in a long-lived Python worker, then turns new results into flags, check-ins and events.
+  - The Sensor Bio sync (on demand, and every 6 h) posts there.
+  - The simulator service (`engine/herbaseline/simulator.py`) posts there too.
+  - First start seeds the real bands from `engine/seed/real_nights.json` (full precision) through the same function.
+- **Removed:** the demo clock, story mode, captions, the landing page, the old pages and their components.
+- **Tests:**
+  - Engine: 75 pass.
+  - Unit: 25 pass, including new ingest tests for engine results, idempotency, validation, check-in → rules → flag, worklist states, and data surviving a restart.
+  - e2e: 12 new specs, run against a production build with its own database.
+    - The three cuff readings run through simulator → engine → phone → console within 1 s.
+    - Acknowledge, call and resolve show on her phone; mastitis paths; a self-logged severe reading; auth and privacy; the real wearer's history; search and filter; consent persistence; the manifest.
+  - The old e2e specs tested the removed demo UI and were replaced by these.
+- **Bug found by the new tests:** a severe cuff reading after symptoms had already routed "call today" could not escalate. A blood pressure check-in now keeps accepting readings, and a more urgent one re-raises the flag.
+- **Simulator time:** a reset leaves 4 nights of headroom before today, so "advance" plays real nights in order and never posts a night later than last night.
+
 ## Sat Dec 5, 10:20 PM CT: items 4 to 9 done
 - **4. Her app, every day.** Below the orb:
   - Last night in plain words ("Heart rate, breathing and temperature looked like you."). A quiet watch is never hinted at.

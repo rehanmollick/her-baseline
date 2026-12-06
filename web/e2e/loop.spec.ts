@@ -1,97 +1,113 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { scenarioToCheckin, signIn, twoSides } from "./helpers";
 
-// The loop, both sides live. Her phone and the care-team page are two separate browser pages that
-// share nothing but the server. Whatever she enters must show on the care-team page within a
-// second, and different cuff readings must give different outcomes, decided by the rules.
-
-const SHOTS = process.env.SHOTS ?? "";
-const central = (local: string) => Date.parse(local + ":00Z") + 6 * 3600 * 1000;
-
-async function api(page: Page, body: unknown) {
-  const r = await page.request.post("/api/live", { data: body });
-  expect(r.ok()).toBeTruthy();
-}
-
-async function setup(page: Page, patient: string, local: string) {
-  await api(page, { op: "reset", patient });
-  await api(page, { op: "clock", t: central(local), playing: false });
-}
-
-async function shot(page: Page, name: string) {
-  if (!SHOTS) return;
-  await page.waitForTimeout(1000); // let the transitions settle
-  await page.screenshot({ path: `${SHOTS}/${name}.png` });
-}
-
-/** She opens the check-in from the notification and answers every question. */
-async function answerAll(phone: Page, yesIds: number[] = []) {
-  await expect(phone.getByTestId("notification")).toBeVisible();
-  await phone.getByTestId("notification").click();
-  await phone.getByTestId("intro-start").click();
-  for (let i = 0; i < 12; i++) {
-    const q = phone.getByTestId("question-text");
-    if (!(await q.isVisible().catch(() => false))) break;
-    await phone.getByTestId(yesIds.includes(i) ? "answer-yes" : "answer-no").click();
-    await phone.waitForTimeout(80);
-  }
-}
-
-async function reading(phone: Page, sys: number, dia: number) {
-  await phone.getByTestId("cuff-start").click();
-  await phone.getByTestId("cuff-sys").fill(String(sys));
-  await phone.getByTestId("cuff-dia").fill(String(dia));
-  await phone.getByTestId("cuff-save").click();
-}
+// The whole loop on the real pipeline: the simulator posts nights to /api/ingest, the engine opens a
+// check-in, she answers on her phone, the rules route it, and the care console updates live.
 
 const CASES = [
-  { name: "normal", readings: [[118, 76], [116, 75]], outcome: "clear", status: "reassured", pill: "Stood down", phoneTitle: "Your readings look good" },
-  { name: "same-day", readings: [[150, 95], [148, 94]], outcome: "today", status: "routed", pill: "Call today", phoneTitle: "Call your care team today" },
-  { name: "call-now", readings: [[165, 110]], outcome: "now", status: "routed", pill: "Call now", phoneTitle: "Call your care team now" },
+  { name: "in range", readings: [[118, 76], [116, 75]], outcome: "clear", flag: "resolved" },
+  { name: "above range", readings: [[150, 95], [148, 94]], outcome: "today", flag: "new" },
+  { name: "severe", readings: [[165, 110]], outcome: "now", flag: "new" },
 ] as const;
 
 for (const c of CASES) {
-  test(`blood pressure loop: ${c.readings.map((r) => r.join("/")).join(", ")} -> ${c.pill}`, async ({ browser }) => {
-    const ctxA = await browser.newContext({ viewport: { width: 520, height: 1000 } });
-    const ctxB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    const phone = await ctxA.newPage();
-    const care = await ctxB.newPage();
-    await setup(care, "S-02", "2026-12-01T07:30");
-    await care.goto("/patient/S-02");
-    await phone.goto("/mother?patient=S-02");
-    await expect(care.getByTestId("status-pill")).toHaveText("Check-in sent");
-    await expect(phone.getByTestId("her-app")).toHaveAttribute("data-status", "checkin");
-
-    await answerAll(phone);
-    // her answers reach the care team at once
-    await expect(care.locator('[data-step="answers"]')).toHaveAttribute("data-done", "1", { timeout: 1000 });
-    await expect(care.getByTestId("status-pill")).toHaveText("Waiting for cuff", { timeout: 1000 });
-
-    for (const [i, [s, d]] of c.readings.entries()) {
-      await reading(phone, s, d);
-      await expect(care.locator(`[data-step="cuff${i}"]`)).toContainText(`${s}/${d}`, { timeout: 1000 });
+  test(`preeclampsia: cuff ${c.readings.map((r) => r.join("/")).join(", ")} -> ${c.outcome}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const { phone, care, close } = await twoSides(browser, "S-02");
+    await scenarioToCheckin(care.request, "S-02", "preeclampsia");
+    await care.goto("/care");
+    const row = care.locator('[data-patient="S-02"]').first();
+    await expect(row).toHaveAttribute("data-kind", "checkin");
+    await phone.goto("/app");
+    await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "checkin");
+    await phone.getByTestId("checkin-start").click();
+    await phone.getByTestId("intro-start").click();
+    while (await phone.getByTestId("answer-no").isVisible().catch(() => false)) {
+      await phone.getByTestId("answer-no").click();
+      await phone.waitForTimeout(80);
+    }
+    for (const [s, d] of c.readings) {
+      await phone.getByTestId("cuff-start").click();
+      await phone.getByTestId("cuff-sys").fill(String(s));
+      await phone.getByTestId("cuff-dia").fill(String(d));
+      await phone.getByTestId("cuff-save").click();
     }
     await expect(phone.getByTestId("result")).toHaveAttribute("data-outcome", c.outcome);
-    await expect(phone.getByTestId("result-title")).toHaveText(c.phoneTitle);
-    await expect(care.getByTestId("patient-detail")).toHaveAttribute("data-status", c.status, { timeout: 1000 });
-    await expect(care.getByTestId("status-pill")).toHaveText(c.pill, { timeout: 1000 });
-    await shot(phone, `bp-${c.name}-phone`);
-    await shot(care, `bp-${c.name}-care`);
-
-    if (c.status === "routed") {
-      // the care team acts; her phone shows it
-      await care.getByTestId("ack").click();
-      await expect(care.getByTestId("status-pill")).toHaveText("Acknowledged", { timeout: 1000 });
-      await expect(phone.getByTestId("her-app")).toHaveAttribute("data-mode", "seen", { timeout: 1000 });
-      await phone.getByTestId("result-done").click();
-      await expect(phone.getByTestId("care-message")).toContainText("has seen this", { timeout: 1000 });
-      await care.getByTestId("resolve").click();
-      await expect(care.getByTestId("status-pill")).toHaveText("Resolved", { timeout: 1000 });
-      await expect(phone.getByTestId("her-app")).toHaveAttribute("data-mode", "closed", { timeout: 1000 });
-      await expect(phone.getByTestId("care-message")).toContainText("closed this", { timeout: 1000 });
-      await shot(phone, `bp-${c.name}-phone-resolved`);
-      await shot(care, `bp-${c.name}-care-resolved`);
-    }
-    await ctxA.close();
-    await ctxB.close();
+    if (c.outcome !== "clear") await expect(phone.getByTestId("what-to-say")).toBeVisible();
+    // the console, live, within a second
+    if (c.flag === "resolved") await expect(care.locator('[data-patient="S-02"]')).toHaveCount(0, { timeout: 1000 });
+    else await expect(care.locator('[data-patient="S-02"]').first()).toHaveAttribute("data-kind", "routed", { timeout: 1000 });
+    if (c.outcome !== "clear") await expect(care.getByTestId("toast").first()).toBeVisible({ timeout: 1000 });
+    await close();
   });
 }
+
+test("the care team acknowledges, calls and resolves; her phone shows each", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { phone, care, close } = await twoSides(browser, "S-02");
+  const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
+  await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
+  await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
+  await care.goto("/care/patients/S-02");
+  await expect(care.getByTestId("patient-chart")).toHaveAttribute("data-status", "routed");
+  await phone.goto("/app");
+  await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "now");
+  const card = care.locator('[data-testid^="flag-card-"][data-kind="routed"]').first();
+  await card.getByTestId("assign").selectOption("jlee");
+  await card.getByTestId("note-input").fill("Called, booked for BP check this afternoon");
+  await card.getByTestId("note-add").click();
+  await expect(card.getByTestId("notes")).toContainText("BP check");
+  await card.getByTestId("ack").click();
+  await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "seen", { timeout: 1000 });
+  await expect(phone.getByTestId("care-message")).toContainText("has seen this");
+  await card.getByTestId("called").click();
+  await card.getByTestId("resolve").click();
+  await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "closed", { timeout: 1000 });
+  // the worklist keeps the history
+  await care.goto("/care");
+  await care.getByTestId("tab-all").click();
+  await expect(care.locator('[data-patient="S-02"][data-status="resolved"]').first()).toBeVisible();
+  await close();
+});
+
+test("mastitis: breast pain routes the same day; a rough night stands down", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { phone, care, close } = await twoSides(browser, "S-01");
+  await scenarioToCheckin(care.request, "S-01", "mastitis");
+  await phone.goto("/app");
+  await phone.getByTestId("checkin-start").click();
+  await phone.getByTestId("intro-start").click();
+  let first = true;
+  while (await phone.getByTestId("answer-no").isVisible().catch(() => false)) {
+    await phone.getByTestId(first ? "answer-yes" : "answer-no").click();
+    first = false;
+    await phone.waitForTimeout(80);
+  }
+  await phone.getByTestId("temp-skip").click();
+  await expect(phone.getByTestId("result")).toHaveAttribute("data-outcome", "today");
+  // again, with one tap
+  await scenarioToCheckin(care.request, "S-01", "mastitis");
+  await phone.goto("/app");
+  await phone.getByTestId("checkin-start").click();
+  await phone.getByTestId("rough-night").click();
+  await expect(phone.getByTestId("result")).toHaveAttribute("data-outcome", "clear");
+  await close();
+});
+
+test("a severe reading she logs on her own routes to the care team", async ({ page }) => {
+  await page.request.post("/api/presenter", { data: { op: "reset" }, timeout: 120_000 });
+  await signIn(page, "mother", "S-02");
+  await page.goto("/app/log");
+  await page.getByTestId("cuff-sys").fill("128");
+  await page.getByTestId("cuff-dia").fill("82");
+  await page.getByTestId("cuff-save").click();
+  await expect(page.getByTestId("logged-title")).toHaveText("Take one more reading");
+  await page.getByTestId("log-again").click();
+  await page.getByTestId("cuff-sys").fill("166");
+  await page.getByTestId("cuff-dia").fill("112");
+  await page.getByTestId("cuff-save").click();
+  await expect(page.getByTestId("result")).toHaveAttribute("data-outcome", "now");
+  await signIn(page, "clinician", "apatel");
+  const flags = await (await page.request.get("/api/flags")).json();
+  expect(flags.flags.some((f: { patient: string; kind: string; reason: string }) => f.patient === "S-02" && f.kind === "routed" && f.reason.includes("166/112"))).toBeTruthy();
+});

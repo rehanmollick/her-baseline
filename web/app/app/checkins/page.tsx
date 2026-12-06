@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { Empty, Header, ScreenSkeleton } from "@/components/app/common";
+import { useMe } from "@/components/app/MotherShell";
+import { fmtShortDate, fmtTime } from "@/lib/format";
+import type { CheckinView } from "@/lib/client/types";
+
+const TITLE: Record<string, string> = { hypertensive: "Blood pressure check", infection: "How are you feeling?", hemorrhage: "Bleeding check", heart_failure: "Breathing and swelling", general: "How are you feeling?" };
+
+function outcomeChip(c: CheckinView): { text: string; cls: string } {
+  if (c.status === "open") return { text: "Waiting for you", cls: "bg-[#fde8dc] text-[#a3441a]" };
+  if (c.status === "waiting") return { text: "Needs a reading", cls: "bg-[#fde8dc] text-[#a3441a]" };
+  if (c.status === "reassured") return { text: "All clear", cls: "bg-[#e7f3ec] text-[#23704f]" };
+  if (c.status === "expired") return { text: "Closed", cls: "bg-black/[0.05] text-muted" };
+  const u = c.outcome?.emergency_first ? "Call 911" : c.outcome?.urgency === "now" ? "Called now" : "Call today";
+  return { text: u, cls: "bg-[#fce4e5] text-[#b4232b]" };
+}
+
+export default function Checkins() {
+  const { me } = useMe();
+  if (!me) return <ScreenSkeleton />;
+  return (
+    <main data-testid="checkins">
+      <Header eyebrow="From your band" title="Check-ins" />
+      <div className="mt-5 space-y-2.5 px-5">
+        {me.checkins.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes." />}
+        {me.checkins.map((c) => {
+          const chip = outcomeChip(c);
+          const open = c.status === "open" || c.status === "waiting";
+          const body = (
+            <div className="flex items-center gap-3 rounded-[22px] bg-white p-4 ring-1 ring-black/[0.05]">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold text-ink">{TITLE[c.kind] ?? "Check-in"}</span>
+                <span className="tnum block text-[13px] text-muted">
+                  {fmtShortDate(c.sentAt)} {fmtTime(c.sentAt)}
+                  {c.readings.length ? ` · ${c.readings.map((r) => `${r.systolic}/${r.diastolic}`).join(", ")}` : ""}
+                  {c.temperatureC ? ` · ${c.temperatureC.toFixed(1)}°C` : ""}
+                </span>
+              </span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${chip.cls}`}>{chip.text}</span>
+            </div>
+          );
+          return open ? (
+            <Link key={c.id} href={`/app/checkin/${c.id}`} className="block no-underline" data-testid={`checkin-${c.id}`}>
+              {body}
+            </Link>
+          ) : (
+            <div key={c.id} data-testid={`checkin-${c.id}`}>
+              {body}
+            </div>
+          );
+        })}
+      </div>
+    </main>
+  );
+}

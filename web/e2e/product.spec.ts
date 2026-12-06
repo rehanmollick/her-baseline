@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test("ingest refuses anything without the service token", async ({ request }) => {
+  const r = await request.post("/api/ingest", { data: { patient: "S-02", source: "simulator", nights: [{ date: "2026-12-01", end_ms: 1 }] } });
+  expect(r.status()).toBe(401);
+});
+
+test("both apps need sign-in, and a mother never sees another mother or a watch", async ({ page }) => {
+  expect((await page.request.get("/api/patients")).status()).toBe(401);
+  await signIn(page, "mother", "R-01");
+  expect((await page.request.get("/api/patients")).status()).toBe(401);
+  const me = await (await page.request.get("/api/me")).json();
+  expect(me.patient.id).toBe("R-01");
+  expect(me.flags.every((f: { kind: string }) => f.kind !== "watch")).toBeTruthy();
+  expect(me.events.every((e: { type: string }) => !["watch_opened", "note", "night"].includes(e.type))).toBeTruthy();
+});
+
+test("the real wearer's two weeks, with the engine's reasoning on his rough nights", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  const d = await (await page.request.get("/api/patients/R-01")).json();
+  expect(d.patient.kind).toBe("real");
+  expect(d.nights.length).toBeGreaterThanOrEqual(14);
+  const by = Object.fromEntries(d.nights.map((n: { date: string; result: { level: number; grade: string } }) => [n.date, n.result]));
+  expect([by["2026-11-26"].level, by["2026-11-26"].grade]).toEqual([1, "mild"]); // night of Nov 25: a few drinks
+  expect([by["2026-11-29"].level, by["2026-11-29"].grade]).toEqual([1, "strong"]); // night of Nov 28: drive, workout
+  expect(by["2026-12-02"].level).toBe(0); // a rough night that stays quiet
+  const nightEvents = d.events.filter((e: { type: string }) => e.type === "night");
+  expect(nightEvents.length).toBeGreaterThanOrEqual(14);
+  await page.goto("/care/patients/R-01?tab=timeline");
+  await expect(page.getByTestId("timeline")).toContainText("Night scored");
+});
+
+test("patients: search, filter and sort", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care/patients");
+  await page.getByTestId("search").fill("maya");
+  await expect(page.locator('[data-testid^="patient-"]')).toHaveCount(1);
+  await page.getByTestId("search").fill("");
+  await page.getByTestId("pfilter-real").click();
+  await expect(page.locator('[data-testid^="patient-R-"]')).toHaveCount(8);
+  await expect(page.locator('[data-testid^="patient-S-"]')).toHaveCount(0);
+});
+
+test("her app: tabs, settings and consent persist", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "mother", "S-01");
+  await page.goto("/app");
+  await expect(page.getByTestId("tabs")).toBeVisible();
+  for (const [tab, id] of [["Trends", "trends"], ["Check-ins", "checkins"], ["Care team", "care-tab"]]) {
+    await page.getByTestId("tabs").getByText(tab).click();
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+  await page.goto("/app/settings");
+  await page.getByTestId("consent-mood").click();
+  await page.reload();
+  await expect(page.getByTestId("consent-mood")).toHaveAttribute("aria-checked", "false");
+  await page.getByTestId("consent-mood").click();
+});
+
+test("the installable app: manifest and icons", async ({ request }) => {
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.display).toBe("standalone");
+  expect(m.start_url).toBe("/app");
+  expect((await request.get("/icons/192")).headers()["content-type"]).toContain("image/png");
+  expect((await request.get("/sw.js")).ok()).toBeTruthy();
+});

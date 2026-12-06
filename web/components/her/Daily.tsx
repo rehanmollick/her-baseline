@@ -57,13 +57,14 @@ export function herNightWords(n: Night): string {
   return "Nothing for you to do today.";
 }
 
-export function LastNightCard({ night, onOpen }: { night: Night; onOpen: () => void }) {
+export function LastNightCard({ night, onOpen, now }: { night: Night; onOpen: () => void; now?: number }) {
+  const stale = now ? now - night.t > 36 * 3600_000 : false;
   const temp = night.result.signals.find((s) => s.key === "temp");
   return (
     <button type="button" onClick={onOpen} className="block w-full cursor-pointer text-left" data-testid="last-night">
       <Card>
         <div className="flex items-baseline justify-between">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Last night</span>
+          <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{stale ? "Latest night" : "Last night"}</span>
           <span className="text-[13px] text-muted">{fmtShortDate(night.t)}</span>
         </div>
         <p className="mt-1.5 text-[17px] font-medium leading-snug text-ink" data-testid="last-night-words">
@@ -194,7 +195,7 @@ export const QUICK_MESSAGES = ["Can someone call me?", "I have a question about 
 export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => void; onClose: () => void }) {
   const [sent, setSent] = useState<string | null>(null);
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="message-sheet">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
         {sent ? (
@@ -234,7 +235,7 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => vo
 export function NightSheet({ night, onClose }: { night: Night; onClose: () => void }) {
   const r = night.result;
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="night-sheet">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
         <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{fmtShortDate(night.t)}</div>

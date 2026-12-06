@@ -1,0 +1,82 @@
+"use client";
+
+import { MoodFace } from "@/components/her/Daily";
+import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
+import type { EventView } from "@/lib/client/types";
+
+const DOT: Record<string, string> = { engine: "#80848c", rules: "#e5484d", her: "#3fa37c" };
+
+function text(e: EventView): string {
+  const d = e.data ?? {};
+  switch (e.type) {
+    case "night":
+      return `Night scored: ${d.level ? `level ${d.level}, ${String(d.reason ?? d.headline)}` : String(d.headline ?? "within her usual range")}`;
+    case "watch_opened":
+      return `Quiet watch opened: ${d.reason}`;
+    case "checkin_sent":
+      return `Check-in sent to her phone: ${d.reason}`;
+    case "checkin_expired":
+      return "Check-in lapsed: she was back in range before answering";
+    case "checkin_answered":
+      return d.quick === "rough_night" ? "She answered with one tap: rough night, she's fine" : `She answered the check-in${Object.values((d.answers as Record<string, boolean>) ?? {}).some(Boolean) ? " (with symptoms)" : " (no symptoms)"}${d.temperature_c ? `, ${d.temperature_c} °C` : ""}`;
+    case "reading":
+      return `Cuff ${d.systolic}/${d.diastolic}${d.checkin ? "" : ", logged on her own"}`;
+    case "routed":
+      return `Rules routed: ${d.route}`;
+    case "acknowledged":
+      return `${e.actorName ?? e.actor} acknowledged`;
+    case "called":
+      return `${e.actorName ?? e.actor} called her`;
+    case "resolved":
+      return e.actor === "engine" || e.actor === "rules" ? `Closed: ${d.resolution}` : `${e.actorName ?? e.actor} resolved${d.resolution ? `: ${d.resolution}` : d.note ? `: ${d.note}` : ""}`;
+    case "assigned":
+      return `${e.actorName ?? e.actor} assigned the flag`;
+    case "note":
+      return `${e.actorName ?? e.actor}: ${d.text}`;
+    case "mood":
+      return "How she feels today";
+    case "message":
+      return `She wrote: “${d.text}”`;
+    case "settings":
+      return "She changed her settings";
+    default:
+      return e.type;
+  }
+}
+
+export function Timeline({ events }: { events: EventView[] }) {
+  const days: { key: string; t: number; items: EventView[] }[] = [];
+  for (const e of events) {
+    const k = localDateKey(e.t);
+    const last = days[days.length - 1];
+    if (last?.key === k) last.items.push(e);
+    else days.push({ key: k, t: e.t, items: [e] });
+  }
+  if (!events.length) return <p className="py-10 text-center text-muted">Nothing yet.</p>;
+  return (
+    <div className="space-y-6" data-testid="timeline">
+      {days.map((d) => (
+        <section key={d.key}>
+          <div className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">{fmtShortDate(d.t)}</div>
+          <ol className="space-y-0">
+            {d.items.map((e) => (
+              <li key={e.id} className="flex items-start gap-3 border-l border-black/[0.08] py-1.5 pl-4" data-testid={`event-${e.type}`}>
+                <span className="-ml-[21px] mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-[#f6f5f1]" style={{ background: DOT[e.actor] ?? "#5b54d6" }} />
+                <span className="tnum w-[64px] shrink-0 text-[0.8rem] text-muted">{fmtTime(e.t)}</span>
+                <span className={`min-w-0 text-[0.9rem] ${e.type === "night" && !e.data?.level ? "text-muted" : "text-ink"}`}>
+                  {e.type === "mood" ? (
+                    <span className="inline-flex items-center gap-2">
+                      {text(e)} <MoodFace v={Number(e.data?.value)} size={18} />
+                    </span>
+                  ) : (
+                    text(e)
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}

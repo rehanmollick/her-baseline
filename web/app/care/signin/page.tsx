@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import { api, useApi } from "@/lib/client/api";
+
+export default function SignIn() {
+  const { data } = useApi<{ accounts: { clinicians: { id: string; name: string; title: string }[] } }>("/api/session", { live: false });
+  const [busy, setBusy] = useState<string | null>(null);
+  return (
+    <main className="flex min-h-[100dvh] items-center justify-center bg-[#f6f5f1] px-6" data-testid="care-signin">
+      <div className="w-full max-w-[420px]">
+        <div className="font-title text-[2.2rem] leading-none">Her Baseline</div>
+        <div className="mt-1 text-[0.95rem] text-muted">Care console · sign in</div>
+        <div className="mt-8 space-y-2">
+          {(data?.accounts.clinicians ?? []).map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              disabled={busy !== null}
+              data-testid={`clinician-${c.id}`}
+              onClick={async () => {
+                setBusy(c.id);
+                await api("/api/session", { body: { role: "clinician", id: c.id } });
+                window.location.assign("/care");
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-[16px] bg-white px-4 py-3.5 text-left ring-1 ring-black/[0.06] hover:ring-black/15 disabled:opacity-60"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#eeedfb] text-[0.9rem] font-semibold text-[#3f39b0]">{c.name.split(" ").map((w) => w[0]).join("")}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{c.name}</span>
+                <span className="block text-[0.85rem] text-muted">{c.title}</span>
+              </span>
+            </button>
+          ))}
+          {!data ? [0, 1, 2].map((i) => <div key={i} className="h-[66px] animate-pulse rounded-[16px] bg-black/[0.04]" />) : null}
+        </div>
+      </div>
+    </main>
+  );
+}

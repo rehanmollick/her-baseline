@@ -54,7 +54,7 @@ function smooth(pts: [number, number][]): string {
   return d;
 }
 
-export function HeroChart({ patient, t, start: start0, end, height = 340 }: { patient: Patient; t: number; start: number; end: number; height?: number }) {
+export function HeroChart({ patient, t, start: start0, end, height = 340 }: { patient: Pick<Patient, "nights" | "source">; t: number; start: number; end: number; height?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>(1000);
   // narrow screens: fewer nights, so each one still reads
   const start = width < 600 ? Math.max(start0, end - 8 * DAY_MS) : start0;

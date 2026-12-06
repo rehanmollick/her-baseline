@@ -54,7 +54,6 @@ RULES = [
 ]
 FILES = [
     "README.md", "docs/pitch.md", "docs/devpost.md", "docs/video-narration.md",
-    "web/scripts/demo-video.mjs", "web/app/limitations/page.tsx",
 ]
 
 bad = []

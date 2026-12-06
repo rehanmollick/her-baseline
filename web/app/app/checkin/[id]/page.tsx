@@ -1,0 +1,143 @@
+"use client";
+
+// A check-in the engine sent her: questions one at a time (a red-flag yes ends them at once),
+// a thermometer reading if she has one (infection), then the cuff if the check-in needs it.
+// The server runs the rules on every answer and reading; this page only shows what they decided.
+
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useMe } from "@/components/app/MotherShell";
+import { Outcome, type OutcomeView } from "@/components/app/Outcome";
+import { BigButton, Calling, Cuff, Intro, Question, Rest, Shell } from "@/components/app/screens";
+import { ScreenSkeleton } from "@/components/app/common";
+import { api } from "@/lib/client/api";
+import { RULES } from "@/lib/rules";
+import type { Answers, CheckinKind } from "@/lib/types";
+
+const CHIP: Record<string, string> = {
+  breast_pain: "Breast pain", breast_red: "Red, warm spot", fever_chills: "Fever or chills", uterine: "Belly pain", very_unwell: "Very unwell",
+  breathless: "Short of breath", wound: "Wound worse", headache: "Headache", vision: "Vision changes", swelling: "Swelling", upper_pain: "Upper belly pain",
+};
+
+type Step = { k: "intro" } | { k: "q"; i: number } | { k: "temp" } | { k: "rest"; n: number } | { k: "cuff"; n: number } | { k: "out"; o: OutcomeView } | { k: "calling"; who: "care" | "911" };
+
+export default function CheckinFlow() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { me, reload } = useMe();
+  const c = me?.checkins.find((x) => String(x.id) === id) ?? null;
+  const [step, setStep] = useState<Step | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [busy, setBusy] = useState(false);
+  if (!me) return <ScreenSkeleton />;
+  if (!c) return <Shell onBack={() => router.push("/app")}><p className="mt-10 text-[17px] text-muted">This check-in is no longer open.</p></Shell>;
+  const kind = c.kind as CheckinKind;
+  const spec = RULES.checkins[kind];
+  const needsCuff = Boolean(spec.needs_cuff);
+  const closed = !["open", "waiting"].includes(c.status);
+  const cur: Step = step ?? (closed ? { k: "out", o: { ...(c.outcome ?? { status: c.status, urgency: null, route: null, criterion: null }), status: c.status } } : c.status === "waiting" ? { k: "rest", n: c.readings.length + 1 } : { k: "intro" });
+  const chips = [...Object.keys(c.answers ?? answers).filter((k) => (c.answers ?? answers)[k] && CHIP[k]).map((k) => CHIP[k]), ...c.readings.map((r) => `${r.systolic}/${r.diastolic}`)];
+
+  const submit = async (full: Answers, extra: { temperature_c?: number | null; quick?: string } = {}) => {
+    setBusy(true);
+    const o = await api<OutcomeView>(`/api/me/checkins/${c.id}`, { body: { answers: full, ...extra } });
+    setBusy(false);
+    reload();
+    if (o.status === "waiting" && needsCuff) setStep({ k: "rest", n: 1 });
+    else setStep({ k: "out", o });
+  };
+  const answer = (i: number, yes: boolean) => {
+    const q = spec.questions[i];
+    const next = { ...answers, [q.id]: yes };
+    setAnswers(next);
+    const urgent = yes && spec.routing.some((r) => r.urgency === "now" && r.when_any_group.includes(q.group));
+    if (i + 1 < spec.questions.length && !urgent) return setStep({ k: "q", i: i + 1 });
+    const full: Answers = {};
+    for (const qq of spec.questions) full[qq.id] = Boolean(next[qq.id]);
+    if (kind === "infection" && !urgent) {
+      setAnswers(full);
+      return setStep({ k: "temp" });
+    }
+    void submit(full);
+  };
+  const reading = async (sys: number, dia: number, n: number) => {
+    setBusy(true);
+    const o = await api<OutcomeView>("/api/me/readings", { body: { systolic: sys, diastolic: dia, checkin: c.id } });
+    setBusy(false);
+    reload();
+    if (o.status === "waiting") setStep({ k: "rest", n: n + 1 });
+    else setStep({ k: "out", o });
+  };
+
+  return (
+    <main data-testid="checkin-flow" data-kind={kind} className="min-h-[100dvh]">
+      <div key={JSON.stringify(cur).slice(0, 40)} className="hb-screen min-h-[100dvh]">
+        {cur.k === "intro" ? (
+          <div className="h-[100dvh]">
+            <Intro title={spec.title} needsCuff={needsCuff} onStart={() => setStep({ k: "q", i: 0 })} onBack={() => router.push("/app")} onRough={needsCuff ? null : () => void submit({}, { quick: "rough_night" })} />
+          </div>
+        ) : cur.k === "q" ? (
+          <div className="h-[100dvh]">
+            <Question i={cur.i} total={spec.questions.length} text={spec.questions[cur.i].text} onAnswer={(y) => answer(cur.i, y)} onBack={() => setStep(cur.i === 0 ? { k: "intro" } : { k: "q", i: cur.i - 1 })} />
+          </div>
+        ) : cur.k === "temp" ? (
+          <Thermometer busy={busy} onSave={(tc) => void submit(answers, { temperature_c: tc })} onBack={() => setStep({ k: "q", i: spec.questions.length - 1 })} />
+        ) : cur.k === "rest" ? (
+          <div className="h-[100dvh]">
+            <Rest n={cur.n} prev={c.readings} onReady={() => setStep({ k: "cuff", n: cur.n })} onBack={() => router.push("/app")} />
+          </div>
+        ) : cur.k === "cuff" ? (
+          <div className="h-[100dvh]">
+            <Cuff n={cur.n} onSave={(s, d) => void reading(s, d, cur.n)} onBack={() => setStep({ k: "rest", n: cur.n })} />
+          </div>
+        ) : cur.k === "calling" ? (
+          <div className="h-[100dvh]">
+            <Calling who={cur.who} onEnd={() => router.push("/app")} />
+          </div>
+        ) : (
+          <Outcome o={cur.o} chips={chips} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Thermometer({ onSave, onBack, busy }: { onSave: (c: number | null) => void; onBack: () => void; busy: boolean }) {
+  const [v, setV] = useState("");
+  const [unit, setUnit] = useState<"C" | "F">("F");
+  const n = Number(v);
+  const c = unit === "F" ? (n - 32) * (5 / 9) : n;
+  const valid = v !== "" && c > 34 && c < 43;
+  return (
+    <div className="h-[100dvh]">
+      <Shell
+        onBack={onBack}
+        footer={
+          <div className="space-y-2">
+            <BigButton onClick={() => valid && onSave(Math.round(c * 10) / 10)} disabled={!valid || busy} testid="temp-save">
+              Save temperature
+            </BigButton>
+            <BigButton tone="soft" onClick={() => onSave(null)} disabled={busy} testid="temp-skip">
+              No thermometer
+            </BigButton>
+          </div>
+        }
+      >
+        <div className="mt-4">
+          <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Optional</div>
+          <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">Do you have a temperature reading?</h2>
+        </div>
+        <div className="mt-8 flex items-end justify-center gap-3">
+          <input value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal" placeholder={unit === "F" ? "98.6" : "37.0"} className="tnum w-[180px] border-b-2 border-ink bg-transparent text-center text-[56px] font-semibold text-ink outline-none placeholder:text-black/15" data-testid="temp-input" />
+          <div className="mb-3 flex rounded-full bg-black/[0.05] p-1">
+            {(["F", "C"] as const).map((u) => (
+              <button key={u} type="button" onClick={() => setUnit(u)} className={`cursor-pointer rounded-full px-3 py-1 text-[15px] font-semibold ${unit === u ? "bg-white shadow-sm" : "text-muted"}`}>
+                °{u}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Shell>
+    </div>
+  );
+}

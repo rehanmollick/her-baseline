@@ -1,0 +1,261 @@
+"use client";
+
+// The screens of her check-ins and readings: one thing per screen, big type, big targets.
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Orb } from "@/components/her/Orb";
+
+export function Shell({ children, onBack, footer, step }: { children: ReactNode; onBack?: () => void; footer?: ReactNode; step?: { i: number; total: number } }) {
+  return (
+    <div className="flex h-full flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+10px)]">
+      <div className="flex h-10 items-center justify-between">
+        {onBack ? (
+          <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-black/5">
+            <svg width="20" height="20" viewBox="0 0 20 20">
+              <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ) : (
+          <span />
+        )}
+        {step ? (
+          <span className="flex gap-1.5" aria-label={`Question ${step.i + 1} of ${step.total}`}>
+            {Array.from({ length: step.total }, (_, k) => (
+              <span key={k} className="h-1.5 rounded-full transition-all duration-500" style={{ width: k === step.i ? 22 : 6, background: k <= step.i ? "var(--ink)" : "var(--hairline-strong)" }} />
+            ))}
+          </span>
+        ) : null}
+        <span className="w-10" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      {footer ? <div className="pt-4">{footer}</div> : null}
+    </div>
+  );
+}
+
+export function BigButton({ children, onClick, tone = "ink", testid, disabled }: { children: ReactNode; onClick: () => void; tone?: "ink" | "rose" | "honey" | "soft" | "white"; testid?: string; disabled?: boolean }) {
+  const bg = {
+    ink: "bg-ink text-white",
+    rose: "bg-[#e5484d] text-white shadow-[0_14px_30px_-12px_rgba(229,72,77,0.7)]",
+    honey: "bg-[#16171a] text-white",
+    soft: "bg-black/[0.05] text-ink",
+    white: "bg-white text-ink",
+  }[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      data-testid={testid}
+      className={`flex h-[60px] w-full cursor-pointer items-center justify-center gap-2 rounded-[20px] text-[17px] font-semibold transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35 ${bg}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+
+export function Chevron() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" className="shrink-0 text-muted">
+      <path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function PhoneIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
+    </svg>
+  );
+}
+
+
+export function Intro({ title, needsCuff, onStart, onBack, onRough }: { title: string; needsCuff: boolean; onStart: () => void; onBack: () => void; onRough: (() => void) | null }) {
+  return (
+    <Shell
+      onBack={onBack}
+      footer={
+        <div className="space-y-2">
+          <BigButton onClick={onStart} testid="intro-start">
+            Start
+          </BigButton>
+          {onRough ? (
+            <BigButton tone="soft" onClick={onRough} testid="rough-night">
+              Rough night, I&apos;m fine
+            </BigButton>
+          ) : null}
+        </div>
+      }
+    >
+      <div className="flex flex-1 flex-col justify-center">
+        <Orb tone="checkin" size={120} />
+        <h2 className="font-title mt-8 text-[36px] leading-[1.08] text-ink">{needsCuff ? "Let's check your blood pressure" : "How are you feeling?"}</h2>
+        <p className="mt-3 text-[17px] text-muted">{needsCuff ? "A few questions, then your cuff." : title.replace(/\.$/, "") + "."}</p>
+      </div>
+    </Shell>
+  );
+}
+
+export function Question({ i, total, text, onAnswer, onBack }: { i: number; total: number; text: string; onAnswer: (yes: boolean) => void; onBack: () => void }) {
+  return (
+    <Shell onBack={onBack} step={{ i, total }}>
+      <div className="flex flex-1 flex-col">
+        <h2 className="font-title mt-10 text-[33px] leading-[1.12] text-ink" data-testid="question-text">
+          {text}
+        </h2>
+        <div className="mt-auto grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => onAnswer(false)} data-testid="answer-no" className="h-[132px] cursor-pointer rounded-[26px] bg-white text-[22px] font-semibold text-ink ring-1 ring-black/10 transition-transform active:scale-[0.97]">
+            No
+          </button>
+          <button type="button" onClick={() => onAnswer(true)} data-testid="answer-yes" className="h-[132px] cursor-pointer rounded-[26px] bg-ink text-[22px] font-semibold text-white transition-transform active:scale-[0.97]">
+            Yes
+          </button>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+
+export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => void; onBack: () => void; prev: { systolic: number; diastolic: number }[] }) {
+  const total = n === 1 ? 300 : n === 2 ? 300 : 900;
+  const [left, setLeft] = useState(total);
+  useEffect(() => {
+    const id = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const frac = left / total;
+  const R = 92;
+  const C = 2 * Math.PI * R;
+  return (
+    <Shell
+      onBack={onBack}
+      footer={
+        <BigButton onClick={onReady} testid="cuff-start">
+          {left > 0 ? "I've rested" : "Take reading"}
+        </BigButton>
+      }
+    >
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <div className="relative grid h-[220px] w-[220px] place-items-center">
+          <svg width="220" height="220" className="absolute inset-0 -rotate-90">
+            <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(22,23,26,0.07)" strokeWidth="10" />
+            <circle cx="110" cy="110" r={R} fill="none" stroke="#5b54d6" strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ transition: "stroke-dashoffset 1s linear" }} />
+          </svg>
+          <div className="tnum text-[46px] font-semibold tracking-tight text-ink">
+            {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+          </div>
+        </div>
+        <h2 className="font-title mt-8 text-[34px] leading-tight text-ink">{n === 1 ? "Sit and rest" : n === 2 ? "One more reading" : "Rest, then repeat"}</h2>
+        <p className="mt-2 text-[17px] text-muted">{n === 1 ? "Feet flat, arm at heart level." : "Your first reading is saved."}</p>
+        {prev.length ? (
+          <div className="mt-5 flex gap-2">
+            {prev.map((c, k) => (
+              <span key={k} className="tnum rounded-full bg-black/[0.05] px-3 py-1 text-[15px] font-semibold text-ink-2">
+                {c.systolic}/{c.diastolic}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Shell>
+  );
+}
+
+export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number) => void; onBack: () => void; title?: string }) {
+  const [sys, setSys] = useState("");
+  const [dia, setDia] = useState("");
+  const [field, setField] = useState<"sys" | "dia">("sys");
+  const sysRef = useRef<HTMLInputElement>(null);
+  const diaRef = useRef<HTMLInputElement>(null);
+  const s = Number(sys);
+  const d = Number(dia);
+  const valid = s >= 60 && s <= 260 && d >= 30 && d <= 170 && s > d;
+  const press = (k: string) => {
+    const cur = field === "sys" ? sys : dia;
+    const set = field === "sys" ? setSys : setDia;
+    if (k === "del") return set(cur.slice(0, -1));
+    if (cur.length >= 3) return;
+    const v = cur + k;
+    set(v);
+    if (field === "sys" && v.length === 3) {
+      setField("dia");
+      diaRef.current?.focus();
+    }
+  };
+  const numField = (which: "sys" | "dia", value: string, setV: (v: string) => void, ref: React.RefObject<HTMLInputElement | null>, label: string) => (
+    <label className={`flex flex-1 flex-col items-center rounded-[24px] px-2 py-4 transition-colors ${field === which ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
+      <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
+      <input
+        ref={ref}
+        value={value}
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder={which === "sys" ? "120" : "80"}
+        data-testid={which === "sys" ? "cuff-sys" : "cuff-dia"}
+        onFocus={() => setField(which)}
+        onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 3))}
+        className="tnum w-full bg-transparent text-center text-[56px] font-semibold leading-none tracking-tight text-ink outline-none placeholder:text-black/15"
+      />
+      <span className="text-[13px] text-muted">mmHg</span>
+    </label>
+  );
+  return (
+    <Shell
+      onBack={onBack}
+      footer={
+        <BigButton onClick={() => valid && onSave(s, d)} disabled={!valid} testid="cuff-save">
+          Save reading
+        </BigButton>
+      }
+    >
+      <div className="mt-4">
+        <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{title ?? `Reading ${n}`}</div>
+        <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">What does your cuff say?</h2>
+      </div>
+      <div className="mt-6 flex items-stretch gap-2">
+        {numField("sys", sys, setSys, sysRef, "Top")}
+        <span className="font-title self-center text-[44px] text-black/20">/</span>
+        {numField("dia", dia, setDia, diaRef, "Bottom")}
+      </div>
+      <div className="mt-auto grid grid-cols-3 gap-1.5 pt-5" aria-hidden>
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k) =>
+          k === "" ? (
+            <span key="blank" />
+          ) : (
+            <button key={k} type="button" tabIndex={-1} onClick={() => press(k)} className="h-[52px] cursor-pointer rounded-[16px] text-[24px] font-medium text-ink transition-colors hover:bg-black/[0.04] active:bg-black/[0.08]">
+              {k === "del" ? "⌫" : k}
+            </button>
+          ),
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+
+export function Calling({ who, onEnd }: { who: "care" | "911"; onEnd: () => void }) {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setS((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="flex h-full flex-col items-center bg-[#16171a] px-6 pb-12 pt-[110px] text-white" data-testid="calling">
+      <div className="grid h-24 w-24 place-items-center rounded-full bg-white/10">
+        <PhoneIcon />
+      </div>
+      <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Care team"}</div>
+      <div className="tnum mt-1 text-[16px] text-white/60">{s < 2 ? "calling…" : `0:${String(s - 2).padStart(2, "0")}`}</div>
+      <div className="mt-2 text-[13px] text-white/40">Demo: no real call is placed</div>
+      <button type="button" onClick={onEnd} aria-label="End call" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#e5484d]">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" className="rotate-[135deg]">
+          <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+

@@ -1,0 +1,69 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { fmtShortDate } from "@/lib/format";
+import type { EventView } from "@/lib/client/types";
+
+/** Screen header for a tab: big title, optional right-hand action. */
+export function Header({ title, eyebrow, right }: { title: ReactNode; eyebrow?: ReactNode; right?: ReactNode }) {
+  return (
+    <header className="px-6 pt-[calc(env(safe-area-inset-top)+22px)]">
+      <div className="flex items-center justify-between">
+        <div className="text-[13px] font-medium uppercase tracking-[0.08em] text-muted">{eyebrow}</div>
+        {right}
+      </div>
+      <h1 className="font-title mt-1 text-[36px] leading-[1.05] text-ink" data-testid="screen-title">
+        {title}
+      </h1>
+    </header>
+  );
+}
+
+export function SettingsLink() {
+  return (
+    <Link href="/app/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-black/5" data-testid="settings-link">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+      </svg>
+    </Link>
+  );
+}
+
+export function Empty({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div className="rounded-[24px] border border-dashed border-black/10 px-5 py-8 text-center" data-testid="empty">
+      <div className="text-[16px] font-semibold text-ink">{title}</div>
+      {sub ? <div className="mt-1 text-[14px] text-muted">{sub}</div> : null}
+    </div>
+  );
+}
+
+export function ScreenSkeleton() {
+  return (
+    <div className="animate-pulse px-6 pt-[calc(env(safe-area-inset-top)+26px)]" aria-busy="true" data-testid="screen-skeleton">
+      <div className="h-3 w-24 rounded-full bg-black/[0.06]" />
+      <div className="mt-3 h-9 w-56 rounded-full bg-black/[0.07]" />
+      <div className="mx-auto mt-8 h-[150px] w-[150px] rounded-full bg-black/[0.05]" />
+      <div className="mt-8 h-24 rounded-[24px] bg-black/[0.04]" />
+      <div className="mt-3 h-24 rounded-[24px] bg-black/[0.04]" />
+    </div>
+  );
+}
+
+/** "Night of Nov 25": nights are named by the evening they began (the record is dated by the morning). */
+export function nightLabel(morningDate: string): string {
+  const t = Date.parse(morningDate + "T12:00:00Z") - 24 * 3600_000;
+  return `Night of ${fmtShortDate(t + 6 * 3600_000)}`;
+}
+
+export const careWords: Record<string, string> = {
+  acknowledged: "Your care team has seen this. They will call you.",
+  called: "Your care team called you.",
+  resolved: "Your care team closed this. You're back to normal.",
+};
+
+export function latestCare(events: EventView[]): EventView | null {
+  return events.find((e) => ["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules") ?? null;
+}

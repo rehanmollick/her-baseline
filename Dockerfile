@@ -1,6 +1,7 @@
-# One container: the Next.js app and the Python engine side by side, exactly as on the laptop.
-# One instance only: her phone and the care team share live state held by this one process.
-FROM node:22-bookworm-slim
+# One container: the Next.js app (both apps and the API) and the Python engine worker, simulator and
+# Sensor Bio sync, side by side. SQLite lives in /app/data (mount a disk there to keep it).
+# One instance: the live change feed is in-process.
+FROM node:24-bookworm-slim
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_PYTHON_INSTALL_DIR=/opt/python NEXT_TELEMETRY_DISABLED=1

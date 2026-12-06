@@ -1,0 +1,75 @@
+// The ingest pipeline end to end on a throwaway database, with the real engine worker.
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+process.env.HB_DB_PATH = join(mkdtempSync(join(tmpdir(), "hb-")), "test.db");
+
+const { closeDb, db } = await import("../db");
+const { ingest } = await import("../ingest");
+const { ensurePatients } = await import("../registry");
+const { answerCheckin, actOnFlag } = await import("../care");
+
+type Night = Record<string, unknown> & { date: string; end_ms: number };
+const seed = JSON.parse(readFileSync(join(process.cwd(), "..", "engine", "seed", "real_nights.json"), "utf8")) as Record<string, Night[]>;
+
+beforeAll(() => ensurePatients());
+afterAll(() => closeDb());
+
+describe("ingest", () => {
+  it("stores nights, scores them with the engine, and writes a timeline event per night", async () => {
+    const r = await ingest({ patient: "R-01", source: "seed", nights: seed["R-01"], backfill: true });
+    expect(r.nights).toBe(seed["R-01"].length);
+    expect(r.added).toHaveLength(seed["R-01"].length);
+    const row = db().prepare("SELECT level, grade FROM nights WHERE patient_id = 'R-01' AND date = '2026-11-26'").get() as { level: number; grade: string };
+    expect(row).toEqual({ level: 1, grade: "mild" }); // the ground-truth night of drinks
+    const n = db().prepare("SELECT COUNT(*) AS n FROM events WHERE patient_id = 'R-01' AND type = 'night'").get() as { n: number };
+    expect(n.n).toBe(seed["R-01"].length);
+  }, 60_000);
+
+  it("is idempotent: the same nights again add nothing and send nothing", async () => {
+    const before = (db().prepare("SELECT COUNT(*) AS n FROM events").get() as { n: number }).n;
+    const r = await ingest({ patient: "R-01", source: "sensorbio", nights: seed["R-01"].slice(-3) });
+    expect(r.added).toEqual([]);
+    expect((db().prepare("SELECT COUNT(*) AS n FROM events").get() as { n: number }).n).toBe(before);
+  }, 60_000);
+
+  it("rejects bad requests before touching the database", async () => {
+    await expect(ingest({ patient: "nobody", source: "seed", nights: [] })).rejects.toThrow();
+    await expect(ingest({ patient: "R-05", source: "seed", nights: [{ date: "Dec 1" } as unknown as Night] })).rejects.toThrow(/date/);
+  });
+
+  it("a level-2 night opens one check-in and one flag; answers run the rules; the care team resolves", async () => {
+    // R-19's real history ends in a check-in night
+    await ingest({ patient: "R-19", source: "seed", nights: seed["R-19"], backfill: true });
+    const ck = db().prepare("SELECT * FROM checkins WHERE patient_id = 'R-19' AND status = 'open'").all() as { id: number; kind: string }[];
+    expect(ck).toHaveLength(1);
+    const flag = db().prepare("SELECT * FROM flags WHERE checkin_id = ?").get(ck[0].id) as { id: number; kind: string; status: string };
+    expect([flag.kind, flag.status]).toEqual(["checkin", "new"]);
+    const out = answerCheckin(ck[0].id, { answers: {}, quick: "rough_night" });
+    expect(out.status).toBe("reassured");
+    const after = db().prepare("SELECT status, resolution FROM flags WHERE id = ?").get(flag.id) as { status: string; resolution: string };
+    expect(after.status).toBe("resolved");
+    expect(after.resolution).toMatch(/Stood down by the rules/);
+  }, 60_000);
+
+  it("worklist actions move a flag through its states and leave a trail", async () => {
+    await ingest({ patient: "R-32", source: "seed", nights: seed["R-32"], backfill: true });
+    const f = db().prepare("SELECT id FROM flags WHERE patient_id = 'R-32' AND status = 'new' ORDER BY id DESC").get() as { id: number };
+    expect(actOnFlag(f.id, { action: "acknowledge" }, "jlee").status).toBe("acknowledged");
+    expect(actOnFlag(f.id, { action: "assign", to: "srivera" }, "jlee").assignee).toBe("srivera");
+    actOnFlag(f.id, { action: "note", text: "Left a voicemail" }, "jlee");
+    expect(actOnFlag(f.id, { action: "called" }, "srivera").status).toBe("called");
+    expect(actOnFlag(f.id, { action: "resolve", note: "Feeling fine" }, "srivera").status).toBe("resolved");
+    expect(() => actOnFlag(f.id, { action: "resolve" }, "srivera")).toThrow(/already/);
+    const types = (db().prepare("SELECT type FROM events WHERE patient_id = 'R-32' AND actor IN ('jlee','srivera') ORDER BY id").all() as { type: string }[]).map((e) => e.type);
+    expect(types).toEqual(["acknowledged", "assigned", "note", "called", "resolved"]);
+  }, 60_000);
+
+  it("survives a restart: close the database and everything is still there", () => {
+    const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
+    closeDb();
+    expect((db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n).toBe(count);
+  });
+});

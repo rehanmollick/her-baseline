@@ -63,7 +63,7 @@ function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export function ingest(req: IngestRequest): Promise<IngestResult> {
+export async function ingest(req: IngestRequest): Promise<IngestResult> {
   validate(req);
   return serial(req.patient, () => ingestNow(req));
 }

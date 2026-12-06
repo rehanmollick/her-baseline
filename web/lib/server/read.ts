@@ -70,8 +70,14 @@ export function flags(filter: { open?: boolean; patient?: string; assignee?: str
   const where: string[] = [];
   const args: (string | number)[] = [];
   if (filter.open) where.push("f.status != 'resolved'");
-  if (filter.patient) (where.push("f.patient_id = ?"), args.push(filter.patient));
-  if (filter.assignee) (where.push("f.assignee = ?"), args.push(filter.assignee));
+  if (filter.patient) {
+    where.push("f.patient_id = ?");
+    args.push(filter.patient);
+  }
+  if (filter.assignee) {
+    where.push("f.assignee = ?");
+    args.push(filter.assignee);
+  }
   const rows = db()
     .prepare(`SELECT f.*, p.name, p.kind AS pkind FROM flags f JOIN patients p ON p.id = f.patient_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
     .all(...args) as Row[];

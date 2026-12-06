@@ -1,0 +1,119 @@
+"use client";
+
+// One flag on a patient's chart: what it is, who has it, the three moves (acknowledge, called,
+// resolve), notes, and the engine's work behind it.
+
+import { useState } from "react";
+import { api } from "@/lib/client/api";
+import { fmtShortDate, fmtTime } from "@/lib/format";
+import type { CheckinView, FlagView } from "@/lib/client/types";
+import type { Night } from "@/lib/types";
+import { flagKindWord, FlagStatus, flagTone } from "./ui";
+import { Why } from "./Why";
+
+const CLIN = [
+  { id: "jlee", name: "Jordan Lee" },
+  { id: "srivera", name: "Sam Rivera" },
+  { id: "apatel", name: "Asha Patel" },
+];
+
+export function FlagCard({ flag, night, checkin, threshold, highlight, onChange }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; highlight?: boolean; onChange: () => void }) {
+  const [why, setWhy] = useState(flag.kind !== "watch" || Boolean(highlight));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const act = async (body: Record<string, unknown>) => {
+    setBusy(true);
+    await api(`/api/flags/${flag.id}`, { body }).catch(() => undefined);
+    setBusy(false);
+    onChange();
+  };
+  const open = flag.status !== "resolved";
+  return (
+    <section className={`rounded-[18px] bg-white ring-1 ${highlight ? "ring-2 ring-[#5b54d6]" : "ring-black/[0.06]"}`} data-testid={`flag-card-${flag.id}`} data-kind={flag.kind} data-status={flag.status}>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 pt-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: open ? flagTone(flag) : "#d9d6ce" }} />
+            <span className="text-[0.8rem] font-semibold uppercase tracking-[0.06em]" style={{ color: flagTone(flag) }}>
+              {flagKindWord(flag)}
+            </span>
+            <FlagStatus s={flag.status} />
+          </div>
+          <div className="mt-1.5 text-[1.15rem] font-semibold leading-snug" data-testid="flag-title">
+            {flag.reason}
+          </div>
+          <div className="tnum mt-0.5 text-[0.8rem] text-muted">
+            Opened {fmtShortDate(flag.openedAt)} {fmtTime(flag.openedAt)}
+            {flag.updatedAt !== flag.openedAt ? ` · updated ${fmtShortDate(flag.updatedAt)} ${fmtTime(flag.updatedAt)}` : ""}
+            {flag.resolution ? ` · ${flag.resolution}` : ""}
+          </div>
+        </div>
+        {open ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={flag.assignee ?? ""}
+              onChange={(e) => act({ action: "assign", to: e.target.value || null })}
+              className="h-9 cursor-pointer rounded-full bg-white px-3 text-[0.85rem] ring-1 ring-black/[0.1]"
+              aria-label="Assign"
+              data-testid="assign"
+            >
+              <option value="">Unassigned</option>
+              {CLIN.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {flag.status === "new" ? (
+              <button type="button" disabled={busy} className="btn btn-primary h-9" onClick={() => act({ action: "acknowledge" })} data-testid="ack">
+                Acknowledge
+              </button>
+            ) : null}
+            {flag.status !== "called" ? (
+              <button type="button" disabled={busy} className="btn h-9" onClick={() => act({ action: "called" })} data-testid="called">
+                Called her
+              </button>
+            ) : null}
+            <button type="button" disabled={busy} className="btn h-9" onClick={() => act({ action: "resolve", note: note.trim() || undefined })} data-testid="resolve">
+              Resolve
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className="px-5 pb-4">
+        <button type="button" onClick={() => setWhy(!why)} className="mt-3 cursor-pointer text-[0.85rem] font-semibold text-[#5b54d6]" aria-expanded={why} data-testid="why-toggle">
+          {why ? "Hide why" : "Why?"}
+        </button>
+        {why ? (
+          <div className="mt-2 border-t border-black/[0.05] pt-3">
+            <Why flag={flag} night={night} checkin={checkin} threshold={threshold} />
+          </div>
+        ) : null}
+        {flag.notes.length ? (
+          <ul className="mt-3 space-y-1.5 border-t border-black/[0.05] pt-3" data-testid="notes">
+            {flag.notes.map((n) => (
+              <li key={n.id} className="text-[0.88rem]">
+                <span className="font-semibold">{n.authorName ?? n.author}</span> <span className="tnum text-muted">{fmtTime(n.t)}</span>
+                <div className="text-ink-2">{n.text}</div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!note.trim()) return;
+            await act({ action: "note", text: note.trim() });
+            setNote("");
+          }}
+        >
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note" className="h-9 min-w-0 flex-1 rounded-full bg-[#f6f5f1] px-4 text-[0.88rem] outline-none focus:ring-2 focus:ring-[#5b54d6]" data-testid="note-input" />
+          <button type="submit" className="btn h-9" disabled={!note.trim() || busy} data-testid="note-add">
+            Add
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}

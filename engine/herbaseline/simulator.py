@@ -27,8 +27,11 @@ from .build import pulse_threshold
 from .sim.generator import Condition, SimPatient, at, logistic_ramp
 from .sim.patients import _infection_severity
 
-STATE = config.DATA_DIR / "sim" / "state.json"
+STATE = Path(os.environ.get("HB_SIM_STATE") or config.DATA_DIR / "sim" / "state.json")
 HISTORY_NIGHTS = 21
+# a reset leaves this many nights before today unposted, so "advance" plays them out in real time
+# order and never posts a night later than last night
+HEADROOM_NIGHTS = 4
 WINDOW_DAYS = 70
 
 # the simulated mothers: their usual (base) physiology and seeds, from the shipped simulations
@@ -98,12 +101,13 @@ def post(pid: str, nights: list[dict[str, Any]], backfill: bool = False, profile
 
 def reset() -> dict[str, Any]:
     today = dt.date.today()
-    start = today - dt.timedelta(days=HISTORY_NIGHTS + 1)
+    start = today - dt.timedelta(days=HISTORY_NIGHTS + HEADROOM_NIGHTS + 1)
     state: dict[str, Any] = {"patients": {}}
     out = {}
     for pid in PATIENTS:
         st = {"start": start.isoformat(), "scenarios": [], "posted_through": None}
-        nights = [n for n in _nights(pid, st) if n["date"] <= today.isoformat()]
+        upto = (today - dt.timedelta(days=HEADROOM_NIGHTS)).isoformat()
+        nights = [n for n in _nights(pid, st) if n["date"] <= upto]
         st["posted_through"] = nights[-1]["date"]
         st["delivered"] = (today - dt.timedelta(days=PATIENTS[pid]["delivered_days_ago"])).isoformat()
         state["patients"][pid] = st
@@ -119,6 +123,9 @@ def advance(only: str | None = None) -> dict[str, Any]:
         if only and pid != only:
             continue
         nxt = (dt.date.fromisoformat(st["posted_through"]) + dt.timedelta(days=1)).isoformat()
+        if nxt > dt.date.today().isoformat():
+            out[pid] = {"ok": False, "error": "caught up to last night: reset to play again"}
+            continue
         night = next((n for n in _nights(pid, st) if n["date"] == nxt), None)
         if not night:
             out[pid] = {"ok": False, "error": "end of the simulated window: reset"}

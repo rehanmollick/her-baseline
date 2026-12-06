@@ -28,7 +28,7 @@ function mean(list: number[][]): number[] {
   return list[0].map((_, i) => list.reduce((a, l) => a + l[i], 0) / list.length);
 }
 
-export function PulseShape({ patient, t, compact = false }: { patient: Patient; t: number; compact?: boolean }) {
+export function PulseShape({ patient, t, compact = false }: { patient: Pick<Patient, "nights" | "source">; t: number; compact?: boolean }) {
   const { data } = useSnippets();
   const { data: index } = useIndex();
   const thr = index?.pulse_threshold ?? 2;

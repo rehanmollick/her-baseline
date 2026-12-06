@@ -15,7 +15,7 @@ import { publish } from "./bus";
 import { db, tx } from "./db";
 import type { EngineNight, EngineResult } from "./engine";
 import { notifyMother } from "./push";
-import { CHECKIN_TITLE, nightReason } from "./words";
+import { nightReason } from "./words";
 
 type Row = Record<string, unknown>;
 
@@ -103,7 +103,7 @@ const YES_WORD: Record<string, string> = {
 function routedReason(answers: Answers | null, readings: { systolic: number; diastolic: number }[], temp: number | null): string {
   const yes = Object.keys(answers ?? {}).filter((k) => answers![k] && YES_WORD[k]).map((k) => YES_WORD[k]);
   const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
-  const parts = [...(top ? [`${top.systolic}/${top.diastolic}`] : []), ...yes.slice(0, 2), ...(temp ? [`${temp.toFixed(1)}°C`] : [])];
+  const parts = [...(top ? [`Cuff ${top.systolic}/${top.diastolic}`] : []), ...yes.slice(0, 2), ...(temp ? [`${temp.toFixed(1)}°C`] : [])];
   return parts.length ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Her answers met a rule";
 }
 
@@ -119,6 +119,11 @@ function evaluate(cid: number, t: number): Row {
   const status = o.status === "routed" ? "routed" : o.status === "reassured" ? "reassured" : "waiting";
   d.prepare("UPDATE checkins SET status = ?, outcome = ? WHERE id = ?").run(answers === null && !readings.length ? "open" : status, JSON.stringify(o), cid);
   const flag = d.prepare("SELECT * FROM flags WHERE checkin_id = ? ORDER BY id DESC LIMIT 1").get(cid) as Row | undefined;
+  if (c.status === "routed" && status !== "routed") {
+    // already routed: a later reading in range never stands it down; the care team decides
+    d.prepare("UPDATE checkins SET status = 'routed' WHERE id = ?").run(cid);
+    return { ...o, status: "routed" };
+  }
   if (status === "routed" && flag) {
     const reason = routedReason(answers, readings, (c.temperature_c as number | null) ?? null);
     d.prepare("UPDATE flags SET kind = 'routed', level = 3, urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(o.emergency_first ? "emergency" : o.urgency, reason, t, flag.id as number);
@@ -158,8 +163,11 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
   return tx(() => {
     const cid = body.checkin ?? null;
     if (cid) {
-      const c = d.prepare("SELECT status, patient_id FROM checkins WHERE id = ?").get(cid) as Row | undefined;
-      if (!c || c.patient_id !== patient || !["open", "waiting"].includes(c.status as string)) throw new Error("this check-in is closed");
+      const c = d.prepare("SELECT status, patient_id, kind FROM checkins WHERE id = ?").get(cid) as Row | undefined;
+      // a blood pressure check-in keeps taking readings after it routes: a worse reading can escalate it
+      const cuffKind = Boolean(RULES.checkins[c?.kind as CheckinKind]?.needs_cuff);
+      const ok = c && c.patient_id === patient && (["open", "waiting"].includes(c.status as string) || (cuffKind && c.status === "routed"));
+      if (!ok) throw new Error("this check-in is closed");
     }
     d.prepare("INSERT INTO readings (patient_id, checkin_id, t, systolic, diastolic, heart_rate, source) VALUES (?, ?, ?, ?, ?, ?, ?)").run(patient, cid, t, s, di, body.heart_rate ?? null, cid ? "checkin" : "self");
     addEvent(patient, t, "reading", "her", { systolic: s, diastolic: di, checkin: cid });
@@ -170,10 +178,18 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
       const sitting = d.prepare("SELECT systolic, diastolic FROM readings WHERE patient_id = ? AND source = 'self' AND t >= ? ORDER BY t, id").all(patient, t - 3600_000) as { systolic: number; diastolic: number }[];
       const o = evaluateBp(sitting);
       out = { ...o, readings: sitting };
-      if ((o.level ?? 0) >= 3 && !openFlag(patient, ["routed"])) {
+      if ((o.level ?? 0) >= 3) {
         const reason = `Logged ${s}/${di} on her own`;
-        d.prepare("INSERT INTO flags (patient_id, kind, level, urgency, reason, opened_at, updated_at) VALUES (?, 'routed', 3, ?, ?, ?, ?)").run(patient, o.urgency, reason, t, t);
-        addEvent(patient, t, "routed", "rules", { urgency: o.urgency, route: o.route, criterion: o.criterion, reason, self_logged: true });
+        const existing = openFlag(patient, ["routed"]);
+        const rank = (u: unknown) => (u === "emergency" ? 3 : u === "now" ? 2 : u === "same_day" ? 1 : 0);
+        if (!existing) {
+          d.prepare("INSERT INTO flags (patient_id, kind, level, urgency, reason, opened_at, updated_at) VALUES (?, 'routed', 3, ?, ?, ?, ?)").run(patient, o.urgency, reason, t, t);
+          addEvent(patient, t, "routed", "rules", { urgency: o.urgency, route: o.route, criterion: o.criterion, reason, self_logged: true });
+        } else if (rank(o.urgency) > rank(existing.urgency)) {
+          // more urgent than what the care team already has: escalate and put it back in front of them
+          d.prepare("UPDATE flags SET urgency = ?, reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(o.urgency, reason, t, existing.id as number);
+          addEvent(patient, t, "routed", "rules", { urgency: o.urgency, route: o.route, criterion: o.criterion, reason, self_logged: true, escalated: true });
+        }
       }
     }
     publish({ patient, type: "reading", text: `${patient} sent a reading: ${s}/${di}` });
