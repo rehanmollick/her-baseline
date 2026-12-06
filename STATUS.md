@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 2:30 AM CT
+- **A silent band, from her side:**
+  - When nothing has arrived for over 36 h, Today shows a gray orb and "Waiting for your band: Nothing since the night of Dec 3. Is it charged and on your wrist?" It used to say "On your baseline", which the app couldn't know.
+  - She also gets one push nudge per gap, from the five-minute sweep. It's logged on the care timeline, and a unit test checks it fires once per gap.
+  - Mild-night wording no longer says "today" ("A small change. Nothing for you to do.").
+- **Tests:** e2e 37, unit 41, engine 77.
+
 ## Sun Dec 6, 2:24 AM CT
 - **No data is not a quiet night:** the worklist lists every patient whose latest night is over 36 h old, longest silent first, each linking to the chart. Right now that's three real bands (R-01, R-21, R-32) and the simulated patients the simulator keeps behind. Unit and e2e tests cover it, and the API doc has the new fields.
 - **Push on iPhone:** Settings now says how to get it (Share, Add to Home Screen, open from there), since iOS gives Web Push only to installed apps. Other browsers without push are pointed to ntfy. Checked with iPhone emulation.
