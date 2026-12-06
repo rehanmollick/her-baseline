@@ -3,7 +3,8 @@
 // The worklist: every open flag, most urgent first. New, acknowledged, called, resolved.
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ago, Card, Empty, flagKindWord, FlagStatus, flagTone, KindChip, RowsSkeleton } from "@/components/console/ui";
 import { api, useApi } from "@/lib/client/api";
 import { toast } from "@/lib/client/toast";
@@ -18,6 +19,33 @@ export function Worklist() {
   const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null } }>(url);
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", { live: false });
   const rows = (data?.flags ?? []).filter((f) => kind === "all" || f.kind === kind);
+  const router = useRouter();
+  // keyboard triage: j/k move, Enter opens, a acknowledges
+  // the cursor follows the flag, not the position: acknowledging re-sorts the list
+  const [curId, setCurId] = useState<number | null>(null);
+  const cur = rows.findIndex((f) => f.id === curId);
+  useEffect(() => {
+    const setCur = (fn: (c: number) => number) => {
+      const i = fn(cur);
+      if (rows[i]) setCurId(rows[i].id);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "j" || e.key === "ArrowDown") setCur((c) => Math.min(rows.length - 1, c + 1));
+      else if (e.key === "k" || e.key === "ArrowUp") setCur((c) => Math.max(0, c - 1));
+      else if (e.key === "Enter" && rows[cur]) router.push(`/care/patients/${rows[cur].patient}?flag=${rows[cur].id}`);
+      else if (e.key === "a" && rows[cur]?.status === "new")
+        void api(`/api/flags/${rows[cur].id}`, { body: { action: "acknowledge" } }).then(reload, (err: Error) => toast(`Not saved: ${err.message}`, { tone: "alert" }));
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rows, cur, router, reload]);
+  useEffect(() => {
+    if (cur >= 0) document.querySelector(`[data-row="${cur}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [cur]);
   const counts = { routed: 0, checkin: 0, watch: 0 } as Record<string, number>;
   for (const f of data?.flags ?? []) counts[f.kind]++;
   return (
@@ -26,6 +54,9 @@ export function Worklist() {
         <div>
           <h1 className="text-[1.6rem] font-semibold tracking-tight">Worklist</h1>
           <p className="mt-0.5 text-[0.92rem] text-muted">Flags from the engine and from her answers. Most urgent first.</p>
+          <p className="mt-1 hidden text-[0.78rem] text-muted xl:block" data-testid="keys">
+            <Kbd>j</Kbd> <Kbd>k</Kbd> move · <Kbd>Enter</Kbd> open · <Kbd>a</Kbd> acknowledge
+          </p>
           {data?.response.routed ? (
             <p className="tnum mt-1 text-[0.85rem] text-ink-2" data-testid="response-time">
               Last 7 days: {data.response.routed} needed a call
@@ -60,8 +91,8 @@ export function Worklist() {
         {loading && !data ? <RowsSkeleton /> : null}
         {data && !rows.length ? <Empty title={tab === "mine" ? "Nothing assigned to you" : "Nothing open"} sub="New flags appear here the moment a night is ingested." /> : null}
         <ul className="divide-y divide-black/[0.05]">
-          {rows.map((f) => (
-            <li key={f.id} className="group relative px-5 py-3.5 hover:bg-black/[0.015] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
+          {rows.map((f, i) => (
+            <li key={f.id} data-row={i} data-current={i === cur || undefined} className="group relative px-5 py-3.5 hover:bg-black/[0.015] data-[current]:bg-[#5b54d6]/[0.06] data-[current]:shadow-[inset_3px_0_0_#5b54d6] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
               <Link href={`/care/patients/${f.patient}?flag=${f.id}`} className="absolute inset-0" aria-label={`Open ${f.patientName}`} />
               <div className="flex min-w-0 flex-col gap-1 xl:hidden">
                 <div className="flex items-center gap-2.5">
@@ -127,4 +158,8 @@ function Overdue() {
       No answer
     </span>
   );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded border border-black/15 bg-white px-1 font-sans text-[0.72rem] text-ink-2">{children}</kbd>;
 }

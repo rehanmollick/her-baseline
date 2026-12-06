@@ -141,3 +141,23 @@ test("her app says so when a write does not reach the server", async ({ browser 
   await expect(page.getByTestId("send-error")).toBeVisible();
   await ctx.close();
 });
+
+test("the worklist works from the keyboard: j moves, a acknowledges, Enter opens", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care");
+  await expect(page.locator("[data-row]").first()).toBeVisible();
+  // first row that is new
+  const rows = page.locator("[data-row]");
+  const n = await rows.count();
+  let target = -1;
+  for (let i = 0; i < n; i++) if ((await rows.nth(i).getAttribute("data-status")) === "new") { target = i; break; }
+  expect(target).toBeGreaterThanOrEqual(0);
+  for (let i = 0; i <= target; i++) await page.keyboard.press("j");
+  await expect(rows.nth(target)).toHaveAttribute("data-current", "true");
+  const id = await rows.nth(target).getAttribute("data-testid");
+  await page.keyboard.press("a");
+  await expect(page.getByTestId(id!)).toHaveAttribute("data-status", "acknowledged");
+  const patient = await page.getByTestId(id!).getAttribute("data-patient");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/care/patients/${patient}`));
+});
