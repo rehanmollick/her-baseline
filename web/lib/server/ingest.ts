@@ -56,6 +56,7 @@ function validate(req: IngestRequest): void {
     if (!n || typeof n.date !== "string" || !DATE.test(n.date)) throw new IngestError("every night needs a date YYYY-MM-DD");
     if (typeof n.end_ms !== "number") throw new IngestError(`night ${n.date}: end_ms (wake time, epoch ms) is required`);
   }
+  if (req.profile?.delivered && !DATE.test(req.profile.delivered)) throw new IngestError("profile.delivered must be YYYY-MM-DD");
   const p = db().prepare("SELECT id FROM patients WHERE id = ?").get(req.patient);
   if (!p) throw new IngestError(`unknown patient ${req.patient}`, 404);
 }

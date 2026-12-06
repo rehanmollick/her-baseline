@@ -15,6 +15,7 @@ import { publish } from "./bus";
 import { db, tx } from "./db";
 import type { EngineNight, EngineResult, FastFlag } from "./engine";
 import { notifyMother } from "./push";
+import { CLINICIANS } from "./session";
 import { nightReason } from "./words";
 
 type Row = Record<string, unknown>;
@@ -248,6 +249,8 @@ export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
   return tx(() => {
     const f = d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row | undefined;
     if (!f) throw new Error("no such flag");
+    if (!["acknowledge", "called", "resolve", "assign", "note"].includes(a.action)) throw new Error("unknown action");
+    if (a.action === "assign" && a.to !== null && !CLINICIANS.some((c) => c.id === a.to)) throw new Error("unknown clinician");
     const pid = f.patient_id as string;
     if (a.action === "assign") {
       d.prepare("UPDATE flags SET assignee = ?, updated_at = ? WHERE id = ?").run(a.to, t, id);

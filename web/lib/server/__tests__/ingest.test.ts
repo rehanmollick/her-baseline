@@ -64,6 +64,8 @@ describe("ingest", () => {
     expect(actOnFlag(f.id, { action: "called" }, "srivera").status).toBe("called");
     expect(actOnFlag(f.id, { action: "resolve", note: "Feeling fine" }, "srivera").status).toBe("resolved");
     expect(() => actOnFlag(f.id, { action: "resolve" }, "srivera")).toThrow(/already/);
+    expect(() => actOnFlag(f.id, { action: "delete" } as never, "srivera")).toThrow(/unknown action/);
+    expect(() => actOnFlag(f.id, { action: "assign", to: "mallory" }, "srivera")).toThrow(/unknown clinician/);
     const types = (db().prepare("SELECT type FROM events WHERE patient_id = 'R-32' AND actor IN ('jlee','srivera') ORDER BY id").all() as { type: string }[]).map((e) => e.type);
     expect(types).toEqual(["acknowledged", "assigned", "note", "called", "resolved"]);
   }, 60_000);
