@@ -21,3 +21,13 @@ test("the care console passes WCAG A/AA", async ({ page }) => {
     expect(await violations(page), u).toEqual([]);
   }
 });
+
+test("both sign-in screens pass WCAG A/AA", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  for (const u of ["/app/signin", "/care/signin"]) {
+    await page.goto(u);
+    expect(await violations(page), u).toEqual([]);
+  }
+  await ctx.close();
+});
