@@ -278,8 +278,20 @@ export function Worklist() {
                     {f.overdue ? <Overdue /> : null}
                     {f.reason}
                   </span>
-                  <span className="mt-0.5 block text-[0.8rem] text-muted">
+                  <span className="mt-0.5 flex items-center gap-2 text-[0.8rem] text-muted">
                     {f.assigneeName ?? "Unassigned"} · {ago(f.openedAt)}
+                    {!f.assigneeName && f.status !== "resolved" && sess?.clinician ? (
+                      <button
+                        type="button"
+                        className="relative z-10 cursor-pointer rounded-full px-2 py-0.5 text-[0.78rem] font-medium text-[#5b54d6] ring-1 ring-[#5b54d6]/30"
+                        onClick={async () => {
+                          await api(`/api/flags/${f.id}`, { body: { action: "assign", to: sess.clinician!.id } }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
+                          reload();
+                        }}
+                      >
+                        Assign to me
+                      </button>
+                    ) : null}
                   </span>
                 </div>
               </div>
