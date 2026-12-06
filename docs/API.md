@@ -41,7 +41,7 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 | GET | `/api/patients` | | Everyone monitored, with status and last 7 nights |
 | GET | `/api/patients/:id` | | Nights with engine results, flags with notes, check-ins with readings, timeline |
 | POST | `/api/patients/:id/messages` | `{ text }` | Writes to her: her Care team thread, and a notification |
-| GET | `/api/patients/:id/nights.csv` | | Every night with its signals and the engine's level, grade, score, confidence and rule |
+| GET | `/api/patients/:id/export` | | Every night with its signals and the engine's level, grade, score, confidence and rule |
 | POST | `/api/sync` | `{ patient }` or `{ all: true }` | Pulls from the Sensor Bio API now (posts to `/api/ingest`) |
 | POST | `/api/presenter` | `{ op: "advance" \| "inject" \| "reset" \| "status", patient?, scenario? }` | The simulator's controls. Simulated patients only |
 
