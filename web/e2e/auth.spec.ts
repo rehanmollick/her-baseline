@@ -64,3 +64,15 @@ test("security headers on every page, and the old demo pages are gone", async ({
   for (const u of ["/quiet", "/roadmap", "/story/maya", "/how-it-works"]) expect((await r.get(u, { maxRedirects: 0 })).status(), u).toBe(404);
   await r.dispose();
 });
+
+test("the engine's data files are for the care team only", async ({ playwright, baseURL }) => {
+  const anon = await playwright.request.newContext({ baseURL });
+  for (const u of ["/artifacts/patients/R-05.json", "/artifacts/signal_lab.json", "/artifacts/index.json"]) expect((await anon.get(u)).status(), u).toBe(401);
+  const mother = await playwright.request.newContext({ baseURL });
+  await mother.post("/api/session", { data: { role: "mother", id: "S-01" } });
+  expect((await mother.get("/artifacts/patients/R-05.json")).status()).toBe(401);
+  const care = await playwright.request.newContext({ baseURL });
+  await care.post("/api/session", { data: { role: "clinician", id: "jlee" } });
+  expect((await care.get("/artifacts/signal_lab.json")).status()).toBe(200);
+  await Promise.all([anon.dispose(), mother.dispose(), care.dispose()]);
+});
