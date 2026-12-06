@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { PatientRoute } from "@/components/clinician/PatientRoute";
+import { PageSkeleton } from "@/components/ui/Skeleton";
 
 export default function Page({ params }: PageProps<"/patient/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-[1500px] px-6 py-8 text-muted">Loading…</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <PatientRoute params={params} />
     </Suspense>
   );

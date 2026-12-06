@@ -79,6 +79,9 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
       </div>
 
       <StoryBar step={beat?.step ?? 0} complete={Boolean(beat?.complete)} quiet={quiet} />
+      <div className="mt-2 text-[0.8rem] font-semibold text-[#5b54d6] sm:hidden" data-testid="story-step-name">
+        {quiet ? "Quiet by design" : beat?.complete ? "Done" : `${(beat?.step ?? 0) + 1} of 5 · ${STEPS[beat?.step ?? 0].label}`}
+      </div>
 
       <div className="mt-3 flex min-h-[48px] flex-wrap items-baseline gap-x-5 gap-y-1">
         <p key={quiet ? "quiet" : beat?.caption} className="hb-rise font-title text-[1.75rem] leading-tight text-ink" data-testid="story-caption">
@@ -119,7 +122,7 @@ function StoryBar({ step, complete, quiet }: { step: number; complete: boolean; 
             <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.07]">
               <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: done || now ? "100%" : "0%", background: done ? "#16171a" : "#5b54d6" }} />
             </div>
-            <div className={`mt-2 truncate text-[0.86rem] font-semibold transition-colors ${now ? "text-[#5b54d6]" : done ? "text-ink" : "text-muted/60"}`}>
+            <div className={`mt-2 truncate text-[0.86rem] font-semibold transition-colors max-sm:hidden ${now ? "text-[#5b54d6]" : done ? "text-ink" : "text-muted/60"}`}>
               <span className="tnum mr-1.5 opacity-60">{i + 1}</span>
               {s.label}
             </div>
@@ -130,7 +133,7 @@ function StoryBar({ step, complete, quiet }: { step: number; complete: boolean; 
         <div className="h-1.5 overflow-hidden rounded-full border border-dashed border-black/15">
           <div className="h-full rounded-full bg-[#3fa37c] transition-all duration-700 ease-out" style={{ width: quiet ? "100%" : "0%" }} />
         </div>
-        <div className={`mt-2 truncate text-[0.86rem] font-semibold ${quiet ? "text-[#23704f]" : "text-muted/50"}`}>
+        <div className={`mt-2 truncate text-[0.86rem] font-semibold max-sm:hidden ${quiet ? "text-[#23704f]" : "text-muted/50"}`}>
           <span className="tnum mr-1.5 opacity-60">+</span>
           Quiet by design
         </div>

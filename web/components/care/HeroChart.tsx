@@ -54,8 +54,11 @@ function smooth(pts: [number, number][]): string {
   return d;
 }
 
-export function HeroChart({ patient, t, start, end, height = 340 }: { patient: Patient; t: number; start: number; end: number; height?: number }) {
+export function HeroChart({ patient, t, start: start0, end, height = 340 }: { patient: Patient; t: number; start: number; end: number; height?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>(1000);
+  // narrow screens: fewer nights, so each one still reads
+  const start = width < 600 ? Math.max(start0, end - 8 * DAY_MS) : start0;
+  const narrow = width < 600;
   const [hover, setHover] = useState<number | null>(null);
   const padL = 18;
   const padR = 18;
@@ -112,7 +115,7 @@ export function HeroChart({ patient, t, start, end, height = 340 }: { patient: P
         <rect x={padL} y={y(1)} width={W - padL - padR} height={y(-1) - y(1)} rx={10} fill="#3fa37c" fillOpacity="0.16" data-testid="usual-band" />
         <line x1={padL} x2={W - padR} y1={y(1)} y2={y(1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
         <line x1={padL} x2={W - padR} y1={y(-1)} y2={y(-1)} stroke="#6fd3a3" strokeOpacity="0.35" strokeDasharray="3 4" />
-        <text x={W - padR - 10} y={(y(1) + y(-1)) / 2 + 4} textAnchor="end" fill="#8fe0b8" fillOpacity="0.95" fontSize="12" fontWeight="600" letterSpacing="0.04em" stroke="#141519" strokeWidth="5" strokeOpacity="0.9" paintOrder="stroke">
+        <text x={narrow ? padL + 8 : W - padR - 10} y={narrow ? y(-1) + 14 : (y(1) + y(-1)) / 2 + 4} textAnchor={narrow ? "start" : "end"} fill="#8fe0b8" fillOpacity="0.95" fontSize="12" fontWeight="600" letterSpacing="0.04em" stroke="#141519" strokeWidth="5" strokeOpacity="0.9" paintOrder="stroke">
           Her usual range
         </text>
         <text x={padL + 2} y={padT - 10} fill="#fff" fillOpacity="0.5" fontSize="11.5" fontWeight="500">

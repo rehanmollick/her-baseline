@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Her app" };
 
 export default function HerPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-[60dvh] items-center justify-center text-muted">Loading…</div>}>
+    <Suspense fallback={null}>
       <HerView />
     </Suspense>
   );

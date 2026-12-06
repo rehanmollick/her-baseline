@@ -21,6 +21,7 @@ import { nameOf, subLineOf } from "@/lib/people";
 import { PpgLive } from "./PpgLive";
 import { PulseShape } from "./PulseShape";
 import { SyncButton } from "./Sync";
+import { PageSkeleton } from "@/components/ui/Skeleton";
 
 export function PatientPage({ id }: { id: string }) {
   const { data: patient, error } = usePatient(id);
@@ -31,7 +32,7 @@ export function PatientPage({ id }: { id: string }) {
   const [drawer, setDrawer] = useState<null | "why" | "notes">(null);
 
   if (error) return <main className="mx-auto max-w-[1200px] px-8 py-16 text-muted">{error}</main>;
-  if (!patient || !state || !clock.range) return <main className="mx-auto max-w-[1200px] px-8 py-16 text-muted">Loading…</main>;
+  if (!patient || !state || !clock.range) return <PageSkeleton />;
 
   const t = clock.t;
   const night = latestNight(patient, t);

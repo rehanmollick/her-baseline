@@ -77,7 +77,7 @@ export function DemoClock({ className = "" }: { className?: string }) {
                   <span className="hidden text-[0.74rem] font-normal text-muted sm:inline">Central</span>
                 </>
               ) : (
-                <span className="text-muted">Loading…</span>
+                <span className="inline-block h-4 w-40 animate-pulse rounded-full bg-black/[0.07] align-middle" aria-busy="true" />
               )}
             </div>
           </div>

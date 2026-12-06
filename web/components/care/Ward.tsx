@@ -113,6 +113,9 @@ export function Ward() {
         {rows.map(({ p, s, wk }) => (
           <Card key={p.id} p={p} s={s} wk={wk} t={clock.t} />
         ))}
+        {!rows.length && !error
+          ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-[200px] animate-pulse rounded-[22px] bg-black/[0.045]" data-testid="card-skeleton" />)
+          : null}
       </div>
       {patients && clock.ready ? <RealNights patients={patients} t={clock.t} /> : null}
     </main>
