@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 3:26 AM CT
+- **System page, Sensor Bio API cost per pull,** from the client's own call log: p50/p95 latency, HTTP version, status codes, bytes, and calls per endpoint.
+  - Live R-05 pull from the deployed server: 177 calls (a full pull after the deploy), p50 146 ms, p95 212 ms, all HTTP/2, all 200.
+  - Local: 44 calls, p50 165 ms. 20 of the 44 go to `/v1/biometrics` (paged).
+  - Stored in a new `sync_runs.api` column (an additive migration). Python test added.
+- **Tests:** e2e 38, unit 51, engine 80.
+
 ## Sun Dec 6, 3:21 AM CT: fixes from a second independent review (her app, console, remaining routes, simulator and sync)
 1. **A double-tapped Save recorded the cuff reading twice.** A double-tapped 85/55 counted as "low twice" and routed her to a call. Save now locks while sending, and the server treats the same numbers within 30 s as one reading. The test fails on the old code.
 2. **Push stayed with the previous account after sign-out.** One mother's messages kept arriving on the next account's phone. Now:
