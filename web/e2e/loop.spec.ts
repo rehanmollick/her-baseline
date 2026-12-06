@@ -156,7 +156,7 @@ test("she writes, the care team replies, both see the conversation live", async 
   await expect(care.getByTestId("live-indicator")).toContainText("Live");
   await phone.request.post("/api/me/messages", { data: { text: "Is this much leaking normal?" } });
   await expect(care.getByTestId("conversation")).toContainText("Is this much leaking normal?", { timeout: 1000 });
-  await expect(care.getByTestId("toast").first()).toContainText("leaking");
+  await expect(care.getByTestId("toast").filter({ hasText: "leaking" }).first()).toBeVisible();
   await care.getByTestId("reply-input").fill("Yes, in the first weeks. Call if it is green or smells.");
   await care.getByTestId("reply-send").click();
   await phone.goto("/app/care");
