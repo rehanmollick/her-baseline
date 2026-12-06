@@ -52,16 +52,7 @@ export function applyNight(patient: string, night: EngineNight, r: EngineResult,
   const reason = nightReason(r);
   if (r.level >= 2 && r.checkin_kind) {
     if (openCheckin(patient) || openFlag(patient, ["routed"])) return n; // already asking her, or already with the care team
-    if (!readSettings(patient).checkins) {
-      // she turned check-ins off: the band never asks her; the care team sees the change and decides
-      if (openFlag(patient, ["checkin"])) return n;
-      const why = `${reason} · she has check-ins off: reach out`;
-      const watch = openFlag(patient, ["watch"]);
-      if (watch) d.prepare("UPDATE flags SET kind = 'checkin', level = 2, reason = ?, night_date = ?, updated_at = ? WHERE id = ?").run(why, night.date, t, watch.id as number);
-      else d.prepare("INSERT INTO flags (patient_id, kind, night_date, level, reason, opened_at, updated_at) VALUES (?, 'checkin', ?, 2, ?, ?, ?)").run(patient, night.date, why, t, t);
-      addEvent(patient, t, "checkin_withheld", "engine", { reason, night: night.date });
-      return n + 1;
-    }
+    if (!readSettings(patient).checkins) return n + withholdCheckin(patient, reason, night.date, t, false);
     const kind = r.checkin_kind as CheckinKind;
     const c = d.prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES (?, ?, ?, ?)").run(patient, kind, night.date, t);
     const cid = Number(c.lastInsertRowid);
@@ -105,10 +96,29 @@ export function applyNight(patient: string, night: EngineNight, r: EngineResult,
 }
 
 /** The fast daytime pattern: heart rate climbing for hours while her pulse weakens. A bleeding check-in. */
+/** She has check-ins turned off: the band never asks her. The care team gets the change as a
+ * check-in flag to decide on, without stacking a second one; a more urgent change (the fast daytime
+ * pattern) re-surfaces the existing flag as new. */
+function withholdCheckin(patient: string, reason: string, nightDate: string | null, t: number, urgent: boolean): number {
+  const d = db();
+  const why = `${reason} · she has check-ins off: reach out${urgent ? " now" : ""}`;
+  const held = openFlag(patient, ["checkin"]);
+  if (held && !urgent) return 0;
+  if (held) d.prepare("UPDATE flags SET reason = ?, status = 'new', updated_at = ? WHERE id = ?").run(why, t, held.id as number);
+  else {
+    const watch = openFlag(patient, ["watch"]);
+    if (watch) d.prepare("UPDATE flags SET kind = 'checkin', level = 2, reason = ?, night_date = COALESCE(?, night_date), updated_at = ? WHERE id = ?").run(why, nightDate, t, watch.id as number);
+    else d.prepare("INSERT INTO flags (patient_id, kind, night_date, level, reason, opened_at, updated_at) VALUES (?, 'checkin', ?, 2, ?, ?, ?)").run(patient, nightDate, why, t, t);
+  }
+  addEvent(patient, t, "checkin_withheld", "engine", { reason, night: nightDate });
+  return 1;
+}
+
 export function applyFastPattern(patient: string, f: FastFlag, t: number, backfill: boolean): number {
   if (openCheckin(patient) || openFlag(patient, ["routed"])) return 0;
   const d = db();
   const reason = `Heart rate up ${Math.round(f.hr_rise_bpm)} bpm over ${f.hours} h, pulse ${Math.round(f.amp_drop_pct)}% weaker`;
+  if (!readSettings(patient).checkins) return withholdCheckin(patient, reason, null, t, true);
   const cid = Number(d.prepare("INSERT INTO checkins (patient_id, kind, sent_at) VALUES (?, 'hemorrhage', ?)").run(patient, t).lastInsertRowid);
   const watch = openFlag(patient, ["watch"]);
   if (watch) d.prepare("UPDATE flags SET kind = 'checkin', level = 2, checkin_id = ?, reason = ?, updated_at = ? WHERE id = ?").run(cid, reason, t, watch.id as number);
@@ -279,7 +289,8 @@ export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
       d.prepare("UPDATE flags SET status = ?, assignee = COALESCE(assignee, ?), resolution = ?, updated_at = ? WHERE id = ?").run(status, clinician, a.action === "resolve" ? a.note || "Resolved by the care team" : null, t, id);
       addEvent(pid, t, status, clinician, { flag: id, note: a.note ?? null });
       if (a.action === "resolve" && f.checkin_id) d.prepare("UPDATE checkins SET status = CASE WHEN status IN ('open','waiting') THEN 'expired' ELSE status END WHERE id = ?").run(f.checkin_id as number);
-      if (a.action !== "resolve" || f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team closed this. You're back to normal.", "/app/care");
+      // a watch is the care team's alone: acting on one never reaches her phone
+      if (f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team closed this. You're back to normal.", "/app/care");
     }
     publish({ patient: pid, type: `flag_${a.action}` });
     return d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row;

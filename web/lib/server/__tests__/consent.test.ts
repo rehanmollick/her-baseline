@@ -8,7 +8,7 @@ process.env.HB_DB_PATH = join(mkdtempSync(join(tmpdir(), "hb-")), "test.db");
 
 const { closeDb, db } = await import("../db");
 const { ensurePatients } = await import("../registry");
-const { applyNight, addMood } = await import("../care");
+const { applyNight, addMood, applyFastPattern } = await import("../care");
 const { readSettings, writeSettings } = await import("../settings");
 const { subscribe } = await import("../bus");
 type R = Parameters<typeof applyNight>[2];
@@ -32,6 +32,16 @@ describe("consent", () => {
     expect((db().prepare("SELECT COUNT(*) AS n FROM flags WHERE patient_id = 'S-03' AND status != 'resolved'").get() as { n: number }).n).toBe(1);
   });
 
+  it("check-ins off holds for the fast daytime pattern too, and it re-surfaces the flag as urgent", () => {
+    db().prepare("UPDATE flags SET status = 'acknowledged' WHERE patient_id = 'S-03'").run();
+    applyFastPattern("S-03", { hr_rise_bpm: 24, amp_drop_pct: 35, hours: 3 } as never, Date.now(), false);
+    expect((db().prepare("SELECT COUNT(*) AS n FROM checkins WHERE patient_id = 'S-03'").get() as { n: number }).n).toBe(0);
+    const open = db().prepare("SELECT status, reason FROM flags WHERE patient_id = 'S-03' AND status != 'resolved'").all() as { status: string; reason: string }[];
+    expect(open).toHaveLength(1);
+    expect(open[0].status).toBe("new");
+    expect(open[0].reason).toMatch(/reach out now/);
+  });
+
   it("check-ins on: she is asked", () => {
     applyNight("S-04", { date: "2026-12-05" }, level2, Date.now(), true);
     expect((db().prepare("SELECT COUNT(*) AS n FROM checkins WHERE patient_id = 'S-04'").get() as { n: number }).n).toBe(1);
@@ -45,5 +55,25 @@ describe("consent", () => {
     off();
     expect(seen).toEqual(["mood_private"]);
     expect((db().prepare("SELECT COUNT(*) AS n FROM events WHERE patient_id = 'S-03' AND type = 'mood'").get() as { n: number }).n).toBe(1);
+  });
+});
+
+describe("her view never carries care-team-only content", () => {
+  it("no clinician note or resolution text, and nothing about a watch", async () => {
+    const { actOnFlag } = await import("../care");
+    const { motherView } = await import("../read");
+    const t = Date.now();
+    const ins = db().prepare("INSERT INTO flags (patient_id, kind, level, reason, opened_at, updated_at) VALUES ('S-01', ?, ?, 'test', ?, ?)");
+    const watch = Number(ins.run("watch", 1, t, t).lastInsertRowid);
+    const seen = Number(ins.run("checkin", 2, t, t).lastInsertRowid);
+    actOnFlag(watch, { action: "acknowledge" }, "jlee");
+    actOnFlag(watch, { action: "note", text: "SECRET-1 partner sounded unwell" }, "jlee");
+    actOnFlag(seen, { action: "called", note: "SECRET-2" } as never, "jlee");
+    actOnFlag(seen, { action: "resolve", note: "SECRET-3 internal" }, "jlee");
+    const v = JSON.stringify(motherView("S-01"));
+    expect(v).not.toMatch(/SECRET/);
+    const events = motherView("S-01")!.events;
+    expect(events.some((e) => Number(e.data?.flag) === watch)).toBe(false);
+    expect(events.filter((e) => Number(e.data?.flag) === seen).map((e) => e.type).sort()).toEqual(["called", "resolved"]);
   });
 });

@@ -233,12 +233,23 @@ export function patientDetail(id: string) {
   return { patient: summary, nights, flags: flags({ patient: id }), checkins: checkins(id), events: events(id) };
 }
 
-/** Her own view: no watches (a watch is for the care team only) and no clinician notes. */
+const HER_EVENTS = new Set(["mood", "message", "care_message", "reading", "settings", "checkin_sent", "checkin_answered", "checkin_expired", "routed"]);
+const CARE_ACTIONS = new Set(["acknowledged", "called", "resolved"]);
+
+/** Her own view: no watches (a watch is for the care team only), no clinician notes or free text. */
 export function motherView(id: string) {
   const full = patientDetail(id);
   if (!full) return null;
-  const visible = full.flags.filter((f) => f.kind !== "watch").map((f) => ({ id: f.id, kind: f.kind, status: f.status, urgency: f.urgency, updatedAt: f.updatedAt, checkinId: f.checkinId, resolution: f.status === "resolved" ? f.resolution : null }));
-  const hide = new Set(["watch_opened", "note", "assigned", "night", "checkin_reminded", "band_silent"]);
+  // never the care team's free text: a resolution can hold what was typed in the note box
+  const visible = full.flags.filter((f) => f.kind !== "watch").map((f) => ({ id: f.id, kind: f.kind, status: f.status, urgency: f.urgency, updatedAt: f.updatedAt, checkinId: f.checkinId, resolution: null }));
+  const watches = new Set(full.flags.filter((f) => f.kind === "watch").map((f) => f.id));
+  // what she sees is an allowlist: her own entries, her check-ins and outcomes, the team's replies,
+  // and a clinician's acknowledge/call/resolve on a flag she can see, without any note
+  const forHer = (e: EventView): EventView | null => {
+    if (HER_EVENTS.has(e.type)) return e;
+    if (CARE_ACTIONS.has(e.type) && e.actor !== "engine" && !watches.has(Number(e.data?.flag))) return { ...e, data: { flag: e.data?.flag ?? null } };
+    return null;
+  };
   return {
     careLine: process.env.HB_CARE_LINE || null,
     units: readSettings(id).units,
@@ -247,7 +258,7 @@ export function motherView(id: string) {
     flags: visible,
     // the care team's words, said to her: "off her usual" becomes "off your usual"
     checkins: full.checkins.map((c) => ({ ...c, reason: herReason(c.reason) })),
-    events: full.events.filter((e) => !hide.has(e.type) && !(e.type === "resolved" && e.actor === "engine")),
+    events: full.events.map(forHer).filter((e): e is EventView => e !== null),
   };
 }
 
