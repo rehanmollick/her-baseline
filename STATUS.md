@@ -2,6 +2,21 @@
 
 Newest first.
 
+## Sun Dec 6, 3:47 AM CT: fixes from a fresh-eyes UX review
+A separate agent browsed both apps at phone, tablet and desktop sizes and reported its top 10 issues. Fixed:
+1. **Her urgent Call could reach no one.** With no care line configured, it showed a pretend call screen. Now it's a real `tel:` link, or an honest screen that leads with Call 911 on an urgent result. It covers the tab bar, and the hydration error on `/app/care?call` is gone. An e2e test checks it.
+2. **"Call now" didn't say why.** Today now says "Your reading was 165/110, with a headache", from her own data, and hides the calm night card that contradicted it.
+3. **The week strip named nights by the wake-up day.** It now uses the evening the night began, like every other screen.
+4. **The Why panel read like engine output.** It now leads with what she reported and the rule outcome, then "What the band saw" at clinical precision (69 bpm, 15.4/min, 0.1 σ).
+5. **On the worklist, an unacknowledged call-now row looked like the watches.** It now has a red band (the tint keeps its red text at 4.6:1, and the a11y test now covers an urgent row). Ages read in hours under a day, then days.
+6. **The chart's status pill looked like a button.** It's now a label beside her name.
+7. **Demo wording removed:** "hackathon volunteer", "team wearer", the repo path on the Signal tab. Real bands read "Real Sensor Bio band", even on existing databases.
+8. **Tablet (768 px):** the sidebar gives way to the top bar, so the chart has room. "How you felt" says how to fill it in. Check-ins is headed "Your answers and readings".
+- **Not changed:**
+  - The clinician table keeps clinical wording ("better than usual") while her Trends says "lower than your usual": different readers.
+  - The chart's temperature stays in °C for clinicians.
+- **HB_CARE_LINE:** the deployment still has no clinic number set. It needs a real one, so it's your call.
+
 ## Sun Dec 6, 3:26 AM CT
 - **System page, Sensor Bio API cost per pull,** from the client's own call log: p50/p95 latency, HTTP version, status codes, bytes, and calls per endpoint.
   - Live R-05 pull from the deployed server: 177 calls (a full pull after the deploy), p50 146 ms, p95 212 ms, all HTTP/2, all 200.
