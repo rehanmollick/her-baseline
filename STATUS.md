@@ -2,6 +2,23 @@
 
 Newest first.
 
+## Sat Dec 5, 7:45 PM CT: deployed, and the ward is honest about real bands
+Public link: https://her-baseline.onrender.com (Render, one Docker container, free plan).
+
+Deploy:
+- Not Vercel: its serverless instances can't share the live state between her phone and the care team, and can't run the Python engine for Sync. One container runs exactly like the laptop.
+- The key and the band-to-user-id map reach the server only as Render secret files. The map covers the 8 ward bands, not all 47. Nothing under `data/` is in the image.
+- Checked the served pages and JSON for every real user id and the key: none found. The loop tests (6, two browsers) pass against the live URL.
+- Differs from local: the server sleeps after 15 min idle (first load about 1 min). A restart or redeploy resets the demo state. Everyone with the link shares one demo. R-01 can't sync there (needs the raw export). The first sync of a band after a restart is a full pull (R-05: 174 calls, 42 s). Every push to main redeploys.
+
+Item 1 (ward credibility):
+- Cause: heart rate and HRV move together after a drink or a late workout, and the engine counted them as two signals. 13 of the strong real watches were mostly that.
+- Fix: they now count as one body system. Alone they reach a mild watch at most, never a strong flag or a check-in. All ground-truth tests pass (Nov 26 is still a mild watch).
+- Real check-ins drop from 3 to 1. The one left is R-32 on Dec 1: heart rate 9 sigma above usual, breathing up too.
+- Watches stay about 1 in 4 real nights. Most are mild or short-night, and the ward shows them calmly: grey card, hollow dot, the reason in words ("Only 3.5 h asleep", "Heart rate and HRV").
+- New strip on the ward: every real night as a dot, and "X of Y real nights stayed quiet" / "never asked her anything" up to the clock.
+- Not done: low-confidence short nights still open a watch. A test requires it ("a new mother's worst night is often her shortest"), so I kept it and made those watches calm.
+
 ## Sat Dec 5, 12:15 PM CT: the loop is complete and tested both sides
 
 All six goal items are met and covered by `web/e2e` (11 tests, all pass, two separate browser contexts, 1 s limits where "within a second" is the claim):

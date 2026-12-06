@@ -87,12 +87,13 @@ export function SyncStamp({ id, className = "" }: { id: string; className?: stri
   const idx = useIndex().data;
   const now = useNow(1000);
   const built = idx?.generated_at ? Date.parse(idx.generated_at) : null;
-  const at = s?.at ?? built;
-  const justDone = Boolean(s?.at && !s.running && now - s.at < 8000);
+  // only a successful pull counts as "synced"; a refused or failed one keeps the last good time
+  const at = s?.ok && s.at ? s.at : built;
+  const justDone = Boolean(s?.at && !s.running && now - s.at < (s.ok ? 8000 : 15000));
   let body;
   if (s?.running) body = <span className="hb-shimmer">Pulling from Sensor Bio…</span>;
   else if (justDone && s?.ok) body = <span className="hb-rise font-medium text-[#23704f]">✓ {s.nights} nights scored{s.newNights ? ` · ${s.newNights} new` : ""}</span>;
-  else if (justDone && !s?.ok) body = <span className="hb-rise text-[#b4232b]">Sync failed</span>;
+  else if (justDone && !s?.ok) body = <span className="hb-rise text-[#b4232b]">{s?.error ?? "Sync failed"}</span>;
   else body = <span>via Sensor Bio API{at ? ` · ${fmtRelative(at, now)}` : ""}</span>;
   return (
     <span className={`inline-flex min-w-0 items-center gap-1.5 text-[0.72rem] text-muted ${className}`} data-testid={`stamp-${id}`} data-state={s?.running ? "running" : justDone ? "done" : "idle"}>
