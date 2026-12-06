@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/app/common";
+import { Header, nightLabel } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
 import { Notifications } from "@/components/app/Notifications";
 import { api, useApi } from "@/lib/client/api";
@@ -62,7 +62,7 @@ export default function Settings() {
           </div>
           <div className="border-t border-black/[0.05] px-4 py-3 text-[14px] text-ink-2">
             Band: Sensor Bio · {me?.nights.length ?? 0} nights
-            {me?.patient.last ? ` · last night ${fmtShortDate(me.patient.last.t)}` : ""}
+            {me?.patient.last ? ` · latest: ${nightLabel(me.patient.last.date).replace("Night", "night")}` : ""}
           </div>
         </section>
 
