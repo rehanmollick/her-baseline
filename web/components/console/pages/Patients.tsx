@@ -80,7 +80,7 @@ export function Patients() {
         {data && !rows.length ? <Empty title="No one matches" sub="Try another name or filter." /> : null}
         <ul className="divide-y divide-black/[0.05]">
           {rows.map((p) => (
-            <li key={p.id} className="relative px-5 py-3.5 hover:bg-black/[0.015] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(220px,1.4fr)_150px_minmax(0,1.6fr)_130px_120px_40px] xl:items-center" data-testid={`patient-${p.id}`} data-status={p.status.key}>
+            <li key={p.id} className="relative px-5 py-3.5 hover:bg-black/[0.015] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(220px,1.4fr)_150px_minmax(0,1.6fr)_130px_120px_40px] xl:items-center" data-testid={`patient-${p.id}`} data-name={p.name} data-status={p.status.key}>
               <Link href={`/care/patients/${p.id}`} className="absolute inset-0" aria-label={`Open ${p.name}`} />
               <div className="flex min-w-0 flex-col gap-1 xl:hidden">
                 <div className="flex items-center gap-2">

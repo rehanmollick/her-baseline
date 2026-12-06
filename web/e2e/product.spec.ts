@@ -49,6 +49,12 @@ test("patients: search, filter and sort", async ({ page }) => {
   // every real band shows its battery and last upload, from /v1/device-info
   await expect(page.locator('[data-testid="patient-R-05"]').getByTestId("band-status").first()).toContainText("%");
   await expect(page.locator('[data-testid^="patient-S-"]')).toHaveCount(0);
+  // sort by name: the rows come back in order
+  await page.getByTestId("pfilter-all").click();
+  await page.getByTestId("sort").selectOption("name");
+  const names = await page.locator("li[data-name]").evaluateAll((els) => els.map((e) => e.getAttribute("data-name") ?? ""));
+  expect(names.length).toBeGreaterThan(8);
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 });
 
 test("her app: tabs, settings and consent persist", async ({ page }) => {
