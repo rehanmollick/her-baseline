@@ -55,6 +55,10 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
   await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
   await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
+  // the worklist with an urgent call on it is WCAG A/AA clean too (the red band and its text)
+  await care.goto("/care");
+  await expect(care.locator('[data-urgent]').first()).toBeVisible();
+  expect(await a11yViolations(care), "worklist with an urgent row").toEqual([]);
   await care.goto("/care/patients/S-02");
   await expect(care.getByTestId("patient-chart")).toHaveAttribute("data-status", "routed");
   await phone.goto("/app");
