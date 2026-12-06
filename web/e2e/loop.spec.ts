@@ -115,7 +115,7 @@ test("a severe reading she logs on her own routes to the care team", async ({ pa
   await page.getByTestId("cuff-sys").fill("128");
   await page.getByTestId("cuff-dia").fill("82");
   await page.getByTestId("cuff-save").click();
-  await expect(page.getByTestId("logged-title")).toHaveText("Take one more reading");
+  await expect(page.getByTestId("logged-title")).toHaveText("Saved. One more, please");
   await page.getByTestId("log-again").click();
   await page.getByTestId("cuff-sys").fill("166");
   await page.getByTestId("cuff-dia").fill("112");
@@ -206,5 +206,22 @@ test("the clinic sets its care line in the console, and her Call dials it", asyn
   await expect(phone.getByTestId("calling-number")).toHaveAttribute("href", "tel:+15125550100");
   // cleared again, so other tests (and a deployed demo) keep the honest fallback
   await care.request.post("/api/clinic", { data: { care_line: "" } });
+  await close();
+});
+
+test("she writes in her own words; it waits on the worklist until the team replies", async ({ browser }) => {
+  const { phone, care, close } = await twoSides(browser, "S-01");
+  await phone.goto("/app/care");
+  await phone.getByTestId("message-care").click();
+  await phone.getByTestId("message-text").fill("Is it normal to feel dizzy when I stand up?");
+  await phone.getByTestId("message-send").click();
+  await expect(phone.getByTestId("message-sent")).toBeVisible();
+  await care.goto("/care");
+  await expect(care.getByTestId("unread-S-01")).toContainText("dizzy");
+  await care.getByTestId("unread-S-01").click();
+  await care.getByTestId("reply-input").fill("Sit down slowly; call us if it continues.");
+  await care.getByTestId("reply-send").click();
+  await care.goto("/care");
+  await expect(care.getByTestId("unread-S-01")).toHaveCount(0);
   await close();
 });

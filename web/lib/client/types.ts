@@ -4,7 +4,7 @@ import type { Night } from "../types";
 export type Tone = 0 | 1 | 2 | 3 | "care" | "calm";
 
 export interface StatusView {
-  key: "quiet" | "watch" | "checkin" | "waiting" | "routed" | "acknowledged" | "called";
+  key: "quiet" | "nodata" | "watch" | "checkin" | "waiting" | "routed" | "acknowledged" | "called";
   word: string;
   tone: Tone;
   urgency: string | null;

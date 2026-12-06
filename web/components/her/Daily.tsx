@@ -169,14 +169,14 @@ export function CuffIcon() {
   );
 }
 
-export function CareTeamCard({ onMessage, onCall, lastMessage }: { onMessage: () => void; onCall: () => void; lastMessage: DailyEvent | null }) {
+export function CareTeamCard({ onMessage, onCall, lastMessage, hasLine = true }: { onMessage: () => void; onCall: () => void; lastMessage: DailyEvent | null; hasLine?: boolean }) {
   return (
     <Card testid="care-team-card">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#eeedfb] text-[15px] font-semibold text-[#3f39b0]">RN</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-semibold text-ink">Your care team</span>
-          <span className="block truncate text-[13px] text-muted">{lastMessage ? `You: "${lastMessage.text}" · ${fmtTime(lastMessage.t)}` : "Postpartum nurse line, 24/7"}</span>
+          <span className="block truncate text-[13px] text-muted">{lastMessage ? `You: "${lastMessage.text}" · ${fmtTime(lastMessage.t)}` : hasLine ? "Your care team's line" : "Your clinic hasn't added its number yet"}</span>
         </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -197,6 +197,7 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
+  const [text, setText] = useState("");
   const dialog = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
@@ -218,32 +219,45 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
                 Couldn&apos;t send. Check your connection and try again.
               </p>
             ) : null}
-            <div className="mt-4 space-y-2">
-              {QUICK_MESSAGES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  disabled={sending}
-                  onClick={async () => {
-                    if (sending) return; // one tap, one message
-                    setError(false);
-                    setSending(true);
-                    try {
-                      await onSend(m);
-                      setSent(m);
-                    } catch {
-                      setError(true);
-                    } finally {
-                      setSending(false);
-                    }
-                  }}
-                  className="block w-full cursor-pointer disabled:cursor-wait disabled:opacity-60 rounded-2xl bg-black/[0.04] px-4 py-3.5 text-left text-[16px] font-medium text-ink hover:bg-black/[0.07]"
-                  data-testid="quick-message"
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
+            {/* her own words; the common ones are a tap away and only fill the box */}
+            <form
+              className="mt-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const m = text.trim();
+                if (!m || sending) return; // one tap, one message
+                setError(false);
+                setSending(true);
+                try {
+                  await onSend(m);
+                  setSent(m);
+                } catch {
+                  setError(true);
+                } finally {
+                  setSending(false);
+                }
+              }}
+            >
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value.slice(0, 500))}
+                rows={3}
+                placeholder="Write to your care team"
+                aria-label="Your message"
+                className="block w-full resize-none rounded-2xl bg-black/[0.04] px-4 py-3 text-[16px] text-ink outline-none focus:ring-2 focus:ring-[#5b54d6]"
+                data-testid="message-text"
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {QUICK_MESSAGES.map((m) => (
+                  <button key={m} type="button" onClick={() => setText(m)} className="cursor-pointer rounded-full bg-black/[0.04] px-3 py-1.5 text-[14px] font-medium text-ink-2 hover:bg-black/[0.07]" data-testid="quick-message">
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <button type="submit" disabled={!text.trim() || sending} className="mt-4 h-12 w-full cursor-pointer rounded-2xl bg-ink text-[16px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40" data-testid="message-send">
+                {sending ? "Sending…" : "Send"}
+              </button>
+            </form>
           </>
         )}
       </div>

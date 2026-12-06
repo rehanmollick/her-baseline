@@ -36,9 +36,9 @@ export default function Care() {
   const lastMsg = me.events.find((e) => e.type === "message");
   return (
     <main data-testid="care-tab">
-      <Header eyebrow="Postpartum nurse line" title="Care team" />
+      <Header eyebrow="Your nurses and midwives" title="Care team" />
       <div className="mt-5 space-y-3 px-5">
-        <CareTeamCard onMessage={() => setSheet(true)} onCall={() => setOpened(true)} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
+        <CareTeamCard hasLine={Boolean(me.careLine)} onMessage={() => setSheet(true)} onCall={() => setOpened(true)} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
         <div className="pt-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Messages</div>
         {thread.length ? null : <p className="text-[15px] text-muted">Nothing yet. Your team writes here when they act on something.</p>}
         <ul className="space-y-2">

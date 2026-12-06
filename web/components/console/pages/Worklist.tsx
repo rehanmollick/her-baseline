@@ -48,6 +48,8 @@ export function Worklist() {
       lastNight: number | null;
     }[];
     sync: { failing: boolean; since: number | null; error: string | null };
+    messages: { patient: string; name: string; text: string; t: number }[];
+    careLine: boolean;
   }>(url);
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", {
     live: false,
@@ -182,6 +184,14 @@ export function Worklist() {
           ))}
         </div>
       </div>
+      {data && !data.careLine ? (
+        <div className="mt-4 rounded-[14px] bg-[#fdf3dc] px-4 py-3 text-[0.9rem] text-[#8a5a00]" data-testid="no-care-line-banner">
+          <span className="font-semibold">Mothers&apos; Call buttons can&apos;t reach the clinic:</span> no care line is set, so they can only offer 911.{" "}
+          <Link href="/care/system" className="font-semibold text-[#8a5a00] underline">
+            Add it on System
+          </Link>
+        </div>
+      ) : null}
       {data?.sync.failing ? (
         <div
           className="mt-4 rounded-[14px] bg-[#fce4e5] px-4 py-3 text-[0.9rem] text-[#8f1d24]"
@@ -383,6 +393,22 @@ export function Worklist() {
           ))}
         </ul>
       </Card>
+      {data?.messages.length ? (
+        <section className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]" data-testid="unread-messages">
+          <h2 className="text-[0.92rem] font-semibold">Messages waiting for a reply · {data.messages.length}</h2>
+          <ul className="mt-2 divide-y divide-black/[0.05]">
+            {data.messages.map((m) => (
+              <li key={m.patient}>
+                <Link href={`/care/patients/${m.patient}#conversation`} className="flex items-baseline gap-3 py-2 text-[0.9rem] no-underline hover:bg-black/[0.015]" data-testid={`unread-${m.patient}`}>
+                  <span className="w-20 shrink-0 font-semibold text-ink">{m.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink-2">“{m.text}”</span>
+                  <span className="tnum shrink-0 text-[0.8rem] text-muted">{now ? ago(m.t, now) : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {data?.silent.length ? (
         <section
           className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]"

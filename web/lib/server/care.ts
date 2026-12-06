@@ -278,7 +278,8 @@ export function addMessage(patient: string, text: string): void {
   const clean = text.trim().slice(0, 500);
   if (!clean) throw new Error("empty message");
   addEvent(patient, Date.now(), "message", "her", { text: clean });
-  publish({ patient, type: "message", text: `${patient}: “${clean}”` });
+  const who = db().prepare("SELECT CASE WHEN kind = 'real' THEN id ELSE name END AS name FROM patients WHERE id = ?").get(patient) as { name: string } | undefined;
+  publish({ patient, type: "message", text: `${who?.name ?? patient}: “${clean}”` });
 }
 
 // ---------------------------------------------------------------- the care team

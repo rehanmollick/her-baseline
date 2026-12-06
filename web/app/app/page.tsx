@@ -50,7 +50,14 @@ export default function Today() {
           {silent ? "Waiting for your band" : ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
-          {silent && last ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?` : why ? `${why} ${ORB_SUB[mode]}` : ORB_SUB[mode]}
+          {silent && last
+            ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?`
+            : why
+              ? `${why} ${ORB_SUB[mode]}`
+              : mode === "baseline" && last
+                ? // say what the latest night was, and when, rather than a generic "last night"
+                  `${last.result?.level === 1 ? "A small change" : "Looked like you"} on the ${nightLabel(last.date).replace("Night", "night")}. Nothing for you to do.`
+                : ORB_SUB[mode]}
         </div>
       </div>
       <div className="mt-5 space-y-3 px-5">
@@ -112,7 +119,7 @@ export default function Today() {
         />
         {mode !== "checkin" ? <RowButton icon={<CuffIcon />} title="Log a blood pressure reading" sub="Anytime. Your care team sees it." onClick={() => router.push("/app/log")} testid="log-bp" /> : null}
         {week.length ? <WeekStrip nights={week} onOpen={(n) => setSheet({ k: "night", n })} /> : null}
-        <CareTeamCard onMessage={() => setSheet({ k: "message" })} onCall={() => router.push("/app/care?call=1")} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
+        <CareTeamCard hasLine={Boolean(me.careLine)} onMessage={() => setSheet({ k: "message" })} onCall={() => router.push("/app/care?call=1")} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
       </div>
       {failed ? <SendError onClose={() => setFailed(false)} /> : null}
       {sheet?.k === "night" ? <NightSheet night={sheet.n} onClose={() => setSheet(null)} /> : null}

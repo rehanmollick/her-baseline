@@ -133,7 +133,22 @@ export function FlagCard({
                 onClick={() => act({ action: "called" })}
                 data-testid="called"
               >
-                Called her
+                Reached her
+              </button>
+            ) : null}
+            {flag.status !== "called" ? (
+              // tried, didn't reach her: on the record, and it stays in front of the team
+              <button
+                type="button"
+                disabled={busy}
+                className="btn h-9"
+                onClick={async () => {
+                  if (flag.status === "new") await act({ action: "acknowledge" });
+                  await act({ action: "note", text: "Called: no answer" });
+                }}
+                data-testid="no-answer"
+              >
+                No answer
               </button>
             ) : null}
             <button

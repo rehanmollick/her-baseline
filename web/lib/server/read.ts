@@ -14,7 +14,7 @@ type Row = Record<string, unknown>;
 const j = <T,>(s: unknown): T | null => (typeof s === "string" && s ? (JSON.parse(s) as T) : null);
 
 export interface StatusView {
-  key: "quiet" | "watch" | "checkin" | "waiting" | "routed" | "acknowledged" | "called";
+  key: "quiet" | "nodata" | "watch" | "checkin" | "waiting" | "routed" | "acknowledged" | "called";
   word: string;
   tone: 0 | 1 | 2 | 3 | "care" | "calm";
   urgency: string | null;
@@ -162,7 +162,10 @@ export function patients(): PatientSummary[] {
       age: (p.age as number) ?? null,
       line: (p.line as string) ?? null,
       delivered: (p.delivered as string) ?? null,
-      status: statusOf(mine, (ck?.status as string) ?? null, lastRes),
+      // a real band that has gone silent is not "quiet": there is no data to be quiet about
+      status: ((st) => (st.key === "quiet" && p.kind === "real" && (!nights[0] || Date.now() - (nights[0].t as number) > SILENT_AFTER_MS) ? { ...st, key: "nodata" as const, word: "No data", tone: 1 as const } : st))(
+        statusOf(mine, (ck?.status as string) ?? null, lastRes),
+      ),
       openFlags: mine.length,
       nights: count,
       last: nights[0] ? { date: nights[0].date as string, t: nights[0].t as number, level: nights[0].level as number, grade: nights[0].grade as string, headline: lastRes?.headline ?? "" } : null,
@@ -326,4 +329,19 @@ export function reachable(id: string): boolean {
   const s = readSettings(id);
   if (s.notifications === false) return false;
   return Boolean(s.ntfy_topic) || Boolean(db().prepare("SELECT 1 FROM push_subs WHERE patient_id = ? LIMIT 1").get(id));
+}
+
+/** Messages from her the care team has not answered yet: her latest message, newer than their last reply. */
+export function unreadMessages(): { patient: string; name: string; text: string; t: number }[] {
+  return (
+    db()
+      .prepare(
+        `SELECT p.id AS patient, CASE WHEN p.kind = 'real' THEN p.id ELSE p.name END AS name, json_extract(m.data, '$.text') AS text, m.t AS t
+         FROM patients p
+         JOIN events m ON m.id = (SELECT id FROM events WHERE patient_id = p.id AND type = 'message' ORDER BY t DESC, id DESC LIMIT 1)
+         WHERE m.t > COALESCE((SELECT MAX(t) FROM events WHERE patient_id = p.id AND type = 'care_message'), 0)
+         ORDER BY m.t`,
+      )
+      .all() as { patient: string; name: string; text: string; t: number }[]
+  );
 }

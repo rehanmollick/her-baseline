@@ -12,7 +12,7 @@ import { nightLabel } from "@/components/app/common";
 import { useApi } from "@/lib/client/api";
 import type { PatientSummary } from "@/lib/client/types";
 
-const RANK: Record<string, number> = { routed: 0, waiting: 1, checkin: 1, acknowledged: 2, called: 2, watch: 3, quiet: 4 };
+const RANK: Record<string, number> = { routed: 0, waiting: 1, checkin: 1, acknowledged: 2, called: 2, watch: 3, nodata: 3, quiet: 4 };
 
 function Spark({ week }: { week: PatientSummary["week"] }) {
   if (week.length < 2) return <span className="text-[0.8rem] text-muted">–</span>;

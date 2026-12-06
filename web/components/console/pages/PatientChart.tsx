@@ -112,7 +112,7 @@ function Chart() {
             <HeroChart patient={asPatient} t={last?.t ?? now} start={end - 15 * DAY_MS} end={end} height={280} />
           </section>
           <Tiles nights={data.nights} threshold={index?.pulse_threshold} />
-          <Conversation patientId={p.id} events={data.events} onSent={reload} />
+          <Conversation patientId={p.id} events={data.events} onSent={reload} reachable={p.reachable} />
           {shared.length ? (
             <section className="rounded-[18px] bg-white p-5 ring-1 ring-black/[0.06]" data-testid="her-shared">
               <div className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">From her phone</div>

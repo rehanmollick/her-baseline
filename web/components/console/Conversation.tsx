@@ -8,7 +8,7 @@ import { toast } from "@/lib/client/toast";
 import { fmtShortDate, fmtTime } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
-export function Conversation({ patientId, events, onSent }: { patientId: string; events: EventView[]; onSent: () => void }) {
+export function Conversation({ patientId, events, onSent, reachable = true }: { patientId: string; events: EventView[]; onSent: () => void; reachable?: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const msgs = events.filter((e) => e.type === "message" || e.type === "care_message").slice(0, 20).reverse();
@@ -34,6 +34,11 @@ export function Conversation({ patientId, events, onSent }: { patientId: string;
       ) : (
         <p className="mt-2 text-[0.88rem] text-muted">No messages yet.</p>
       )}
+      {!reachable ? (
+        <p className="mt-3 text-[0.82rem] text-[#8a5a00]" data-testid="reply-unreachable">
+          Her phone isn&apos;t set up for notifications: she&apos;ll see a reply only when she opens the app. Call her if it can&apos;t wait.
+        </p>
+      ) : null}
       <form
         className="mt-3 flex gap-2"
         onSubmit={async (e) => {
