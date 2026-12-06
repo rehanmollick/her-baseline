@@ -23,10 +23,10 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
   const say = mode === "clear" ? null : sayLine ?? "Say: \"I had a baby recently and my band noticed a change.\"";
   const bg = urgent ? "bg-[#fff1f1]" : mode === "today" ? "bg-[#fdf6e7]" : "bg-[#fbfaf7]";
   return (
-    <div className={`flex min-h-[100dvh] flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+40px)] ${bg}`} data-testid="result" data-outcome={mode}>
+    <div className={`flex min-h-[100dvh] flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+40px)] [@media(max-height:700px)]:pt-[calc(env(safe-area-inset-top)+16px)] ${bg}`} data-testid="result" data-outcome={mode}>
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {urgent ? (
-          <span className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#cf3238] text-white" style={{ color: "#cf3238" }}>
+          <span className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#cf3238] text-white [@media(max-height:700px)]:h-[84px] [@media(max-height:700px)]:w-[84px]" style={{ color: "#cf3238" }}>
             <span className="hb-pulse absolute inset-0 rounded-full" />
             <span className="relative text-white">
               <PhoneIcon size={44} />
@@ -35,11 +35,11 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
         ) : (
           <Orb tone={mode === "today" ? "today" : "baseline"} size={130} />
         )}
-        <h2 className="font-title mt-8 text-[38px] leading-[1.05] text-ink" data-testid="result-title">
+        <h2 className="font-title mt-8 text-[38px] leading-[1.05] text-ink [@media(max-height:700px)]:mt-5 [@media(max-height:700px)]:text-[30px]" data-testid="result-title">
           {title}
         </h2>
         {chips.length ? (
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2 [@media(max-height:700px)]:mt-3">
             {chips.map((r) => (
               <span key={r} className="tnum rounded-full bg-white px-4 py-1.5 text-[18px] font-semibold text-ink ring-1 ring-black/5">
                 {r}
@@ -48,7 +48,7 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
           </div>
         ) : null}
         {say ? (
-          <p className="mt-5 max-w-[320px] text-[16px] font-medium text-ink-2" data-testid="what-to-say">
+          <p className="mt-5 max-w-[320px] text-[16px] font-medium text-ink-2 [@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:text-[15px]" data-testid="what-to-say">
             {say}
           </p>
         ) : (
@@ -58,7 +58,7 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
           Why?
         </button>
       </div>
-      <div className="space-y-2">
+      <div className="mt-4 space-y-2">
         {mode === "today" || mode === "now" ? (
           <BigButton tone={urgent ? "rose" : "ink"} onClick={() => onCall("care")} testid="call-care-result">
             <PhoneIcon /> Call care team

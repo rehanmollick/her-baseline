@@ -27,7 +27,8 @@ export function Shell({ children, onBack, footer, step }: { children: ReactNode;
         ) : null}
         <span className="w-10" />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      {/* scrolls rather than slide under the footer on a short screen */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1">{children}</div>
       {footer ? <div className="pt-4">{footer}</div> : null}
     </div>
   );
@@ -195,7 +196,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
     }
   };
   const numField = (which: "sys" | "dia", value: string, setV: (v: string) => void, ref: React.RefObject<HTMLInputElement | null>, label: string) => (
-    <label className={`flex flex-1 flex-col items-center rounded-[24px] px-2 py-4 transition-colors ${field === which ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
+    <label className={`flex flex-1 flex-col items-center rounded-[24px] px-2 py-4 transition-colors [@media(max-height:700px)]:py-2 [@media(max-height:600px)]:py-1 ${field === which ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
       <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</span>
       <input
         ref={ref}
@@ -206,7 +207,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
         data-testid={which === "sys" ? "cuff-sys" : "cuff-dia"}
         onFocus={() => setField(which)}
         onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 3))}
-        className="tnum w-full bg-transparent text-center text-[56px] font-semibold leading-none tracking-tight text-ink outline-none placeholder:text-black/15"
+        className="tnum w-full bg-transparent text-center text-[56px] font-semibold leading-none tracking-tight [@media(max-height:700px)]:text-[44px] [@media(max-height:600px)]:text-[38px] text-ink outline-none placeholder:text-black/15"
       />
       <span className="text-[13px] text-muted">mmHg</span>
     </label>
@@ -220,11 +221,11 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
         </BigButton>
       }
     >
-      <div className="mt-4">
+      <div className="mt-4 [@media(max-height:600px)]:mt-0">
         <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{title ?? `Reading ${n}`}</div>
-        <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">What does your cuff say?</h2>
+        <h2 className="font-title mt-1 text-[32px] leading-tight text-ink [@media(max-height:600px)]:text-[26px]">What does your cuff say?</h2>
       </div>
-      <div className="mt-6 flex items-stretch gap-2">
+      <div className="mt-6 flex items-stretch gap-2 [@media(max-height:700px)]:mt-3">
         {numField("sys", sys, setSys, sysRef, "Top")}
         <span className="font-title self-center text-[44px] text-black/20">/</span>
         {numField("dia", dia, setDia, diaRef, "Bottom")}
@@ -242,12 +243,12 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
           className="tnum w-24 bg-transparent text-right text-[24px] font-semibold text-ink outline-none placeholder:text-black/20"
         />
       </label>
-      <div className="mt-auto grid grid-cols-3 gap-1.5 pt-5" aria-hidden>
+      <div className="mt-auto grid grid-cols-3 gap-1.5 pt-5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:pt-3" aria-hidden>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k) =>
           k === "" ? (
             <span key="blank" />
           ) : (
-            <button key={k} type="button" tabIndex={-1} onClick={() => press(k)} className="h-[52px] cursor-pointer rounded-[16px] text-[24px] font-medium text-ink transition-colors hover:bg-black/[0.04] active:bg-black/[0.08]">
+            <button key={k} type="button" tabIndex={-1} onClick={() => press(k)} className="h-[52px] cursor-pointer rounded-[16px] text-[24px] font-medium text-ink [@media(max-height:700px)]:h-[42px] [@media(max-height:700px)]:text-[22px] [@media(max-height:600px)]:h-[34px] transition-colors hover:bg-black/[0.04] active:bg-black/[0.08]">
               {k === "del" ? "⌫" : k}
             </button>
           ),
