@@ -2,6 +2,25 @@
 
 Newest first.
 
+## Sat Dec 5, 11:40 PM CT: D, C, E, presenter, deploy
+- **D. Signal tab** (R-01, real raw export). `engine/herbaseline/ppg/signal_lab.py` runs the unchanged `band.process_night` over 11 nights: 21.5M samples, 31,742 beats detected, 26,582 kept. The tab draws:
+  - 30 s of raw green/red/IR with every beat marked (kept or rejected), and the accelerometer-gated motion bins shaded;
+  - each night's average beat over her other nights, with 10 shape features in real values;
+  - the red/IR ratio as a relative oxygen index, labelled "not SpO2", with signal quality;
+  - per-night processing counts.
+- **C. Notifications:** Web Push (VAPID keys in the database), an ntfy fallback, and a test send in Settings. An engine check-in notifies her phone, and the e2e test checks delivery through a local mock. Lock-screen text never carries health data.
+- **E. Why panel** on every flag: each signal's value, her baseline (median, range, nights), deviation in σ, what it counts as, the rule fired, how many systems agreed, confidence with its reasons, and the routing rule with what she reported.
+- **Unanswered check-ins** become the care team's to chase after 12 h (4 h for a cuff check): a "No answer" mark, a toast, and a timeline event.
+- **Hemorrhage on the same pipeline:** awake daytime samples ride along with nights, and the engine worker runs the fast-pattern detector. Example: "Heart rate up 19 bpm over 2.5 h, pulse 34% weaker".
+- **Pulse on every cuff reading:** the shock index applies to check-ins and to readings she logs herself.
+- **Presenter** (`/presenter`, hidden): simulator controls, and her phone frame next to the console. Each role now has its own session cookie, so one browser can be both.
+- **README** rewritten for engineers: architecture, data flow, how Sensor Bio data is used, run and test, layout.
+- **Deployed** at https://her-baseline.onrender.com.
+  - Render's health check pointed at a deleted route, and one deploy served stale code until a clean-cache build.
+  - Two Render quirks remain: the free plan's disk resets on restart, so it re-seeds; and auto-deploy is off, so each deploy is triggered by hand.
+  - 15 e2e specs pass against the live URL.
+- **Tests:** engine 75, unit 26 (ingest, events, worklist, overdue, restart), e2e 16 on a production build.
+
 ## Sat Dec 5, 11:05 PM CT: a real product (A and B)
 - **Two apps, no demo scaffolding:**
   - `/app` is her installable app: manifest, icons, service worker, full screen with no drawn frame. It has sign-in (Maya, Priya, or the team wearer R-01), tabs for Today, Trends, Check-ins and Care team, plus Settings with consent that persists. The check-in, cuff, thermometer, outcome ("what to say"), mood, log-a-reading and message flows moved in.
