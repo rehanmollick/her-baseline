@@ -7,7 +7,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMe } from "@/components/app/MotherShell";
-import { Outcome, type OutcomeView } from "@/components/app/Outcome";
+import { Outcome, sayWhat, type OutcomeView } from "@/components/app/Outcome";
 import { BigButton, Calling, Cuff, Intro, Question, Rest, Shell } from "@/components/app/screens";
 import { ScreenSkeleton } from "@/components/app/common";
 import { api } from "@/lib/client/api";
@@ -43,7 +43,10 @@ export default function CheckinFlow() {
     const o = await api<OutcomeView>(`/api/me/checkins/${c.id}`, { body: { answers: full, ...extra } });
     setBusy(false);
     reload();
-    if (o.status === "waiting" && needsCuff) setStep({ k: "rest", n: 1 });
+    // a blood pressure check-in takes the cuff even when her answers already route the same day:
+    // the reading can make it more urgent (symptoms and readings together)
+    const urgent = o.status === "routed" && (o.urgency === "now" || o.emergency_first);
+    if (needsCuff && (o.status === "waiting" || (o.status === "routed" && !urgent))) setStep({ k: "rest", n: 1 });
     else setStep({ k: "out", o });
   };
   const answer = (i: number, yes: boolean) => {
@@ -95,7 +98,7 @@ export default function CheckinFlow() {
             <Calling who={cur.who} onEnd={() => router.push("/app")} />
           </div>
         ) : (
-          <Outcome o={cur.o} chips={chips} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
+          <Outcome o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC)} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>
     </main>

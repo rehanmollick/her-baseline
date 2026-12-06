@@ -14,12 +14,12 @@ export interface OutcomeView {
   emergency_first?: boolean;
 }
 
-export function Outcome({ o, chips, onDone, onCall }: { o: OutcomeView; chips: string[]; onDone: () => void; onCall: (who: "care" | "911") => void }) {
+export function Outcome({ o, chips, say: sayLine, onDone, onCall }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void }) {
   const [why, setWhy] = useState(false);
   const mode = o.status === "routed" ? (o.emergency_first ? "emergency" : o.urgency === "now" ? "now" : "today") : "clear";
   const urgent = mode === "now" || mode === "emergency";
   const title = mode === "emergency" ? "Call 911 now" : mode === "now" ? "Call your care team now" : mode === "today" ? "Call your care team today" : chips.some((c) => /\d+\/\d+/.test(c)) ? "Your readings look good" : "Thanks. All clear.";
-  const say = mode === "clear" ? null : `Say: "I'm ${chips.length ? chips.join(", ").toLowerCase() : "unwell"}, after a recent birth."`;
+  const say = mode === "clear" ? null : sayLine ?? "Say: \"I had a baby recently and my band noticed a change.\"";
   const bg = urgent ? "bg-[#fff1f1]" : mode === "today" ? "bg-[#fdf6e7]" : "bg-[#fbfaf7]";
   return (
     <div className={`flex min-h-[100dvh] flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+40px)] ${bg}`} data-testid="result" data-outcome={mode}>
@@ -85,4 +85,23 @@ export function Outcome({ o, chips, onDone, onCall }: { o: OutcomeView; chips: s
       ) : null}
     </div>
   );
+}
+
+const SAY_PHRASE: Record<string, string> = {
+  breast_pain: "breast pain", breast_red: "a red, warm spot on my breast", fever_chills: "fever or chills", uterine: "belly pain",
+  very_unwell: "I feel very unwell", breathless: "I'm short of breath", wound: "my wound is worse", headache: "a headache",
+  vision: "changes in my vision", swelling: "new swelling", upper_pain: "pain under my ribs",
+};
+
+/** What to say when she calls: who she is, what she has, the numbers. One sentence or two. */
+export function sayWhat(answers: Record<string, boolean> | null, readings: { systolic: number; diastolic: number }[], tempC: number | null): string {
+  const yes = Object.keys(answers ?? {}).filter((k) => answers![k] && SAY_PHRASE[k]).map((k) => SAY_PHRASE[k]);
+  const list = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0]);
+  let s = "I had a baby recently";
+  if (yes.length) s += ` and I have ${list(yes)}`;
+  s += ".";
+  const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
+  if (top) s += ` My blood pressure is ${top.systolic} over ${top.diastolic}.`;
+  if (tempC) s += ` My temperature is ${tempC.toFixed(1)} °C.`;
+  return `Say: "${s.replace("have I feel", "feel").replace("have I'm", "am").replace("have my wound", "my wound")}"`;
 }
