@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     return {
       engine: { ok: engine, ms: Date.now() - e0 },
       schedule_hours: Number(process.env.HB_SYNC_HOURS ?? 6),
+      next_sync_at: (globalThis as unknown as { __hbNextSync?: number }).__hbNextSync ?? null,
       counts: {
         patients: one("SELECT COUNT(*) AS n FROM patients"),
         real: one("SELECT COUNT(*) AS n FROM patients WHERE kind = 'real'"),

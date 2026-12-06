@@ -38,7 +38,11 @@ export async function register() {
   if (!hours) return;
   const { syncAll } = await import("./lib/server/sync");
   const { isSeeded } = await import("./lib/server/seed");
+  // when the next scheduled pull is due, for the System page
+  const g = globalThis as unknown as { __hbNextSync?: number };
+  g.__hbNextSync = Date.now() + hours * 3600_000;
   setInterval(() => {
+    g.__hbNextSync = Date.now() + hours * 3600_000;
     if (isSeeded()) void syncAll(selfOrigin(), "schedule");
   }, hours * 3600_000).unref?.();
 }

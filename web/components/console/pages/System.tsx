@@ -13,6 +13,7 @@ import { useNow } from "@/lib/client/now";
 interface Sys {
   engine: { ok: boolean; ms: number };
   schedule_hours: number;
+  next_sync_at: number | null;
   counts: Record<string, number>;
   ingests: { source: string; nights: number; last: number }[];
   syncs: {
@@ -84,7 +85,7 @@ export function System() {
             />
             <Stat
               v={data.schedule_hours ? `every ${data.schedule_hours} h` : "off"}
-              label="scheduled Sensor Bio sync"
+              label={data.schedule_hours && data.next_sync_at && now ? `scheduled Sensor Bio sync · next in ${Math.max(0, Math.round((data.next_sync_at - now) / 60_000))} min` : "scheduled Sensor Bio sync"}
             />
             <Stat
               v={data.counts.nights.toLocaleString()}
