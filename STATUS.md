@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sun Dec 6, 8:17 AM CT: final regression review
+No crashes and no privacy leaks. It found two real regressions and some smaller bugs, all fixed:
+1. **A partial Sensor Bio pull saved the upload marker,** so the gap was skipped for good. The marker is now saved only after a complete pull, and failed per-day calls count as failures.
+2. **Closed check-ins reopened as live calls to action** ("Call 911 now" on a case closed weeks ago). A finished check-in now opens as a read-only record, and the lapsed page says who closed it.
+3. **Re-grades never fired for real bands,** because sync re-posts every night. Only nights seen for the first time are exempt now.
+4. **The simulator stepped in wall-clock time across daylight-saving switches,** repeating or losing an hour. It now steps in real time, with a test across both switches; December output is byte-identical.
+5. **Smaller:**
+   - Today never calls a level-2 or unscored night "looked like you".
+   - "Add and send to her" can't send twice.
+- **Tests:** e2e 47, unit 56, engine 82.
+
 ## Sun Dec 6, 7:45 AM CT: a Sensor Bio engineer's review
 A separate agent reviewed it as a Sensor Bio engineer would: the API use, raw-PPG processing, the engine and the pipeline.
 
