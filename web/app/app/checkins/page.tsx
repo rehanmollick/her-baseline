@@ -6,9 +6,13 @@ import { useMe } from "@/components/app/MotherShell";
 import { fmtShortDate, fmtTemp, fmtTime } from "@/lib/format";
 import type { CheckinView } from "@/lib/client/types";
 
-const TITLE: Record<string, string> = { hypertensive: "Blood pressure check", infection: "How are you feeling?", hemorrhage: "Bleeding check", heart_failure: "Breathing and swelling", general: "How are you feeling?" };
+const TITLE: Record<string, string> = { hypertensive: "Blood pressure check", infection: "Infection check", hemorrhage: "Bleeding check", heart_failure: "Breathing and swelling check", general: "Quick check-in" };
 
-function outcomeChip(c: CheckinView): { text: string; cls: string } {
+function outcomeChip(c: CheckinView, team: string | null): { text: string; cls: string } {
+  // once the care team has acted, that is what she needs to see
+  if (team === "resolved") return { text: "Closed by your team", cls: "bg-[#eeedfb] text-[#3f39b0]" };
+  if (team === "called") return { text: "Team called you", cls: "bg-[#eeedfb] text-[#3f39b0]" };
+  if (team === "acknowledged") return { text: "Team has seen it", cls: "bg-[#eeedfb] text-[#3f39b0]" };
   if (c.status === "open") return { text: "Waiting for you", cls: "bg-[#fde8dc] text-[#a3441a]" };
   if (c.status === "waiting") return { text: "Needs a reading", cls: "bg-[#fde8dc] text-[#a3441a]" };
   if (c.status === "reassured") return { text: "All clear", cls: "bg-[#e7f3ec] text-[#23704f]" };
@@ -28,7 +32,8 @@ export default function Checkins() {
       <div className="mt-5 space-y-2.5 px-5">
         {me.checkins.length || logged.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes. Readings you log show here too." />}
         {me.checkins.map((c) => {
-          const chip = outcomeChip(c);
+          const team = c.status === "routed" ? (me.flags.find((f) => f.checkinId === c.id && f.kind === "routed")?.status ?? null) : null;
+          const chip = outcomeChip(c, team === "new" ? null : team);
           const open = c.status === "open" || c.status === "waiting";
           const body = (
             <div className="flex items-center gap-3 rounded-[22px] bg-white p-4 ring-1 ring-black/[0.05]">
@@ -43,14 +48,11 @@ export default function Checkins() {
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${chip.cls}`}>{chip.text}</span>
             </div>
           );
-          return open ? (
-            <Link key={c.id} href={`/app/checkin/${c.id}`} className="block no-underline" data-testid={`checkin-${c.id}`}>
+          // every check-in opens again: an open one to finish it, a closed one to see her answers and what to say
+          return (
+            <Link key={c.id} href={`/app/checkin/${c.id}`} className="block no-underline" data-testid={`checkin-${c.id}`} data-open={open || undefined}>
               {body}
             </Link>
-          ) : (
-            <div key={c.id} data-testid={`checkin-${c.id}`}>
-              {body}
-            </div>
           );
         })}
         {logged.length ? (

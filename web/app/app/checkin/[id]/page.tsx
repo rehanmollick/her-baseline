@@ -36,6 +36,9 @@ export default function CheckinFlow() {
   const spec = RULES.checkins[kind];
   const needsCuff = Boolean(spec.needs_cuff);
   const closed = !["open", "waiting"].includes(c.status);
+  // what the care team has done since, so an old outcome never reads as still waiting on her
+  const teamFlag = me.flags.find((f) => f.checkinId === c.id && f.kind === "routed");
+  const teamWord = teamFlag?.status === "resolved" ? "Your care team has closed this" : teamFlag?.status === "called" ? "Your care team called you" : teamFlag?.status === "acknowledged" ? "Your care team has seen this" : null;
   // a check-in that lapsed before she answered (opened later from an old notification): not "all clear"
   if (c.status === "expired" && !step)
     return (
@@ -150,6 +153,7 @@ export default function CheckinFlow() {
         ) : (
           <Outcome
             more={needsCuff && c.status === "routed" && c.readings.length === 0 ? { label: "Add your cuff reading", onClick: () => setStep({ k: "rest", n: c.readings.length + 1 }) } : undefined}
+            team={teamWord}
             reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC, me?.units ?? "F")} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>

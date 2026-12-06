@@ -76,6 +76,13 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   await card.getByTestId("called").click();
   await card.getByTestId("resolve").click();
   await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "closed", { timeout: 1000 });
+  // closing never tells her she is "back to normal", and her old check-in shows what the team did
+  await expect(phone.getByTestId("care-message")).toContainText("Follow what they told you");
+  await expect(phone.locator("body")).not.toContainText("back to normal");
+  await phone.goto("/app/checkins");
+  await expect(phone.getByTestId(`checkin-${cid}`)).toContainText("Closed by your team");
+  await phone.getByTestId(`checkin-${cid}`).click();
+  await expect(phone.getByTestId("outcome-team")).toContainText("closed this");
   // the worklist keeps the history, and how fast the team responded
   await care.goto("/care");
   await expect(care.getByTestId("response-time")).toContainText("to acknowledge");

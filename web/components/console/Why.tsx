@@ -25,6 +25,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
   }
   const spec = checkin ? RULES.checkins[checkin.kind as keyof typeof RULES.checkins] : null;
   const yes = spec && checkin?.answers ? spec.questions.filter((q) => checkin.answers![q.id]) : [];
+  const no = spec && checkin?.answers ? spec.questions.filter((q) => checkin.answers![q.id] === false) : [];
   return (
     <div className="space-y-4 text-[0.88rem]" data-testid="why-panel">
       {checkin && (checkin.answers || checkin.readings.length) ? (
@@ -35,12 +36,21 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
               <li key={q.id}>Yes: {q.text}</li>
             ))}
             {checkin.answers && !yes.length ? <li>No to every question{checkin.quick === "rough_night" ? " (one tap: rough night, she's fine)" : ""}</li> : null}
+            {yes.length && no.length ? (
+              <li className="text-[0.82rem] text-muted" data-testid="why-no">
+                No: {no.map((q) => q.text.replace(/\?$/, "")).join(" · ")}
+              </li>
+            ) : null}
             {checkin.readings.map((x, i) => (
               <li key={i} className="tnum">
                 Cuff {x.systolic}/{x.diastolic}
               </li>
             ))}
-            {checkin.temperatureC ? <li className="tnum">Thermometer {checkin.temperatureC.toFixed(1)} °C</li> : null}
+            {checkin.temperatureC ? (
+              <li className="tnum">
+                Thermometer {checkin.temperatureC.toFixed(1)} °C ({((checkin.temperatureC * 9) / 5 + 32).toFixed(1)} °F)
+              </li>
+            ) : null}
           </ul>
           {checkin.outcome?.route ? (
             <p className="mt-2">

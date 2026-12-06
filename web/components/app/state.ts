@@ -42,7 +42,7 @@ export const ORB_SUB: Record<Mode, string> = {
   now: "Please call your care team now.",
   emergency: "Call emergency services now.",
   seen: "They have seen this.",
-  closed: "Back to quiet monitoring.",
+  closed: "Follow what they told you. Your band keeps watching.",
 };
 
 export const ORB_TONE: Record<Mode, "baseline" | "checkin" | "today" | "now" | "care"> = {

@@ -139,7 +139,7 @@ const YES_WORD: Record<string, string> = {
 function routedReason(answers: Answers | null, readings: { systolic: number; diastolic: number }[], temp: number | null): string {
   const yes = Object.keys(answers ?? {}).filter((k) => answers![k] && YES_WORD[k]).map((k) => YES_WORD[k]);
   const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
-  const parts = [...(top ? [`Cuff ${top.systolic}/${top.diastolic}`] : []), ...yes.slice(0, 2), ...(temp ? [`${temp.toFixed(1)}°C`] : [])];
+  const parts = [...(top ? [`Cuff ${top.systolic}/${top.diastolic}`] : []), ...yes.slice(0, 2), ...(temp ? [`${temp.toFixed(1)} °C (${((temp * 9) / 5 + 32).toFixed(1)} °F)`] : [])];
   return parts.length ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Her answers met a rule";
 }
 
@@ -321,7 +321,7 @@ export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
       addEvent(pid, t, status, clinician, { flag: id, kind: f.kind, note: a.note ?? null });
       if (a.action === "resolve" && f.checkin_id) d.prepare("UPDATE checkins SET status = CASE WHEN status IN ('open','waiting') THEN 'expired' ELSE status END WHERE id = ?").run(f.checkin_id as number);
       // a watch is the care team's alone: acting on one never reaches her phone
-      if (f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team closed this. You're back to normal.", "/app/care");
+      if (f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team has closed this. Follow what they told you.", "/app/care");
     }
     publish({ patient: pid, type: `flag_${a.action}` });
     return d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row;

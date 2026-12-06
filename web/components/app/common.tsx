@@ -61,7 +61,7 @@ export function nightLabel(morningDate: string): string {
 export const careWords: Record<string, string> = {
   acknowledged: "Your care team has seen this. They will call you.",
   called: "Your care team called you.",
-  resolved: "Your care team closed this. You're back to normal.",
+  resolved: "Your care team has closed this. Follow what they told you, and message or call them if anything changes.",
 };
 
 export function latestCare(events: EventView[]): EventView | null {
