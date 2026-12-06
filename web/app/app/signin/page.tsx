@@ -42,7 +42,7 @@ export default function SignIn() {
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e7f3ec] text-[18px] font-semibold text-[#23704f]">{m.kind === "real" ? "R" : m.name[0]}</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[17px] font-semibold">
-                {m.kind === "real" ? "Team wearer" : m.name}
+                {m.kind === "real" ? `${m.id} · real band` : m.name}
                 <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${m.kind === "real" ? "bg-[#e7f3ec] text-[#23704f]" : "bg-black/[0.06] text-muted"}`}>{m.kind === "real" ? "real band" : "sim"}</span>
               </span>
               <span className="block truncate text-[14px] text-muted">{m.kind === "real" ? `${m.id} · real Sensor Bio data` : `${m.age} · ${m.line}`}</span>

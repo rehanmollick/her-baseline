@@ -17,5 +17,9 @@ export function ensurePatients(): void {
   const ins = d.prepare("INSERT OR IGNORE INTO patients (id, kind, name, age, line, delivered, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const now = Date.now();
   for (const p of SIM) ins.run(p.id, "sim", p.name, p.age, p.line, null, now);
-  for (const id of REAL) ins.run(id, "real", id, null, id === "R-01" ? "Team wearer, real Sensor Bio band" : "Hackathon volunteer, real Sensor Bio band", null, now);
+  const line = (id: string) => (id === "R-01" ? "Real Sensor Bio band, with the raw signal export" : "Real Sensor Bio band");
+  for (const id of REAL) ins.run(id, "real", id, null, line(id), null, now);
+  // databases made by an earlier build: the same plain line
+  const up = d.prepare("UPDATE patients SET line = ? WHERE id = ? AND line != ?");
+  for (const id of REAL) up.run(line(id), id, line(id));
 }

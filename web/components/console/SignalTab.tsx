@@ -595,8 +595,7 @@ export function SignalTab({
         <Stat v={t.beats_kept.toLocaleString()} label="clean beats kept" />
         <Stat v={String(t.nights_analyzed)} label="nights analyzed" />
         <div className="col-span-2 max-w-[360px] text-[0.78rem] text-white/55 lg:ml-auto">
-          {lab.source}. Pipeline: engine/herbaseline/ppg. Ran in {t.seconds}s on
-          this machine.
+          {lab.source}. Processed in {t.seconds} s.
         </div>
       </section>
 

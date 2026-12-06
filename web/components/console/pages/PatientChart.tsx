@@ -62,6 +62,8 @@ function Chart() {
               {p.name}
             </h1>
             <KindChip kind={p.kind} />
+            {/* her state is a label beside her name, not a button in the action row */}
+            <StatusPill s={p.status} size="sm" />
           </div>
           <div className="mt-0.5 text-[0.9rem] text-muted">
             {p.kind === "sim" ? `${p.age} · ${p.line}${day !== null && day >= 0 ? ` · day ${day} after birth` : ""}` : p.line}
@@ -76,7 +78,6 @@ function Chart() {
             Export nights
           </a>
           {p.kind === "real" ? <SyncButton id={p.id} label /> : null}
-          <StatusPill s={p.status} />
         </div>
       </div>
       <div className="mt-5 flex gap-1 overflow-x-auto border-b border-black/[0.07]" role="tablist">

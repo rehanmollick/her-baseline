@@ -56,7 +56,7 @@ export default function Settings() {
           <div className="flex items-center gap-3 px-4 py-4">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-[#e7f3ec] font-semibold text-[#23704f]">{me?.patient.kind === "real" ? "R" : me?.patient.name[0]}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{me ? (me.patient.kind === "real" ? `Team wearer (${me.patient.id})` : me.patient.name) : " "}</span>
+              <span className="block font-semibold">{me ? (me.patient.kind === "real" ? me.patient.id : me.patient.name) : " "}</span>
               <span className="block text-[13px] text-muted">{me?.patient.kind === "real" ? "Real Sensor Bio band" : "Simulated account"}</span>
             </span>
           </div>

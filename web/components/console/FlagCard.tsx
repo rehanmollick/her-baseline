@@ -39,7 +39,7 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange,
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: open ? flagTone(flag) : "#d9d6ce" }} />
-            <span className="text-[0.8rem] font-semibold uppercase tracking-[0.06em]" style={{ color: flagTone(flag) }}>
+            <span className="whitespace-nowrap text-[0.8rem] font-semibold uppercase tracking-[0.06em]" style={{ color: flagTone(flag) }}>
               {flagKindWord(flag)}
             </span>
             <FlagStatus s={flag.status} />
