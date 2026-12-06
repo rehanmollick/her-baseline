@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { careWords, Header, ScreenSkeleton } from "@/components/app/common";
+import { careWords, Header, ScreenSkeleton, SendError } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
 import { Calling } from "@/components/app/screens";
 import { CareTeamCard, MessageSheet } from "@/components/her/Daily";
@@ -11,6 +11,7 @@ import { fmtShortDate, fmtTime } from "@/lib/format";
 export default function Care() {
   const { me, reload } = useMe();
   const [sheet, setSheet] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [calling, setCalling] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("call"));
   if (calling) return <div className="h-[100dvh]"><Calling who="care" number={me?.careLine} onEnd={() => setCalling(false)} /></div>;
   if (!me) return <ScreenSkeleton />;
@@ -40,12 +41,10 @@ export default function Care() {
           })}
         </ul>
       </div>
+      {failed ? <SendError onClose={() => setFailed(false)} /> : null}
       {sheet ? (
         <MessageSheet
-          onSend={async (m) => {
-            await api("/api/me/messages", { body: { text: m } });
-            reload();
-          }}
+          onSend={(m) => api("/api/me/messages", { body: { text: m } }).then(reload)}
           onClose={() => setSheet(false)}
         />
       ) : null}

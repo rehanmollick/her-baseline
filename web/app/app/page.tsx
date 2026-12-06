@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { careWords, Header, latestCare, ScreenSkeleton, SettingsLink } from "@/components/app/common";
+import { careWords, Header, latestCare, ScreenSkeleton, SendError, SettingsLink } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
 import { BigButton, Chevron, PhoneIcon } from "@/components/app/screens";
 import { modeOf, openCheckin, ORB_LABEL, ORB_SUB, ORB_TONE } from "@/components/app/state";
@@ -20,6 +20,7 @@ export default function Today() {
   const router = useRouter();
   const now = useNow();
   const [sheet, setSheet] = useState<null | { k: "night"; n: Night } | { k: "message" }>(null);
+  const [failed, setFailed] = useState(false);
   if (!me || !now) return <ScreenSkeleton />;
   const mode = modeOf(me, now);
   const ck = openCheckin(me);
@@ -88,21 +89,18 @@ export default function Today() {
         <MoodCard
           today={mood ?? null}
           onPick={async (v) => {
-            await api("/api/me/mood", { body: { value: v } });
-            reload();
+            await api("/api/me/mood", { body: { value: v } }).then(reload, () => setFailed(true));
           }}
         />
         {mode !== "checkin" ? <RowButton icon={<CuffIcon />} title="Log a blood pressure reading" sub="Anytime. Your care team sees it." onClick={() => router.push("/app/log")} testid="log-bp" /> : null}
         {week.length ? <WeekStrip nights={week} onOpen={(n) => setSheet({ k: "night", n })} /> : null}
         <CareTeamCard onMessage={() => setSheet({ k: "message" })} onCall={() => router.push("/app/care?call=1")} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
       </div>
+      {failed ? <SendError onClose={() => setFailed(false)} /> : null}
       {sheet?.k === "night" ? <NightSheet night={sheet.n} onClose={() => setSheet(null)} /> : null}
       {sheet?.k === "message" ? (
         <MessageSheet
-          onSend={async (m) => {
-            await api("/api/me/messages", { body: { text: m } });
-            reload();
-          }}
+          onSend={(m) => api("/api/me/messages", { body: { text: m } }).then(reload)}
           onClose={() => setSheet(null)}
         />
       ) : null}

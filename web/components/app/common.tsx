@@ -67,3 +67,20 @@ export const careWords: Record<string, string> = {
 export function latestCare(events: EventView[]): EventView | null {
   return events.find((e) => ["acknowledged", "called", "resolved", "care_message"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules") ?? null;
 }
+
+/** A write that did not reach the server: say so plainly, and let her try again. */
+export function SendError({ onRetry, onClose }: { onRetry?: () => void; onClose: () => void }) {
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+16px)] z-[60] mx-auto flex max-w-[480px] items-center gap-3 rounded-2xl bg-[#16171a] px-4 py-3 text-[14px] text-white shadow-[var(--shadow-lift)]" role="alert" data-testid="send-error">
+      <span className="min-w-0 flex-1">Couldn&apos;t send. Check your connection and try again.</span>
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="cursor-pointer font-semibold text-[#9f9aff]">
+          Retry
+        </button>
+      ) : null}
+      <button type="button" onClick={onClose} aria-label="Dismiss" className="cursor-pointer text-white/60">
+        ✕
+      </button>
+    </div>
+  );
+}

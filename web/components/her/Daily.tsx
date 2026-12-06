@@ -192,8 +192,9 @@ export function CareTeamCard({ onMessage, onCall, lastMessage }: { onMessage: ()
 
 export const QUICK_MESSAGES = ["Can someone call me?", "I have a question about feeding", "I'm feeling low", "Just checking in"];
 
-export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => void; onClose: () => void }) {
+export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Promise<unknown> | void; onClose: () => void }) {
   const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
       <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="message-sheet">
@@ -209,14 +210,24 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => vo
         ) : (
           <>
             <h3 className="font-title text-[28px] leading-tight">Message your care team</h3>
+            {error ? (
+              <p className="mt-2 text-[14px] font-medium text-[#b4232b]" role="alert" data-testid="message-error">
+                Couldn&apos;t send. Check your connection and try again.
+              </p>
+            ) : null}
             <div className="mt-4 space-y-2">
               {QUICK_MESSAGES.map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => {
-                    onSend(m);
-                    setSent(m);
+                  onClick={async () => {
+                    setError(false);
+                    try {
+                      await onSend(m);
+                      setSent(m);
+                    } catch {
+                      setError(true);
+                    }
                   }}
                   className="block w-full cursor-pointer rounded-2xl bg-black/[0.04] px-4 py-3.5 text-left text-[16px] font-medium text-ink hover:bg-black/[0.07]"
                   data-testid="quick-message"

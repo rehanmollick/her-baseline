@@ -119,3 +119,16 @@ test("System: the pipeline's own health is visible to the care team", async ({ p
   const h = await (await page.request.get("/api/health")).json();
   expect(h).toMatchObject({ ok: true, db: true, engine: true });
 });
+
+test("her app says so when a write does not reach the server", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-01");
+  await page.goto("/app/log");
+  await page.route("**/api/me/readings", (r) => r.abort());
+  await page.getByTestId("cuff-sys").fill("120");
+  await page.getByTestId("cuff-dia").fill("80");
+  await page.getByTestId("cuff-save").click();
+  await expect(page.getByTestId("send-error")).toBeVisible();
+  await ctx.close();
+});

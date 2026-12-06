@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useMe } from "@/components/app/MotherShell";
 import { Outcome, sayWhat, type OutcomeView } from "@/components/app/Outcome";
 import { BigButton, Calling, Cuff, Intro, Question, Rest, Shell } from "@/components/app/screens";
-import { ScreenSkeleton } from "@/components/app/common";
+import { ScreenSkeleton, SendError } from "@/components/app/common";
 import { api } from "@/lib/client/api";
 import { RULES } from "@/lib/rules";
 import type { Answers, CheckinKind } from "@/lib/types";
@@ -29,6 +29,7 @@ export default function CheckinFlow() {
   const [step, setStep] = useState<Step | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<null | (() => void)>(null);
   if (!me) return <ScreenSkeleton />;
   if (!c) return <Shell onBack={() => router.push("/app")}><p className="mt-10 text-[17px] text-muted">This check-in is no longer open.</p></Shell>;
   const kind = c.kind as CheckinKind;
@@ -40,7 +41,14 @@ export default function CheckinFlow() {
 
   const submit = async (full: Answers, extra: { temperature_c?: number | null; quick?: string } = {}) => {
     setBusy(true);
-    const o = await api<OutcomeView>(`/api/me/checkins/${c.id}`, { body: { answers: full, ...extra } });
+    let o: OutcomeView;
+    try {
+      o = await api<OutcomeView>(`/api/me/checkins/${c.id}`, { body: { answers: full, ...extra } });
+    } catch {
+      setBusy(false);
+      setFailed(() => () => void submit(full, extra));
+      return;
+    }
     setBusy(false);
     reload();
     // a blood pressure check-in takes the cuff even when her answers already route the same day:
@@ -65,7 +73,14 @@ export default function CheckinFlow() {
   };
   const reading = async (sys: number, dia: number, pulse: number | null, n: number) => {
     setBusy(true);
-    const o = await api<OutcomeView>("/api/me/readings", { body: { systolic: sys, diastolic: dia, heart_rate: pulse, checkin: c.id } });
+    let o: OutcomeView;
+    try {
+      o = await api<OutcomeView>("/api/me/readings", { body: { systolic: sys, diastolic: dia, heart_rate: pulse, checkin: c.id } });
+    } catch {
+      setBusy(false);
+      setFailed(() => () => void reading(sys, dia, pulse, n));
+      return;
+    }
     setBusy(false);
     reload();
     if (o.status === "waiting") setStep({ k: "rest", n: n + 1 });
@@ -74,6 +89,16 @@ export default function CheckinFlow() {
 
   return (
     <main data-testid="checkin-flow" data-kind={kind} className="min-h-[100dvh]">
+      {failed ? (
+        <SendError
+          onRetry={() => {
+            const f = failed;
+            setFailed(null);
+            f();
+          }}
+          onClose={() => setFailed(null)}
+        />
+      ) : null}
       <div key={JSON.stringify(cur).slice(0, 40)} className="hb-screen min-h-[100dvh]">
         {cur.k === "intro" ? (
           <div className="h-[100dvh]">
