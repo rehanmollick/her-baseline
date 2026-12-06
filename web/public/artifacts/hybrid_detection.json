@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T09:31:33+00:00",
+ "generated_at": "2026-12-06T01:12:50+00:00",
  "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
  "bands": 8,
  "full_size": {
@@ -44,21 +44,21 @@
  "rows": [
   {
    "scale": 0.0,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 0,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    26
+    24
    ],
    "any_three_nights": {
-    "trials": 37,
+    "trials": 42,
     "checkin_by_night_3": 0,
     "interval_95_pct": [
      0,
-     9
+     8
     ]
    },
    "change_at_peak": {
@@ -74,7 +74,7 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 0
     },
     "R-07": {
@@ -105,21 +105,21 @@
   },
   {
    "scale": 0.15,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 1,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    26
+    24
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 10,
+    "trials": 42,
+    "checkin_by_night_3": 7,
     "interval_95_pct": [
-     15,
-     43
+     8,
+     31
     ]
    },
    "change_at_peak": {
@@ -135,7 +135,7 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 0
     },
     "R-07": {
@@ -166,21 +166,21 @@
   },
   {
    "scale": 0.25,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 2,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    26
+    24
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 15,
+    "trials": 42,
+    "checkin_by_night_3": 14,
     "interval_95_pct": [
-     26,
-     57
+     21,
+     48
     ]
    },
    "change_at_peak": {
@@ -196,7 +196,7 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 0
     },
     "R-07": {
@@ -227,21 +227,21 @@
   },
   {
    "scale": 0.35,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 3,
    "checkin_by_night_2": 0,
-   "checkin_by_night_3": 1,
-   "checkin_rate_by_night_3": 0.091,
+   "checkin_by_night_3": 0,
+   "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
-    2,
-    38
+    0,
+    24
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 22,
+    "trials": 42,
+    "checkin_by_night_3": 23,
     "interval_95_pct": [
-     43,
-     74
+     40,
+     69
     ]
    },
    "change_at_peak": {
@@ -257,7 +257,7 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 0
     },
     "R-07": {
@@ -282,27 +282,27 @@
     },
     "R-34": {
      "trials": 2,
-     "checkin_by_night_3": 1
+     "checkin_by_night_3": 0
     }
    }
   },
   {
    "scale": 0.5,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 6,
    "checkin_by_night_2": 2,
-   "checkin_by_night_3": 5,
-   "checkin_rate_by_night_3": 0.455,
+   "checkin_by_night_3": 4,
+   "checkin_rate_by_night_3": 0.333,
    "interval_95_by_night_3_pct": [
-    21,
-    72
+    14,
+    61
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 28,
+    "trials": 42,
+    "checkin_by_night_3": 31,
     "interval_95_pct": [
-     60,
-     87
+     59,
+     85
     ]
    },
    "change_at_peak": {
@@ -318,12 +318,12 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 2
     },
     "R-07": {
      "trials": 2,
-     "checkin_by_night_3": 1
+     "checkin_by_night_3": 0
     },
     "R-17": {
      "trials": 0,
@@ -349,21 +349,21 @@
   },
   {
    "scale": 0.75,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 9,
-   "checkin_by_night_2": 6,
-   "checkin_by_night_3": 10,
-   "checkin_rate_by_night_3": 0.909,
+   "checkin_by_night_2": 7,
+   "checkin_by_night_3": 9,
+   "checkin_rate_by_night_3": 0.75,
    "interval_95_by_night_3_pct": [
-    62,
-    98
+    47,
+    91
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 34,
+    "trials": 42,
+    "checkin_by_night_3": 37,
     "interval_95_pct": [
-     79,
-     97
+     75,
+     95
     ]
    },
    "change_at_peak": {
@@ -379,7 +379,7 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
+     "trials": 6,
      "checkin_by_night_3": 4
     },
     "R-07": {
@@ -392,7 +392,7 @@
     },
     "R-19": {
      "trials": 1,
-     "checkin_by_night_3": 1
+     "checkin_by_night_3": 0
     },
     "R-21": {
      "trials": 1,
@@ -410,20 +410,20 @@
   },
   {
    "scale": 1.0,
-   "trials": 11,
+   "trials": 12,
    "watch_on_night_1": 10,
    "checkin_by_night_2": 8,
-   "checkin_by_night_3": 11,
+   "checkin_by_night_3": 12,
    "checkin_rate_by_night_3": 1.0,
    "interval_95_by_night_3_pct": [
-    74,
+    76,
     100
    ],
    "any_three_nights": {
-    "trials": 37,
-    "checkin_by_night_3": 36,
+    "trials": 42,
+    "checkin_by_night_3": 41,
     "interval_95_pct": [
-     86,
+     88,
      100
     ]
    },
@@ -440,8 +440,8 @@
      "checkin_by_night_3": 0
     },
     "R-05": {
-     "trials": 5,
-     "checkin_by_night_3": 5
+     "trials": 6,
+     "checkin_by_night_3": 6
     },
     "R-07": {
      "trials": 2,

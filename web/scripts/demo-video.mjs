@@ -254,7 +254,7 @@ await wait(600);
 await page.keyboard.press("ArrowRight");
 await wait(1600);
 await caption("");
-await card(["Routed 10 to 16 days before her next routine visit.", "Four simulated mothers, simulated data. On 106 real nights from real bands, the phone asked 3 times."], 4200);
+await card(["Routed 10 to 16 days before her next routine visit.", "Four simulated mothers, simulated data. On 108 real nights from real bands, the phone asked once."], 4200);
 await card(["Her Baseline", "A postpartum monitor on the band she already wears. It flags and routes; it never diagnoses.", "Built on the Sensor Bio API and raw PPG · github.com/rehanmollick/her-baseline"], 4000);
 
 const video = page.video();

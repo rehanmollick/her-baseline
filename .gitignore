@@ -36,3 +36,4 @@ qa/video/raw/
 web/tsconfig.tsbuildinfo
 qa/video/*.mp4
 qa/video/*.json
+.next-*/
