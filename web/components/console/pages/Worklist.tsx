@@ -67,7 +67,7 @@ export function Worklist() {
                   <FlagStatus s={f.status} />
                 </div>
                 <div className="flex items-baseline gap-3 pl-5 text-[0.88rem]">
-                  <span className="min-w-0 flex-1 truncate text-ink-2">{f.reason}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{f.overdue ? <Overdue /> : null}{f.reason}</span>
                   <span className="shrink-0 text-[0.8rem] text-muted">
                     {f.assigneeName ?? "Unassigned"} · {ago(f.openedAt)}
                   </span>
@@ -80,6 +80,7 @@ export function Worklist() {
                 <KindChip kind={f.patientKind} />
               </span>
               <span className="truncate text-[0.92rem] text-ink-2" data-testid="flag-reason">
+                {f.overdue ? <Overdue /> : null}
                 {f.reason}
                 {f.status === "resolved" && f.resolution ? <span className="text-muted"> · {f.resolution}</span> : null}
               </span>
@@ -110,5 +111,13 @@ export function Worklist() {
         </ul>
       </Card>
     </main>
+  );
+}
+
+function Overdue() {
+  return (
+    <span className="mr-2 inline-flex h-5 items-center rounded-md bg-[#fce4e5] px-1.5 align-[1px] text-[0.68rem] font-bold uppercase tracking-wide text-[#b4232b]" data-testid="overdue">
+      No answer
+    </span>
   );
 }

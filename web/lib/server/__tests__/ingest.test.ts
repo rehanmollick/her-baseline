@@ -9,7 +9,8 @@ process.env.HB_DB_PATH = join(mkdtempSync(join(tmpdir(), "hb-")), "test.db");
 const { closeDb, db } = await import("../db");
 const { ingest } = await import("../ingest");
 const { ensurePatients } = await import("../registry");
-const { answerCheckin, actOnFlag } = await import("../care");
+const { answerCheckin, actOnFlag, sweepOverdue } = await import("../care");
+const { flags } = await import("../read");
 
 type Night = Record<string, unknown> & { date: string; end_ms: number };
 const seed = JSON.parse(readFileSync(join(process.cwd(), "..", "engine", "seed", "real_nights.json"), "utf8")) as Record<string, Night[]>;
@@ -65,6 +66,16 @@ describe("ingest", () => {
     expect(() => actOnFlag(f.id, { action: "resolve" }, "srivera")).toThrow(/already/);
     const types = (db().prepare("SELECT type FROM events WHERE patient_id = 'R-32' AND actor IN ('jlee','srivera') ORDER BY id").all() as { type: string }[]).map((e) => e.type);
     expect(types).toEqual(["acknowledged", "assigned", "note", "called", "resolved"]);
+  }, 60_000);
+
+  it("an unanswered check-in becomes the care team's to chase, once", async () => {
+    await ingest({ patient: "R-17", source: "seed", nights: seed["R-17"].slice(0, 8), backfill: true });
+    db().prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES ('R-17', 'general', '2026-11-30', ?)").run(Date.now() - 13 * 3600_000);
+    const cid = Number((db().prepare("SELECT MAX(id) AS id FROM checkins").get() as { id: number }).id);
+    db().prepare("INSERT INTO flags (patient_id, kind, checkin_id, level, reason, opened_at, updated_at) VALUES ('R-17', 'checkin', ?, 2, 'test', ?, ?)").run(cid, Date.now(), Date.now());
+    expect(flags({ patient: "R-17", open: true }).find((f) => f.checkinId === cid)?.overdue).toBe(true);
+    expect(sweepOverdue()).toBeGreaterThanOrEqual(1);
+    expect(sweepOverdue()).toBe(0);
   }, 60_000);
 
   it("survives a restart: close the database and everything is still there", () => {

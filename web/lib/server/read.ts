@@ -2,6 +2,7 @@
 
 import type { Night, NightResult } from "../types";
 import { db } from "./db";
+import { overdueAfterMs } from "./care";
 import { clinicianName } from "./session";
 
 type Row = Record<string, unknown>;
@@ -31,6 +32,8 @@ export interface FlagView {
   resolution: string | null;
   nightDate: string | null;
   checkinId: number | null;
+  /** her check-in has gone unanswered past the limit: the care team should reach out */
+  overdue: boolean;
   openedAt: number;
   updatedAt: number;
   notes: { id: number; author: string; authorName: string | null; text: string; t: number }[];
@@ -52,6 +55,7 @@ function flagView(f: Row, notes: Row[]): FlagView {
     resolution: (f.resolution as string) ?? null,
     nightDate: (f.night_date as string) ?? null,
     checkinId: (f.checkin_id as number) ?? null,
+    overdue: f.ck_status === "open" && Date.now() - (f.ck_sent as number) >= overdueAfterMs(f.ck_kind as string),
     openedAt: f.opened_at as number,
     updatedAt: f.updated_at as number,
     notes: notes.map((n) => ({ id: n.id as number, author: n.author as string, authorName: clinicianName(n.author as string), text: n.text as string, t: n.t as number })),
@@ -59,10 +63,10 @@ function flagView(f: Row, notes: Row[]): FlagView {
 }
 
 /** How urgent, for sorting: lower is first. */
-export function priority(f: Pick<FlagView, "kind" | "urgency" | "status">): number {
+export function priority(f: Pick<FlagView, "kind" | "urgency" | "status" | "overdue">): number {
   const open = f.status === "new" ? 0 : f.status === "resolved" ? 40 : 10;
   if (f.kind === "routed") return open + (f.urgency === "emergency" ? 0 : f.urgency === "now" ? 1 : 2);
-  if (f.kind === "checkin") return open + 4;
+  if (f.kind === "checkin") return open + (f.overdue ? 3 : 4);
   return open + 6;
 }
 
@@ -79,7 +83,7 @@ export function flags(filter: { open?: boolean; patient?: string; assignee?: str
     args.push(filter.assignee);
   }
   const rows = db()
-    .prepare(`SELECT f.*, p.name, p.kind AS pkind FROM flags f JOIN patients p ON p.id = f.patient_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
+    .prepare(`SELECT f.*, p.name, p.kind AS pkind, c.status AS ck_status, c.sent_at AS ck_sent, c.kind AS ck_kind FROM flags f JOIN patients p ON p.id = f.patient_id LEFT JOIN checkins c ON c.id = f.checkin_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
     .all(...args) as Row[];
   const notes = db().prepare("SELECT * FROM notes WHERE flag_id = ? ORDER BY t");
   return rows.map((f) => flagView(f, notes.all(f.id as number) as Row[])).sort((a, b) => priority(a) - priority(b) || b.updatedAt - a.updatedAt);

@@ -10,7 +10,7 @@ import { connectLive, disconnectLive, onChange, useConnected } from "@/lib/clien
 import { toast, Toaster } from "@/lib/client/toast";
 import type { FlagView, Session } from "@/lib/client/types";
 
-const ANNOUNCE = new Set(["checkin_answered", "reading", "message", "sync_finished"]);
+const ANNOUNCE = new Set(["checkin_answered", "reading", "message", "sync_finished", "checkin_overdue"]);
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/care";

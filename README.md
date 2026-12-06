@@ -1,120 +1,101 @@
 # Her Baseline
 
-Postpartum monitoring on the Sensor Bio band. It learns a new mother's own baseline, notices when her body drifts from it, asks her the right follow-up, and puts her in front of her care team before she feels sick enough to call.
-
-Built for Hack the Waveform (Sensor Bio x Silicon Hills Project). Team number: TBD.
+Postpartum monitoring on the Sensor Bio band. It learns a new mother's own baseline, notices when her body drifts from it, asks her the right follow-up, and gets her to her care team early.
 
 [![tests](https://github.com/rehanmollick/her-baseline/actions/workflows/ci.yml/badge.svg)](https://github.com/rehanmollick/her-baseline/actions/workflows/ci.yml)
 
-**Not a medical device. Demonstration only.** It flags changes and routes them to a care team. It does not diagnose.
+**Not a medical device.** It flags changes and routes them to a care team. It does not diagnose.
 
-![The ward: one mother routed and not yet acknowledged, with the reason in real units](docs/img/ward.png)
-
-![Her phone, the page she sends to someone she trusts, and her care team's row, on one clock](docs/img/three-views.png)
-
-| Her phone | The clinician's view |
+| Her app (`/app`) | Care console (`/care`) |
 |---|---|
-| ![Call your care team now, after two cuff readings](docs/img/mother.png) | ![Why it flagged, in real units, with the suggested action](docs/img/patient.png) |
+| ![Her app, Today](docs/img/app-today.png) | ![Worklist](docs/img/care-worklist.png) |
 
-A captioned walkthrough of about a minute and a half is in [`qa/video/demo-latest.mp4`](qa/video/demo-latest.mp4).
+![Signal tab: the raw-PPG pipeline on the team wearer's real Sensor Bio export](docs/img/care-signal.png)
 
-## What it does
+## Two apps, one pipeline
 
-Three views on one engine, driven by a shared demo clock (see them side by side under **All three views**):
+- **`/app`, her app.** An installable web app (manifest, service worker, Web Push) that runs full screen on her phone. It has Today, Trends, Check-ins and Care team tabs, plus Settings with consent. Check-ins arrive as notifications. She answers one question per screen and types her cuff readings, and the clinical rules decide what happens next.
+- **`/care`, the care console.**
+  - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, and takes notes.
+  - A patient list with search, filter and sort.
+  - A chart for each patient with four tabs: Overview (with the engine's computation behind every flag), Signal, Timeline and Check-ins.
+  - Live updates, with a toast when a patient responds.
 
-- **Clinician ward** (desktop): postpartum patients ranked by level, each with the reason for the flag in real units ("sleeping heart rate 78 bpm, usually 66 to 68"), trends against her personal baseline, her check-in answers and cuff readings, and the clinical criterion behind each suggested action.
-- **Mother's app** (phone): a calm status, a short check-in when the engine needs to ask, a blood pressure cuff flow, and one clear next step with how soon.
-- **Hand-off page**: when she taps "Send this to someone", the person she trusts gets one screen with who to call, how soon and what to say, and can report that the call was made.
+```
+ Sensor Bio REST API ──► live_sync.py ─┐                      ┌──► flags, check-ins, events ──► /care (SSE)
+ (scheduled + on demand)               ├──► POST /api/ingest ─┤
+ simulator.py (simulated mothers) ─────┘    store nights      └──► Web Push / ntfy ──► /app
+                                            re-score with the engine (Python worker)
+ her answers and readings ─► /api/me/* ─► clinical rules (shared JSON) ─► flags ─► both apps
+```
 
-Escalation is staged:
-
-| Level | Name | Who sees it | Comes from |
-|---|---|---|---|
-| 0 | Quiet | nobody | within her baseline, or one signal moved alone |
-| 1 | Watch | clinician only | one night with several signals off her baseline |
-| 2 | Check-in | her phone asks | sustained multi-signal change, a pulse-shape pattern, or a fast intraday pattern |
-| 3 | Contact care team | both | only from her answers, cuff readings or hard thresholds |
-
-A single signal moving on its own never raises a level. That is the false-alarm answer, and the "Quiet by design" page shows every night it was applied.
+- **One ingestion path.** Real bands and simulated mothers arrive as night records at `POST /api/ingest`, which needs a service token.
+  - Ingest stores the nights in SQLite and re-scores her whole history with the engine. The engine runs as a long-lived Python worker, so a call takes milliseconds.
+  - It then turns what is new into flags, check-ins and timeline events, and publishes the change to every open app.
+  - Simulated patients use exactly the code path a real band does.
+- **The engine is unchanged by the apps.** `engine/herbaseline/engine` is plain functions over night dicts, tested on its own (`engine/tests`, including three ground-truth nights from our wearer).
+- **The rules are shared.** `web/public/artifacts/clinical_rules.json` holds the cuff thresholds, check-in routing and shock index. The Python engine uses it, and so does the TypeScript port in `web/lib/rules.ts`.
 
 ## How it uses Sensor Bio
 
-- **REST API** over HTTP/2 with an organization key, server side only: `/v1/organizations/users/ids`, `/v1/sleep`, `/v1/sleep/details/day`, `/v1/scores`, `/v1/biometrics`, `/v1/steps`, `/v1/device-info`. The client is generated against the published OpenAPI document and is read-only by construction.
-- **Raw export**: 50 Hz green, red and IR PPG, 50 Hz accelerometer, beat-to-beat intervals and skin temperature, read in place and streamed.
-- **Three wavelengths as a trust check**: each overnight burst is processed once per wavelength. Green, red and infrared agree on heart rate within 2 bpm in 381 of 440 still bursts and 3 of 59 moving ones. Trust needs agreement and pulse size together; that rule names the one loose-band night, and the engine drops that night's pulse-shape result. The pulse-size floor was set after seeing that night.
-- **Raw PPG pipeline**: accelerometer-gated still periods, 0.5 to 8 Hz bandpass, beat segmentation, per-beat morphology, a red/IR relative oxygen index, and personal pulse-shape drift whose direction is learned from a public cuff-labeled dataset. Our own beat detection is checked against Sensor Bio's nightly numbers on the same nights, and the engine's flags are compared with Sensor Bio's recovery score; both results are on the "Sensor Bio" page.
-
-![Three wavelengths, three independent heart rates, and the trust rule](docs/img/wavelengths.png)
-
-**All three views.** `/together` puts her phone, the hand-off page and her care team's row side by side on one clock. Tap in any seat and the other two change.
-
-**Hand-off page.** "Send this to someone" on her result screen opens a one-screen page for the person she trusts: who to call, how soon, what to say in the third person, and "I've called them", which shows on her phone and in the clinician's timeline without standing in for the care team's acknowledgement.
-
-**Replay a night.** The "Replay a night" page plays one real night from our wearer in about 20 seconds: every burst of raw PPG as it arrived, checked by three wavelengths and by pulse size, our heart rate against Sensor Bio's, and the verdict the engine reached in the morning.
-
-![A real night replayed burst by burst](docs/img/replay.png)
-
-## Data, labeled
-
-Every patient and chart carries a tag.
-
-- **Real band data**: our own wearer (Band R-01, raw export plus API) and the best-covered hackathon bands via the API, pseudonymized at ingestion. The hackathon volunteers are not postpartum patients and are shown as a background ward.
-- **Simulated**: four postpartum patients (infection pattern, high blood pressure pattern, delayed bleeding pattern, slow heart-strain trend). The simulator takes its night-to-night variability from our wearer's real data and injects a condition trajectory on top. The infection trajectory shape is the average pre-onset drift of 288 patients from the PhysioNet 2019 sepsis cohort.
-
-No real names, emails or account ids are in this repository. Real ids exist only in a gitignored local file.
+- **REST API** (read-only, HTTP/2): `/v1/biometrics`, `/v1/sleep`, `/v1/sleep/details/day`, `/v1/scores`, `/v1/steps`, `/v1/device-info`, `/v1/organizations/users/ids`.
+  - The client refuses anything but GETs listed in the published spec.
+  - Responses are pseudonymized before anything is stored. Member IDs live only in a gitignored map.
+- **Raw export** (team wearer only): PPG at 50 Hz in green, red and infrared, plus the accelerometer.
+  - `engine/herbaseline/ppg` gates by wrist stillness and finds beats on each wavelength.
+  - It keeps only beats that match their burst's median shape, averages a beat template per night, and scores pulse-shape drift against her own nights.
+  - It also computes a red/IR ratio as a relative (uncalibrated) oxygen index.
+  - `signal_lab.py` records what that pipeline did on every night for the Signal tab.
 
 ## Run it
 
-Requirements: Node 20+, Python 3.11+ with [uv](https://docs.astral.sh/uv/).
-
 ```bash
-npm run setup     # Python venv, Python deps, web deps
-npm run demo      # starts the app at http://localhost:3000 from the committed artifacts, fully offline
-npm test          # engine tests (including the ground-truth nights) and web tests
+npm run setup                     # Python 3.12 venv (uv) + web dependencies
+cp .env.example .env              # SENSORBIO_API_KEY=... (only needed for live sync)
+npm run dev                       # http://localhost:3000  ->  /app and /care
 ```
 
-The app reads only the JSON in `web/public/artifacts/`, which is committed, so the demo needs no network and no API key.
+- **First start:** the database (`data/app.db`) is created and seeded.
+  - Real bands come from `engine/seed/real_nights.json`, through the ingest path.
+  - The simulator posts the simulated mothers' history.
+- **Presenter:** `/presenter` (not linked anywhere) drives the simulator and shows her phone next to the console.
+  - *Inject* adds a condition (preeclampsia, mastitis, hemorrhage, heart failure).
+  - *+1 night* posts her next night.
 
-New here? Press **Start the guided demo** at the top of the ward. It walks the whole story in 12 captioned steps: it only moves the demo clock and changes page, so everything you see is the real app. Or drag the demo clock yourself and use the "jump to key moment" buttons on any patient.
+| Command | What it does |
+|---|---|
+| `npm test` | engine tests (pytest), web unit tests (vitest, including ingest on a throwaway DB), number guard |
+| `npm --prefix web run e2e` | Playwright against a production build with its own database: the full loop on both apps, worklist, notifications, Signal tab |
+| `cd engine && ../.venv/bin/python -m herbaseline.live_sync R-05` | pull one band from Sensor Bio and post it to ingest |
+| `cd engine && ../.venv/bin/python -m herbaseline.simulator advance S-02` | the simulator from the command line |
+| `cd engine && ../.venv/bin/python -m herbaseline.ppg.signal_lab` | recompute the Signal tab from the raw export |
 
-To refresh from the Sensor Bio API (needs `.env`, see `.env.example`):
-
-```bash
-npm run sync        # coverage report, pull, rebuild artifacts
-npm run build:data  # rebuild artifacts from the local cache and raw export only
-npm run build:stats # re-measure false alarms, the sensitivity sweep and the injected-change test
-```
-
-### Fresh data on stage
-
-The ward can be refreshed from the bands in a few minutes, so last night's sleep from anyone wearing a band in the organization shows up scored against their own two-week baseline:
-
-```bash
-npm run sync        # about 7 minutes: coverage, pull, rebuild artifacts (needs .env)
-npm run demo
-```
-
-The demo clock's end stretches to the newest real night. If the sync fails, the committed artifacts still run the whole demo offline.
-
-After cloning, turn on the secret check: `git config core.hooksPath .githooks`
+Environment:
+- `HB_DB_PATH`: database file.
+- `HB_SYNC_HOURS`: sync schedule, default 6; 0 turns it off.
+- `HB_INGEST_TOKEN`, `HB_SECRET`: otherwise generated.
+- `HB_NTFY_URL`: ntfy fallback server.
+- `HB_VAPID_SUBJECT`: contact for Web Push.
 
 ## Layout
 
 ```
 engine/herbaseline/
-  sensorbio/     read-only HTTP/2 API client, pseudonymization, sync
-  export.py      raw export parser (streamed)
-  features.py    nightly features per main sleep
-  engine/        baseline, multi-signal scoring, patterns, levels, clinical rules
-  ppg/           beat segmentation, pulse-shape model, band application
-  sim/           seeded patient simulator, sepsis-derived trajectory shape
-  state.py       patient state at a clock time (reference for the web port)
-  build.py       writes web/public/artifacts
-  stats.py       measured false-alarm and detection numbers
-engine/tests/    ground-truth regression tests, engine, state and PPG tests
-web/             Next.js app (clinician ward, mother's app, explainer pages)
-docs/            build spec, artifact contract
-qa/              screenshots, critiques, walkthrough videos
+  engine/          scoring, levels, patterns, clinical rules (pure functions)
+  worker.py        the engine behind a JSON-lines worker for the web server
+  simulator.py     simulated mothers, scenarios, posts to /api/ingest
+  live_sync.py     Sensor Bio pull for one band, posts to /api/ingest
+  sensorbio/       API client (GET-only allowlist), pseudonymization, cache
+  ppg/             raw PPG: beats, templates, drift, wavelength agreement, signal_lab
+  sim/             trajectory generator and condition shapes
+engine/seed/       real bands' nights for first start
+web/
+  app/app/         her app;  app/care/  the console;  app/presenter/  the presenter
+  app/api/         ingest, session, patients, flags, me/*, sync, stream (SSE), presenter
+  lib/server/      db (SQLite), ingest, care (flags and rules), engine worker, push, sync, read models
+  lib/rules.ts     TypeScript port of the clinical rules (same JSON as the engine)
+  components/      app/, console/, care/ (charts), her/ (daily cards)
+  e2e/             Playwright specs
 ```
 
 ## The engine in one paragraph
@@ -140,4 +121,6 @@ Three real nights from our wearer are regression tests: a few drinks (mild watch
 - Skin temperature is not in the REST API, so only the raw-export wearer has it.
 - New mothers sleep in fragments. The engine pools every sleep session of the day into one night (asleep-time-weighted) and steps nights under 4.5 hours of total sleep down one grade. Raw-signal features still come from the longest session only.
 - The check-in questions and routing rules follow published warning signs (ACOG, AWHONN POST-BIRTH, Maternal Early Warning Criteria) but have not been reviewed by an obstetric team.
-- False-alarm and detection numbers measured by the code are on the Limitations page and in `web/public/artifacts/engine_stats.json`.
+- False-alarm and detection numbers measured by the code are in `web/public/artifacts/engine_stats.json`.
+- Sessions are fixed demo accounts (three mothers, three clinicians) on a signed cookie. There is no password or SSO.
+- On the free deploy the disk is ephemeral: a restart re-seeds the database from the real bands' seed and the simulator.

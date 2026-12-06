@@ -4,6 +4,15 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const hours = Number(process.env.HB_SYNC_HOURS ?? 6);
+  // unanswered check-ins become the care team's to chase (every 5 minutes)
+  const { sweepOverdue } = await import("./lib/server/care");
+  setInterval(() => {
+    try {
+      sweepOverdue();
+    } catch {
+      /* the next sweep tries again */
+    }
+  }, 5 * 60_000).unref?.();
   if (!hours) return;
   const { selfOrigin } = await import("./lib/server/api");
   const { syncAll } = await import("./lib/server/sync");

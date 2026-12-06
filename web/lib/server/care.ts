@@ -241,3 +241,28 @@ export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
     return d.prepare("SELECT * FROM flags WHERE id = ?").get(id) as Row;
   });
 }
+
+// ---------------------------------------------------------------- unanswered check-ins
+
+/** An unanswered check-in becomes the care team's to chase after this long (a cuff check sooner). */
+export function overdueAfterMs(kind: string): number {
+  return RULES.checkins[kind as CheckinKind]?.needs_cuff ? 4 * 3600_000 : 12 * 3600_000;
+}
+
+/** Record each check-in that has gone unanswered too long, once, and tell the console. */
+export function sweepOverdue(now = Date.now()): number {
+  const d = db();
+  const open = d.prepare("SELECT id, patient_id, kind, sent_at FROM checkins WHERE status = 'open'").all() as { id: number; patient_id: string; kind: string; sent_at: number }[];
+  let n = 0;
+  for (const c of open) {
+    if (now - c.sent_at < overdueAfterMs(c.kind)) continue;
+    const seen = d.prepare("SELECT 1 FROM events WHERE type = 'checkin_overdue' AND patient_id = ? AND json_extract(data, '$.checkin') = ?").get(c.patient_id, c.id);
+    if (seen) continue;
+    const hours = Math.round(overdueAfterMs(c.kind) / 3600_000);
+    addEvent(c.patient_id, now, "checkin_overdue", "engine", { checkin: c.id, hours });
+    d.prepare("UPDATE flags SET status = CASE WHEN status = 'resolved' THEN status ELSE 'new' END, updated_at = ? WHERE checkin_id = ?").run(now, c.id);
+    publish({ patient: c.patient_id, type: "checkin_overdue", text: `${c.patient_id} has not answered a check-in for ${hours} h` });
+    n++;
+  }
+  return n;
+}

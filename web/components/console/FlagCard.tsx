@@ -38,6 +38,7 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange 
               {flagKindWord(flag)}
             </span>
             <FlagStatus s={flag.status} />
+            {flag.overdue ? <span className="rounded-md bg-[#fce4e5] px-1.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#b4232b]" data-testid="overdue">No answer yet: reach out</span> : null}
           </div>
           <div className="mt-1.5 text-[1.15rem] font-semibold leading-snug" data-testid="flag-title">
             {flag.reason}

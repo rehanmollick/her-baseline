@@ -42,6 +42,7 @@ export interface FlagView {
   resolution: string | null;
   nightDate: string | null;
   checkinId: number | null;
+  overdue: boolean;
   openedAt: number;
   updatedAt: number;
   notes: { id: number; author: string; authorName: string | null; text: string; t: number }[];
