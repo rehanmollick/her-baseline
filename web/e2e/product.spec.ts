@@ -43,6 +43,8 @@ test("patients: search, filter and sort", async ({ page }) => {
   await page.getByTestId("search").fill("");
   await page.getByTestId("pfilter-real").click();
   await expect(page.locator('[data-testid^="patient-R-"]')).toHaveCount(8);
+  // every real band shows its battery and last upload, from /v1/device-info
+  await expect(page.locator('[data-testid="patient-R-05"]').getByTestId("band-status").first()).toContainText("%");
   await expect(page.locator('[data-testid^="patient-S-"]')).toHaveCount(0);
 });
 

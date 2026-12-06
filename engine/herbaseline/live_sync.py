@@ -99,6 +99,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     with SensorBioClient() as c:
         counts = pull_recent(c, ps, pseud)
+        try:
+            dev = ps.scrub(c.device_info(ps.user_id(pseud)))
+            _write(pseud, "device_info", "latest", dev)
+        except SensorBioError:
+            dev = _read(pseud, "device_info", "latest")
         calls = len(c.calls)
 
     is_wearer = pseud == config.WEARER_PSEUDONYM
@@ -107,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "error": "no nights yet", "api_calls": calls}))
         return 1
     # the same ingest endpoint the simulator uses: the engine scores on ingest
-    res = post(pseud, [{k: v for k, v in n.items() if k != "sensorbio_scores"} for n in nights])
+    res = post(pseud, [{k: v for k, v in n.items() if k != "sensorbio_scores"} for n in nights], device_summary(dev))
     print(json.dumps({
         "ok": True, "patient": pseud, "nights": res.get("nights"), "new_nights": res.get("added", []),
         "last": res.get("last"), "api_calls": calls, "pulled": counts, "seconds": round(time.time() - t0, 1),
@@ -115,9 +120,18 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def post(pseud: str, nights: list[dict]) -> dict:
+def device_summary(dev: dict | None) -> dict | None:
+    """The band's status from /v1/device-info: battery and when it last uploaded."""
+    d = ((dev or {}).get("devices") or [None])[0]
+    if not d:
+        return None
+    return {"type": d.get("type"), "battery_pct": d.get("battery_percentage"),
+            "battery_at_ms": d.get("last_battery_info_updated_at_ts"), "last_upload_ms": d.get("last_data_uploaded_at_ts")}
+
+
+def post(pseud: str, nights: list[dict], device: dict | None = None) -> dict:
     url = os.environ.get("HB_INGEST_URL", "http://localhost:3000/api/ingest")
-    body = json.dumps({"patient": pseud, "source": "sensorbio", "nights": nights}, default=float).encode()
+    body = json.dumps({"patient": pseud, "source": "sensorbio", "nights": nights, **({"device": device} if device else {})}, default=float).encode()
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('HB_INGEST_TOKEN', '')}"})
     with urllib.request.urlopen(req, timeout=120) as r:

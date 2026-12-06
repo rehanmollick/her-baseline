@@ -121,6 +121,7 @@ export interface PatientSummary {
   last: { date: string; t: number; level: number; grade: string; headline: string } | null;
   week: { date: string; level: number; dev: number }[];
   lastSync: { at: number; ok: boolean; newNights: number | null } | null;
+  device: { type: string | null; battery_pct: number | null; last_upload_ms: number | null } | null;
 }
 
 function devOf(res: NightResult | null, input: Record<string, unknown>): number {
@@ -156,6 +157,7 @@ export function patients(): PatientSummary[] {
       last: nights[0] ? { date: nights[0].date as string, t: nights[0].t as number, level: nights[0].level as number, grade: nights[0].grade as string, headline: lastRes?.headline ?? "" } : null,
       week: [...nights].reverse().map((n) => ({ date: n.date as string, level: n.level as number, dev: devOf(j<NightResult>(n.result), j<Record<string, unknown>>(n.input) ?? {}) })),
       lastSync: sync ? { at: sync.finished_at as number, ok: Boolean(sync.ok), newNights: (sync.new_nights as number) ?? null } : null,
+      device: j(p.device),
     };
   });
 }

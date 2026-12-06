@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ago, Card, Empty, KindChip, RowsSkeleton, StatusPill } from "@/components/console/ui";
 import { useNow } from "@/lib/client/now";
+import { BandStatus } from "@/components/console/Band";
 import { SyncButton, SyncAllButton } from "@/components/console/Sync";
 import { nightLabel } from "@/components/app/common";
 import { useApi } from "@/lib/client/api";
@@ -109,6 +110,9 @@ export function Patients() {
               <span className="text-[0.82rem] text-muted">
                 {p.last ? nightLabel(p.last.date) : "No nights yet"}
                 {p.lastSync ? <span className="block text-[0.72rem]" data-testid="last-sync">synced {ago(p.lastSync.at, now)}</span> : null}
+                <span className="block">
+                  <BandStatus device={p.device} now={now} kind={p.kind} />
+                </span>
               </span>
               <Spark week={p.week} />
               <span className="relative z-10 flex justify-end">{p.kind === "real" ? <SyncButton id={p.id} /> : null}</span>

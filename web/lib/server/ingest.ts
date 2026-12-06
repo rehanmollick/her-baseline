@@ -21,6 +21,8 @@ export interface IngestRequest {
   /** history: events are dated at each night, not now, and nobody is notified */
   backfill?: boolean;
   profile?: { delivered?: string | null };
+  /** the band's status (battery, last upload) from /v1/device-info */
+  device?: { type?: string | null; battery_pct?: number | null; battery_at_ms?: number | null; last_upload_ms?: number | null } | null;
   /** awake daytime samples since her last night, for the fast daytime pattern */
   samples?: { t: number; hr: number; amp?: number | null; temp?: number | null }[];
 }
@@ -91,6 +93,11 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
     );
     for (const n of incoming) up.run(pid, n.date, Number(n.end_ms), JSON.stringify(n), req.source, now);
     if (req.profile?.delivered) d.prepare("UPDATE patients SET delivered = ? WHERE id = ?").run(req.profile.delivered, pid);
+    if (req.device) {
+      const v = req.device;
+      const dev = { type: v.type ?? null, battery_pct: typeof v.battery_pct === "number" ? v.battery_pct : null, battery_at_ms: v.battery_at_ms ?? null, last_upload_ms: v.last_upload_ms ?? null };
+      d.prepare("UPDATE patients SET device = ? WHERE id = ?").run(JSON.stringify(dev), pid);
+    }
   });
 
   // 2. score her whole history

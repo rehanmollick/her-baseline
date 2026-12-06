@@ -25,6 +25,7 @@ export interface PatientSummary {
   last: { date: string; t: number; level: number; grade: string; headline: string } | null;
   week: { date: string; level: number; dev: number }[];
   lastSync: { at: number; ok: boolean; newNights: number | null } | null;
+  device: { type: string | null; battery_pct: number | null; last_upload_ms: number | null } | null;
 }
 
 export interface FlagView {

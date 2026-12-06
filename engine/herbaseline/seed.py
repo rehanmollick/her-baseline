@@ -15,6 +15,8 @@ from pathlib import Path
 
 from . import config
 from .build import load_pulse_by_date, prepare_real_nights
+from .live_sync import device_summary
+from .sensorbio.sync import _read
 
 OUT = Path(__file__).resolve().parents[1] / "seed" / "real_nights.json"
 DROP = {"sensorbio_scores"}  # vendor scores are not engine inputs
@@ -29,6 +31,8 @@ def main() -> int:
         print(f"{pid}: {len(nights)} nights")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":"), default=float))
+    devices = {pid: device_summary(_read(pid, "device_info", "latest")) for pid in ids}
+    (OUT.parent / "devices.json").write_text(json.dumps(devices, indent=1))
     print(f"wrote {OUT}")
     return 0
 

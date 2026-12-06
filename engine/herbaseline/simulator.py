@@ -101,7 +101,9 @@ def _nights(pid: str, st: dict[str, Any], g: dict[str, Any] | None = None) -> li
 def post(pid: str, nights: list[dict[str, Any]], backfill: bool = False, profile: dict[str, Any] | None = None,
          samples: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     url = os.environ.get("HB_INGEST_URL", "http://localhost:3000/api/ingest")
-    body = json.dumps({"patient": pid, "source": "simulator", "backfill": backfill, "nights": nights,
+    last = nights[-1] if nights else None
+    device = {"type": "simulated", "battery_pct": 72, "battery_at_ms": last["end_ms"] if last else None, "last_upload_ms": last["end_ms"] if last else None}
+    body = json.dumps({"patient": pid, "source": "simulator", "backfill": backfill, "nights": nights, "device": device,
                        **({"profile": profile} if profile else {}), **({"samples": samples} if samples else {})}).encode()
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('HB_INGEST_TOKEN', '')}"})

@@ -148,9 +148,17 @@ export function db(): DatabaseSync {
     if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
     const d = new DatabaseSync(DB_PATH);
     d.exec(SCHEMA);
+    migrate(d);
     g.__hbDb = d;
   }
   return g.__hbDb;
+}
+
+/** Additive migrations for databases created by an earlier schema. Each is safe to run twice. */
+function migrate(d: DatabaseSync): void {
+  const cols = (table: string) => new Set((d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));
+  // the band's status from /v1/device-info (battery, last upload), as JSON
+  if (!cols("patients").has("device")) d.exec("ALTER TABLE patients ADD COLUMN device TEXT");
 }
 
 /** Run fn in one transaction: all of an ingest lands, or none of it. */
