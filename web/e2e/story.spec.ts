@@ -66,6 +66,13 @@ test("Maya's week, beat by beat: a normal reading stands down quietly", async ({
   await expect(page.getByTestId("story")).toHaveAttribute("data-complete", "1", { timeout: 1000 });
   await expect(page.getByTestId("care-side")).toHaveAttribute("data-status", "reassured");
   expect(await caption(page)).toContain("Stood down");
+  // the optional sixth beat: a real rough night, fixed limits against her own baseline
+  await page.getByTestId("story-quiet").click();
+  await expect(page.getByTestId("quiet-beat")).toBeVisible();
+  await caption(page);
+  await expect(page.getByTestId("fixed-limits")).toContainText("Alarm");
+  await expect(page.getByTestId("her-baseline-verdict")).toContainText("Stayed quiet");
+  await expect(page.getByTestId("her-baseline-verdict")).toContainText("Asked her on 0 of");
   await expect(page.getByTestId("story-other")).toHaveText(/Priya/);
 });
 

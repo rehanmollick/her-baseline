@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-// End-to-end walk of the demo. Uses a server already running on :3000 if there is one,
-// otherwise starts the dev server. No video.
+// End-to-end walk of the demo, against a production build on :3100 (reused if already running).
+// The dev server recompiles routes and hot-reloads open pages mid-test, which made clicks flaky.
+// BASE_URL points the suite elsewhere (e.g. the deployed site). No video.
 export default defineConfig({
   testDir: "./e2e",
   timeout: 120_000,
@@ -12,15 +13,15 @@ export default defineConfig({
   reporter: [["list"]],
   outputDir: "../qa/video/raw",
   use: {
-    baseURL: process.env.BASE_URL || "http://localhost:3000",
+    baseURL: process.env.BASE_URL || "http://localhost:3100",
     viewport: { width: 1440, height: 900 },
     video: "off",
     actionTimeout: 15_000,
   },
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000/ward",
+    command: "NEXT_DIST_DIR=.next-prod npx next build && NEXT_DIST_DIR=.next-prod npx next start -p 3100",
+    url: "http://localhost:3100/ward",
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: 400_000,
   },
 });

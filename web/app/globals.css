@@ -449,7 +449,7 @@ body:has([data-testid="tour"]) .tour-hide {
 }
 
 .hb-phone.hb-phone-story {
-  height: min(820px, calc(100dvh - 300px));
+  height: min(820px, calc(100dvh - 322px));
   min-height: 540px;
 }
 @keyframes hb-nudge-l {

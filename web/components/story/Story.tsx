@@ -13,6 +13,7 @@ import { setT, startScene, useClock, useLive } from "@/lib/clock";
 import { usePatient } from "@/lib/hooks";
 import { liveStateAt } from "@/lib/liveState";
 import { CareSide } from "./CareSide";
+import { QuietBeat } from "./QuietBeat";
 import { PulseShape } from "@/components/care/PulseShape";
 import { beatOf, STEPS, STORIES, type StoryDef } from "./stories";
 
@@ -23,6 +24,7 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
   const clock = useClock();
   const live = useLive(def.patient);
   const [started, setStarted] = useState<string | null>(null);
+  const [quietFor, setQuietFor] = useState<string | null>(null);
 
   // every story starts clean: her answers cleared, the clock at the first beat
   useEffect(() => {
@@ -42,10 +44,14 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
     if (!beat) return;
     if (beat.turn === "next") setT(def.beats[beat.step + 1]);
   };
-  const restart = () => startScene(def.patient, def.beats[0]);
+  const quiet = quietFor === slug && Boolean(beat?.complete);
+  const restart = () => {
+    setQuietFor(null);
+    startScene(def.patient, def.beats[0]);
+  };
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pb-8 pt-4 sm:px-8" data-testid="story" data-slug={slug} data-step={beat?.step ?? -1} data-turn={beat?.turn ?? ""} data-complete={beat?.complete ? "1" : "0"}>
+    <main className="mx-auto max-w-[1440px] px-4 pb-4 pt-4 sm:px-8" data-testid="story" data-slug={slug} data-step={beat?.step ?? -1} data-turn={beat?.turn ?? ""} data-complete={beat?.complete ? "1" : "0"}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="eyebrow">{def.condition}</div>
@@ -55,7 +61,11 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
           <button type="button" className="btn btn-ghost h-11" onClick={restart} data-testid="story-restart">
             Restart
           </button>
-          {beat?.complete ? (
+          {beat?.complete && !quiet ? (
+            <button type="button" className="btn btn-primary h-11 px-6" onClick={() => setQuietFor(slug)} data-testid="story-quiet">
+              Quiet by design <span aria-hidden>→</span>
+            </button>
+          ) : beat?.complete ? (
             <Link href={`/story/${other.slug}`} className="btn btn-primary h-11 px-6 no-underline" data-testid="story-other">
               {other.title} →
             </Link>
@@ -68,13 +78,13 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
         </div>
       </div>
 
-      <StoryBar step={beat?.step ?? 0} complete={Boolean(beat?.complete)} />
+      <StoryBar step={beat?.step ?? 0} complete={Boolean(beat?.complete)} quiet={quiet} />
 
       <div className="mt-3 flex min-h-[48px] flex-wrap items-baseline gap-x-5 gap-y-1">
-        <p key={beat?.caption} className="hb-rise font-title text-[1.75rem] leading-tight text-ink" data-testid="story-caption">
-          {beat?.caption ?? " "}
+        <p key={quiet ? "quiet" : beat?.caption} className="hb-rise font-title text-[1.75rem] leading-tight text-ink" data-testid="story-caption">
+          {quiet ? "A real rough night. Fixed limits alarm; we stay quiet." : (beat?.caption ?? " ")}
         </p>
-        {beat?.hint ? (
+        {beat?.hint && !quiet ? (
           <p key={beat.hint} className="hb-rise flex items-center gap-2 text-[0.95rem] font-medium text-[#5b54d6]" data-testid="story-hint">
             {beat.turn === "her" ? <span aria-hidden className="hb-nudge-left">←</span> : null}
             {beat.hint}
@@ -83,19 +93,24 @@ export function Story({ slug }: { slug: StoryDef["slug"] }) {
         ) : null}
       </div>
 
-      <div className="mt-3 grid items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+      {quiet ? (
+        <div className="mt-3">
+          <QuietBeat />
+        </div>
+      ) : null}
+      <div className={`mt-3 grid items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)] ${quiet ? "hidden" : ""}`}>
         <div className="flex justify-center">
           <Phone className="hb-phone-story">{ready && patient ? <HerApp key={patient.id} patient={patient} /> : <PhoneSkeleton />}</Phone>
         </div>
-        {ready && patient && state ? <CareSide patient={patient} state={state} t={t} evidence={slug === "maya" && (beat?.step ?? 0) >= 1 && (beat?.step ?? 0) <= 2 ? <PulseShape patient={patient} t={t} compact /> : null} /> : <div className="h-[420px] animate-pulse rounded-[28px] bg-white/60" />}
+        {ready && patient && state ? <CareSide patient={patient} state={state} t={t} evidence={slug === "maya" && beat?.step === 1 ? <PulseShape patient={patient} t={t} compact /> : null} /> : <div className="h-[420px] animate-pulse rounded-[28px] bg-white/60" />}
       </div>
     </main>
   );
 }
 
-function StoryBar({ step, complete }: { step: number; complete: boolean }) {
+function StoryBar({ step, complete, quiet }: { step: number; complete: boolean; quiet: boolean }) {
   return (
-    <ol className="mt-4 grid grid-cols-5 gap-2" data-testid="story-bar">
+    <ol className="mt-4 grid grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,0.8fr)] gap-2" data-testid="story-bar">
       {STEPS.map((s, i) => {
         const done = complete || i < step;
         const now = !complete && i === step;
@@ -111,6 +126,15 @@ function StoryBar({ step, complete }: { step: number; complete: boolean }) {
           </li>
         );
       })}
+      <li data-step="quiet" data-state={quiet ? "now" : "todo"} className="min-w-0">
+        <div className="h-1.5 overflow-hidden rounded-full border border-dashed border-black/15">
+          <div className="h-full rounded-full bg-[#3fa37c] transition-all duration-700 ease-out" style={{ width: quiet ? "100%" : "0%" }} />
+        </div>
+        <div className={`mt-2 truncate text-[0.86rem] font-semibold ${quiet ? "text-[#23704f]" : "text-muted/50"}`}>
+          <span className="tnum mr-1.5 opacity-60">+</span>
+          Quiet by design
+        </div>
+      </li>
     </ol>
   );
 }
