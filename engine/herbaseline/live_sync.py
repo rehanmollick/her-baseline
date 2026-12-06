@@ -101,12 +101,22 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "error": f"{pseud} is not a known band"}))
         return 2
     with SensorBioClient() as c:
-        counts = pull_recent(c, ps, pseud)
+        # one call first: if the band has not uploaded since the last pull, there is nothing new to fetch
+        before = _read(pseud, "device_info", "latest")
         try:
             dev = ps.scrub(c.device_info(ps.user_id(pseud)))
-            _write(pseud, "device_info", "latest", dev)
         except SensorBioError:
-            dev = _read(pseud, "device_info", "latest")
+            dev = None
+        unchanged = (dev is not None and before is not None and _read(pseud, "biometrics", "all") is not None
+                     and _last_upload(dev) is not None and _last_upload(dev) == _last_upload(before))
+        if unchanged:
+            counts = {"skipped": "no upload since the last pull"}
+        else:
+            counts = pull_recent(c, ps, pseud)
+        if dev is not None:
+            _write(pseud, "device_info", "latest", dev)
+        else:
+            dev = before
         calls = len(c.calls)
         api = api_summary(c.calls)
 
@@ -137,6 +147,11 @@ def api_summary(calls: list[dict[str, Any]]) -> dict[str, Any] | None:
         codes[str(x["status"])] = codes.get(str(x["status"]), 0) + 1
     return {"p50_ms": pick(0.5), "p95_ms": pick(0.95), "http": sorted({x.get("http") or "?" for x in calls}),
             "bytes": sum(int(x.get("bytes") or 0) for x in calls), "status": codes, "endpoints": by}
+
+
+def _last_upload(dev: dict | None) -> int | None:
+    d = ((dev or {}).get("devices") or [None])[0]
+    return (d or {}).get("last_data_uploaded_at_ts")
 
 
 def device_summary(dev: dict | None) -> dict | None:

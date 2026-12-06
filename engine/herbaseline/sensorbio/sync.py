@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -32,7 +33,10 @@ def dates(until: dt.date | None = None) -> list[str]:
 def _write(pseud: str, endpoint: str, key: str, payload: Any) -> None:
     p = config.CACHE_DIR / pseud / endpoint / f"{key}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(payload))
+    # atomic: two pulls of the same band never leave half a file behind
+    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(payload))
+    os.replace(tmp, p)
 
 
 def _read(pseud: str, endpoint: str, key: str) -> Any:

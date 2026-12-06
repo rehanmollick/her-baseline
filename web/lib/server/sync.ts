@@ -9,7 +9,10 @@ import { ENGINE_DIR, PYTHON } from "./engine";
 import { REAL } from "./registry";
 import { ingestToken } from "./token";
 
-const running = new Set<string>();
+// one pull per band at a time, across every bundle that loads this module (the schedule and the route
+// handlers can each get their own copy), so the set lives on globalThis like the ingest lock
+const gs = globalThis as unknown as { __hbSyncRunning?: Set<string> };
+const running = (gs.__hbSyncRunning ??= new Set<string>());
 
 /** The shortest gap between two manual pulls of the same band. */
 export const SYNC_COOLDOWN_MS = 60_000;

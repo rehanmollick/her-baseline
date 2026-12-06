@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 import time
+import email.utils
+import random
 from typing import Any, Iterator
 
 import httpx
@@ -44,10 +46,16 @@ class SensorBioError(RuntimeError):
 
 def _retry_after(r: httpx.Response) -> float | None:
     """The wait the API asks for (Retry-After, in seconds), capped at 30 s. None if absent or not a number."""
+    raw = r.headers.get("retry-after", "")
     try:
-        v = float(r.headers.get("retry-after", ""))
+        v = float(raw)
     except ValueError:
-        return None
+        # the HTTP-date form
+        try:
+            when = email.utils.parsedate_to_datetime(raw)
+            v = when.timestamp() - time.time()
+        except (TypeError, ValueError):
+            return None
     return max(0.0, min(v, 30.0))
 
 
@@ -82,7 +90,8 @@ class SensorBioClient:
                 r = self._http.get(path, params=params)
             except httpx.HTTPError as e:  # network hiccup: retry
                 last = e
-                time.sleep(1.5 * (attempt + 1))
+                if attempt < 3:
+                    time.sleep(1.5 * (attempt + 1) + random.uniform(0, 0.5))
                 continue
             self.calls.append({"path": path, "status": r.status_code, "ms": int((time.time() - t0) * 1000),
                                "http": r.http_version, "bytes": len(r.content)})
@@ -92,7 +101,8 @@ class SensorBioClient:
                 return r.json()
             if r.status_code in (429, 500, 502, 503, 504):
                 last = SensorBioError(r.status_code, path, r.text)
-                time.sleep(_retry_after(r) or 2.0 * (attempt + 1))
+                if attempt < 3:  # never sleep after the last try
+                    time.sleep(_retry_after(r) or 2.0 * (attempt + 1) + random.uniform(0, 0.5))
                 continue
             raise SensorBioError(r.status_code, path, r.text)
         raise last if last else SensorBioError(0, path)
@@ -131,7 +141,7 @@ class SensorBioClient:
 
     # ---- watermark-paginated streams ----
     def paged(self, path: str, user_id: str, since_ms: int = 0, limit: int = 1000,
-              max_pages: int = 200) -> Iterator[dict[str, Any]]:
+              max_pages: int = 1000) -> Iterator[dict[str, Any]]:
         """Yield records from /v1/biometrics, /v1/steps or /v1/activities, oldest first."""
         last_ts = since_ms
         for _ in range(max_pages):
@@ -145,6 +155,8 @@ class SensorBioClient:
             if newest <= last_ts or len(items) < limit and not ((d.get("links") or {}).get("next")):
                 return
             last_ts = newest
+        # never stop silently: the newest records would be lost without anyone knowing
+        raise SensorBioError(0, path, f"page cap of {max_pages} reached")
 
     def biometrics(self, user_id: str, since_ms: int = 0, **kw: Any) -> Iterator[dict[str, Any]]:
         return self.paged("/v1/biometrics", user_id, since_ms, **kw)

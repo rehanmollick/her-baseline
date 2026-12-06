@@ -76,4 +76,6 @@ def test_retry_after_is_capped_and_falls_back_to_backoff():
     from herbaseline.sensorbio.client import _retry_after
     assert _retry_after(httpx.Response(429, headers={"Retry-After": "600"})) == 30.0
     assert _retry_after(httpx.Response(429)) is None
-    assert _retry_after(httpx.Response(503, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"})) is None
+    # the HTTP-date form: a date already past means retry now; junk falls back to backoff
+    assert _retry_after(httpx.Response(503, headers={"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})) == 0.0
+    assert _retry_after(httpx.Response(503, headers={"Retry-After": "soon"})) is None
