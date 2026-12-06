@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sun Dec 6, 2:17 AM CT
+- **Small phones (320×568, iPhone SE first gen):**
+  - The cuff keypad slid under the Save button. Now the flow's content area scrolls rather than overlap at any height, and short screens get a compact keypad and number fields, so 0 and delete stay on screen.
+  - The call-now outcome is compacted on short screens, so Call and Back both fit.
+  - Nothing overflows sideways on any of her screens.
+  - A new e2e test measures all of this. The flow-screenshot script takes `VIEWPORT=WxH`.
+- **Tests:** e2e 35, unit 39, engine 77.
+
 ## Sun Dec 6, 2:12 AM CT
 - **Hardening for a real deployment:**
   - **Request bodies** are capped at 2 MB while streaming (413), with or without a Content-Length. The largest real request is about 300 KB.
