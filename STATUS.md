@@ -25,7 +25,7 @@ Newest first.
 - **Two regression reviews** of the fixes themselves.
 
 **Decisions for you:**
-1. **Engine scoring** (not changed, as asked): pulse-shape drift uses future nights, and the 1σ threshold flags too many normal nights. Details are in the 7:47 AM entry.
+1. **Engine scoring** (not changed, as asked): pulse-shape drift uses future nights, and the 1σ threshold flags too many normal nights. Details are in the 7:45 AM entry.
 2. **Care line:** set it on the System page (no redeploy needed). Until then, her Call offers 911 only, and the worklist says so.
 3. **Persistent disk on Render:** each deploy reseeds, and the first sync per band is a full pull.
 4. **Patient phone numbers:** the console has none to call, which is a product decision.
