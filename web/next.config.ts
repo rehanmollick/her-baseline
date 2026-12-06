@@ -1,16 +1,23 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR || ".next",
   partialPrefetching: true,
-  async redirects() {
+  async headers() {
     return [
-      { source: "/quiet", destination: "/story/maya", permanent: false },
-      { source: "/roadmap", destination: "/limitations", permanent: false },
-      { source: "/:p(tonight|model-card|sources|together|partner)", destination: "/how-it-works", permanent: false },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // only this site may frame it (the presenter shows both apps side by side)
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
     ];
   },
   turbopack: {

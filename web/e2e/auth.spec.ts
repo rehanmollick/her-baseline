@@ -52,3 +52,15 @@ test("an oversized body is refused before it is read in full", async ({ playwrig
   expect((await r.post("/api/me/mood", { data: { value: 4 } })).status()).toBe(200);
   await r.dispose();
 });
+
+test("security headers on every page, and the old demo pages are gone", async ({ playwright, baseURL }) => {
+  const r = await playwright.request.newContext({ baseURL });
+  for (const u of ["/", "/app/signin", "/care/signin", "/api/health"]) {
+    const h = (await r.get(u)).headers();
+    expect(h["x-content-type-options"], u).toBe("nosniff");
+    expect(h["content-security-policy"], u).toContain("frame-ancestors 'self'");
+    expect(h["referrer-policy"], u).toBe("strict-origin-when-cross-origin");
+  }
+  for (const u of ["/quiet", "/roadmap", "/story/maya", "/how-it-works"]) expect((await r.get(u, { maxRedirects: 0 })).status(), u).toBe(404);
+  await r.dispose();
+});
