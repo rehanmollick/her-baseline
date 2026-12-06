@@ -234,9 +234,8 @@ def prepare_real_nights(pseud: str, pulse_by_date: dict[str, dict[str, Any]] | N
             # personal pulse-shape drift from our own raw-PPG beat features. Untrusted nights neither get a
             # drift value nor enter anyone else's baseline: the trust rule changes what the engine uses.
             feats = [None if n["date"] in untrusted else pulse_by_date.get(n["date"], {}).get("features") for n in nights]
-            hindsight = drift_series(feats, "loo")
-            prospective = drift_series(feats, "causal")     # earlier nights only: what a live system has
-            for n, d, c in zip(nights, hindsight, prospective):
+            # earlier nights only: what a live system has on the night itself
+            for n, d in zip(nights, drift_series(feats)):
                 if n["date"] in untrusted:
                     n["pulse_untrusted"] = True
                     n["pulse_screen_positive"] = False
@@ -245,9 +244,7 @@ def prepare_real_nights(pseud: str, pulse_by_date: dict[str, dict[str, Any]] | N
                     n["pulse_drift"] = d["drift"]
                     n["pulse_screen_positive"] = d["positive"]
                     n["pulse_drift_detail"] = {"n_baseline_nights": d["n_baseline_nights"], "features": d["features"][:4],
-                                               "baseline": "leave-one-out over this person's other trusted nights with raw PPG (hindsight)",
-                                               "prospective": ({"drift": c["drift"], "positive": c["positive"],
-                                                                "n_baseline_nights": c["n_baseline_nights"]} if c else None)}
+                                               "baseline": "this person's earlier trusted nights with raw PPG (never later ones)"}
     return nights
 
 

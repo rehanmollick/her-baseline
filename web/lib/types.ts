@@ -209,7 +209,6 @@ export interface Night {
     baseline: string;
     features: { feature: string; value: number; usual: number; z: number; toward_higher_bp: boolean; weight: number }[];
     /** The same drift against EARLIER nights only (what a live system could compute); null until enough earlier nights exist. */
-    prospective?: { drift: number; positive: boolean; n_baseline_nights: number } | null;
   } | null;
   pulse_ood?: boolean;
   /** Sensor Bio's own daily scores from /v1/scores (real bands only). */

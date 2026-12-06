@@ -40,12 +40,15 @@ def _weights() -> dict[str, tuple[float, float]]:
     return out
 
 
-def drift_for(features_by_night: list[dict[str, float] | None], i: int, mode: str = "loo") -> dict[str, Any] | None:
-    """Drift for night i against this person's other nights (loo) or earlier nights (causal)."""
+def drift_for(features_by_night: list[dict[str, float] | None], i: int) -> dict[str, Any] | None:
+    """Drift for night i against this person's EARLIER nights only.
+
+    Never later nights: a live system scoring tonight cannot know tomorrow, and a baseline that
+    includes future nights makes the past look better than it was."""
     cur = features_by_night[i]
     if not cur:
         return None
-    pool = [f for j, f in enumerate(features_by_night) if f and (j < i if mode == "causal" else j != i)]
+    pool = [f for f in features_by_night[:i] if f]
     if len(pool) < MIN_NIGHTS:
         return None
     w = _weights()
@@ -72,5 +75,5 @@ def drift_for(features_by_night: list[dict[str, float] | None], i: int, mode: st
             "n_baseline_nights": len(pool), "features": parts}
 
 
-def drift_series(features_by_night: list[dict[str, float] | None], mode: str = "loo") -> list[dict[str, Any] | None]:
-    return [drift_for(features_by_night, i, mode) for i in range(len(features_by_night))]
+def drift_series(features_by_night: list[dict[str, float] | None]) -> list[dict[str, Any] | None]:
+    return [drift_for(features_by_night, i) for i in range(len(features_by_night))]
