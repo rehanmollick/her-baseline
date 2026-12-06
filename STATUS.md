@@ -7,6 +7,7 @@ Newest first.
   - A test reproduces the stored-but-unscored state, and it fails on the old code.
   - The per-patient ingest lock now lives on `globalThis`, so every bundle shares it.
   - The live site now shows 14 events for R-01.
+- **The server log now says how the first-start seed went,** and a failure retries once after 15 s. On Render's free tier a fresh boot logs "[seed] ready in 18.6 s".
 - **Live-connection test** allows for Render's proxy, which reports a disconnect at the next 15 s heartbeat.
 - **The whole suite against the live URL:** 37 of 38 on the first run. The one failure was this timing; it passes now. Totals: e2e 39, unit 52, engine 80.
 
