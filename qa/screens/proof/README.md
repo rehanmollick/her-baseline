@@ -1,6 +1,6 @@
 # Proof, item by item
 
-Screenshots of the current build, from `web/scripts/shots.mjs` and `web/scripts/flow-shots.mjs`. Every item is also covered by tests that run in CI on every push: 42 Playwright e2e, 54 vitest, 80 pytest.
+Screenshots of the current build, from `web/scripts/shots.mjs` and `web/scripts/flow-shots.mjs`. Every item is also covered by tests that run in CI on every push: 47 Playwright e2e, 56 vitest, 82 pytest.
 
 | Item | What it shows | Screenshots | Tests |
 |---|---|---|---|
