@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Sun Dec 6, 2:55 AM CT: fixes from an independent code review
+A fresh review of `lib/server` and the API routes (by a separate agent that didn't see my reasoning) reported seven bugs and three smaller ones. I checked each against the code, fixed it, and added a test; where it made sense, I confirmed the test fails on the old code.
+1. **A clinician's note could reach her.** The note box doubles as the resolve note, and her view passed resolutions and event notes through. Her view is now an allowlist: her own entries, her check-ins and outcomes, the team's replies, and acknowledge, call or resolve on flags she can see, with no notes. No clinician free text ever reaches her app or export.
+2. **Watches leaked to her.** Acknowledging a watch pushed "They will call you" to her phone, and clinician actions on watches showed in her feed. Now nothing about a watch reaches her.
+3. **The fast daytime (bleeding) pattern ignored check-ins off.** It shares one helper with nightly changes now, and it re-surfaces the care team's flag as urgent.
+4. **Re-scored older nights were acted on as current.** Sync re-posts recent days, so an older night changing level could expire today's check-in or ask about the past. Only her current night is acted on; a late or re-scored older night is logged, marked "arrived late, not acted on". The test fails on the old code.
+5. **"Waiting" check-ins never timed out.** She answered but never sent the cuff reading, and it blocked every later check-in. These are now reminded and go overdue like unanswered ones, and the console says the cuff reading is owed.
+6. **Every extra cuff reading reset the routed flag to new,** even after the care team acknowledged or resolved it. It now escalates only when a reading is more urgent, and opens a new flag if the old one was closed.
+7. **Mood consent was checked when moods were read.** Turning sharing on revealed earlier private moods, and the clinician stream heard that a private mood happened. Consent is now stamped on each mood when she logs it, and the bus has a mother-only audience.
+- **Smaller:**
+  - Response time starts when a flag became a call.
+  - Her export carries all her events, not the app's recent 400.
+  - Times follow America/Chicago's daylight-saving rules instead of a fixed −6 h, with tests for both seasons and the switch days.
+- **Not changed (flagged):** the Python pipeline also uses a fixed −6 h (simulator, daily steps in `build.py`, daytime PPG). It's correct for all current data, which is standard time, but it would be an hour off in summer. Changing it touches the shipped generator and data you asked to keep.
+- **The whole suite against the live URL:** 36 of 36. Totals: e2e 37, unit 49, engine 77.
+
 ## Sun Dec 6, 2:30 AM CT
 - **A silent band, from her side:**
   - When nothing has arrived for over 36 h, Today shows a gray orb and "Waiting for your band: Nothing since the night of Dec 3. Is it charged and on your wrist?" It used to say "On your baseline", which the app couldn't know.
