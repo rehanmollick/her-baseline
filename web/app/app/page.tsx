@@ -6,7 +6,7 @@ import { useState } from "react";
 import { careWords, Header, latestCare, nightLabel, ScreenSkeleton, SendError, SettingsLink } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
 import { BigButton, Chevron, PhoneIcon } from "@/components/app/screens";
-import { modeOf, openCheckin, ORB_LABEL, ORB_SUB, ORB_TONE } from "@/components/app/state";
+import { callWhy, modeOf, openCheckin, ORB_LABEL, ORB_SUB, ORB_TONE } from "@/components/app/state";
 import { CareTeamCard, CuffIcon, LastNightCard, MessageSheet, MoodCard, NightSheet, RowButton, WeekStrip } from "@/components/her/Daily";
 import { Orb } from "@/components/her/Orb";
 import { greeting } from "@/components/mother/copy";
@@ -36,6 +36,8 @@ export default function Today() {
   const routed = me.flags.find((f) => f.kind === "routed" && f.status === "new");
   // no data is not "on your baseline": say we are waiting, and what to check
   const silent = mode === "baseline" && !!last && now - last.t > 36 * 3600_000;
+  const urgent = mode === "now" || mode === "emergency" || mode === "today";
+  const why = routed && urgent ? callWhy(me, routed) : null;
   return (
     <main data-testid="today" data-mode={mode}>
       <Header eyebrow={fmtShortDate(now)} title={`${greeting(now).replace(". It's late", "")}${name ? `, ${name}` : ""}`} right={<SettingsLink />} />
@@ -45,7 +47,7 @@ export default function Today() {
           {silent ? "Waiting for your band" : ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
-          {silent && last ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?` : ORB_SUB[mode]}
+          {silent && last ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?` : why ? `${why} ${ORB_SUB[mode]}` : ORB_SUB[mode]}
         </div>
       </div>
       <div className="mt-5 space-y-3 px-5">
@@ -87,7 +89,8 @@ export default function Today() {
             </span>
           </div>
         ) : null}
-        {last ? <LastNightCard unit={me.units} night={last} now={now} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
+        {/* while a call is needed, a calm night summary would only contradict it */}
+        {last && !urgent ? <LastNightCard unit={me.units} night={last} now={now} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
         <MoodCard
           today={mood ?? null}
           onPick={async (v) => {

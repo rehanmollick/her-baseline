@@ -55,3 +55,22 @@ export const ORB_TONE: Record<Mode, "baseline" | "checkin" | "today" | "now" | "
   seen: "care",
   closed: "care",
 };
+
+const SYMPTOM: Record<string, string> = {
+  breast_pain: "breast pain", breast_red: "a red, warm spot on your breast", fever_chills: "fever or chills", uterine: "belly pain", very_unwell: "feeling very unwell",
+  breathless: "shortness of breath", wound: "a worse wound", headache: "a headache", vision: "vision changes", swelling: "new swelling", upper_pain: "pain under your ribs",
+  bleeding_heavy: "heavy bleeding", dizzy: "dizziness", racing: "a racing heart", chest_pain_rest: "chest pain", orthopnea: "trouble breathing lying down",
+};
+
+/** Why her app is asking her to call, from her own answers and readings: "Your reading was 165/110, with a headache." */
+export function callWhy(v: MotherView, flag: { checkinId: number | null }): string | null {
+  const c = flag.checkinId ? v.checkins.find((x) => x.id === flag.checkinId) : null;
+  const readings = c ? c.readings : v.events.filter((e) => e.type === "reading" && !e.data?.checkin).slice(0, 1).map((e) => ({ systolic: Number(e.data?.systolic), diastolic: Number(e.data?.diastolic) }));
+  const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
+  const yes = Object.keys(c?.answers ?? {}).filter((k) => c!.answers![k] && SYMPTOM[k]).map((k) => SYMPTOM[k]);
+  const list = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0]);
+  if (top && yes.length) return `Your reading was ${top.systolic}/${top.diastolic}, with ${list(yes.slice(0, 2))}.`;
+  if (top) return `Your reading was ${top.systolic}/${top.diastolic}.`;
+  if (yes.length) return `You told us about ${list(yes.slice(0, 2))}.`;
+  return null;
+}
