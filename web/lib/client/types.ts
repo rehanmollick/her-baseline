@@ -26,6 +26,8 @@ export interface PatientSummary {
   week: { date: string; level: number; dev: number }[];
   lastSync: { at: number; ok: boolean; newNights: number | null } | null;
   device: { type: string | null; battery_pct: number | null; last_upload_ms: number | null } | null;
+  /** can a check-in reach her phone */
+  reachable: boolean;
 }
 
 export interface FlagView {

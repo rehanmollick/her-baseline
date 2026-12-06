@@ -128,6 +128,8 @@ export interface PatientSummary {
   week: { date: string; level: number; dev: number }[];
   lastSync: { at: number; ok: boolean; newNights: number | null } | null;
   device: { type: string | null; battery_pct: number | null; last_upload_ms: number | null } | null;
+  /** can a check-in reach her phone (push or ntfy set up, notifications on) */
+  reachable: boolean;
 }
 
 function devOf(res: NightResult | null, input: Record<string, unknown>): number {
@@ -164,6 +166,7 @@ export function patients(): PatientSummary[] {
       week: [...nights].reverse().map((n) => ({ date: n.date as string, level: n.level as number, dev: devOf(j<NightResult>(n.result), j<Record<string, unknown>>(n.input) ?? {}) })),
       lastSync: sync ? { at: sync.finished_at as number, ok: Boolean(sync.ok), newNights: (sync.new_nights as number) ?? null } : null,
       device: j(p.device),
+      reachable: reachable(id),
     };
   });
 }
@@ -259,8 +262,7 @@ export function motherView(id: string, opts: { allEvents?: boolean } = {}) {
   return {
     careLine: process.env.HB_CARE_LINE || null,
     units: readSettings(id).units,
-    // can a check-in reach her phone at all? (a push subscription, or her ntfy topic, with notifications on)
-    reachable: readSettings(id).notifications !== false && (Boolean(readSettings(id).ntfy_topic) || Boolean(db().prepare("SELECT 1 FROM push_subs WHERE patient_id = ? LIMIT 1").get(id))),
+    reachable: reachable(id),
     patient: { ...full.patient, status: undefined, openFlags: undefined },
     nights: full.nights,
     flags: visible,
@@ -312,4 +314,11 @@ export function syncHealth(): { failing: boolean; since: number | null; error: s
   const lastOk = db().prepare("SELECT MAX(finished_at) AS t FROM sync_runs WHERE ok = 1").get() as { t: number | null };
   const firstFail = db().prepare("SELECT MIN(finished_at) AS t FROM sync_runs WHERE ok = 0 AND finished_at > ?").get(lastOk.t ?? 0) as { t: number | null };
   return { failing: true, since: firstFail.t, error: runs[0].error };
+}
+
+/** Can a check-in reach her phone at all: a push subscription or her ntfy topic, with notifications on. */
+export function reachable(id: string): boolean {
+  const s = readSettings(id);
+  if (s.notifications === false) return false;
+  return Boolean(s.ntfy_topic) || Boolean(db().prepare("SELECT 1 FROM push_subs WHERE patient_id = ? LIMIT 1").get(id));
 }

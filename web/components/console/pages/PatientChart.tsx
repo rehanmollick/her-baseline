@@ -71,6 +71,11 @@ function Chart() {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <NoNight last={last ? { date: last.date, t: last.t } : null} kind={p.kind} now={now} />
+            {!p.reachable ? (
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#fdf3dc] px-2 py-0.5 text-[0.75rem] font-semibold text-[#8a5a00]" data-testid="not-reachable" title="No push subscription or ntfy topic on her phone">
+                Check-ins can&apos;t reach her phone
+              </span>
+            ) : null}
             <BandStatus device={p.device} now={now} kind={p.kind} />
           </div>
         </div>
