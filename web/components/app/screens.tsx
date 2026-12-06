@@ -141,7 +141,7 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
       onBack={onBack}
       footer={
         <BigButton onClick={onReady} testid="cuff-start">
-          {left > 0 ? "I've rested" : "Take reading"}
+          {left > 0 ? "I've rested" : "Take a reading"}
         </BigButton>
       }
     >
@@ -156,7 +156,7 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
           </div>
         </div>
         <h2 className="font-title mt-8 text-[34px] leading-tight text-ink">{n === 1 ? "Sit and rest" : n === 2 ? "One more reading" : "Rest, then repeat"}</h2>
-        <p className="mt-2 text-[17px] text-muted">{n === 1 ? "Feet flat, arm at heart level." : "Your first reading is saved."}</p>
+        <p className="mt-2 text-[17px] text-muted">{n === 1 ? "Feet flat, arm at heart level." : n === 2 ? "Your first reading is saved." : "Your readings are saved."}</p>
         {prev.length ? (
           <div className="mt-5 flex gap-2">
             {prev.map((c, k) => (

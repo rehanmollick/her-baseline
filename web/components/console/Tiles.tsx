@@ -7,11 +7,11 @@ import { SIGNAL_META } from "@/lib/format";
 import type { Night } from "@/lib/types";
 
 export function plainDev(key: string, z: number, up: boolean, threshold = 2): string {
-  if (key === "pulse") return z >= threshold * 1.5 ? "Well outside usual" : z >= threshold ? "Outside her usual" : "Her usual shape";
+  if (key === "pulse") return z >= threshold * 1.5 ? "Well outside her usual" : z >= threshold ? "Outside her usual" : "Her usual shape";
   const a = Math.abs(z);
   if (a < 1) return "Her usual";
   const dir = up ? "above" : "below";
-  return a >= 2 ? `Well ${dir} usual` : `${dir[0].toUpperCase()}${dir.slice(1)} her usual`;
+  return a >= 2 ? `Well ${dir} her usual` : `${dir[0].toUpperCase()}${dir.slice(1)} her usual`;
 }
 
 function valueOf(n: Night, key: SeriesKey): number | null {

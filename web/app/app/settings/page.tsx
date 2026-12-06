@@ -80,7 +80,7 @@ export default function Settings() {
               <div className="h-[240px] animate-pulse" />
             )}
           </div>
-          <p className="mt-2 px-1 text-[12px] text-muted">{s?.consented_at ? `Agreed ${fmtShortDate(s.consented_at)}.` : "Your choices save as you change them."} Not a medical device. In an emergency call 911.</p>
+          <p className="mt-2 px-1 text-[12px] text-muted">{s?.consented_at ? `Agreed ${fmtShortDate(s.consented_at)}.` : "Your choices save as you change them."} Not a medical device. In an emergency, call 911.</p>
         </section>
 
         <section>

@@ -53,7 +53,7 @@ export function herNightWords(n: Night): string {
   if (r.grade === "none") {
     const have = ["hr", "resp", "temp"].filter((k) => r.signals.some((s) => s.key === k)).map((k) => SIG_NAME[k]);
     const list = have.length > 1 ? have.slice(0, -1).join(", ") + " and " + have[have.length - 1] : (have[0] ?? "Your signals");
-    return `${list[0].toUpperCase()}${list.slice(1)} ${have.length > 1 ? "were" : "was"} inside your usual range.`;
+    return `${list[0].toUpperCase()}${list.slice(1)} ${have.length === 1 ? "was" : "were"} inside your usual range.`;
   }
   return "A small change. Nothing for you to do.";
 }
@@ -286,7 +286,7 @@ export function NightSheet({ night, onClose }: { night: Night; onClose: () => vo
             </div>
           ))}
         </div>
-        <p className="mt-4 text-[14px] text-muted">{r.grade === "unscored" ? "Your band needs a few nights to learn you." : "Compared with your own usual, not anyone else's."}</p>
+        <p className="mt-4 text-[14px] text-muted">{r.grade === "unscored" ? "Your band needs a few nights to learn your normal." : "Compared with your own usual, not anyone else's."}</p>
       </div>
     </div>
   );

@@ -53,7 +53,7 @@ function text(e: EventView): string {
     case "note":
       return `${e.actorName ?? e.actor}: ${d.text}`;
     case "mood":
-      return "How she feels today";
+      return "She logged her mood";
     case "message":
       return `She wrote: “${d.text}”`;
     case "care_message":

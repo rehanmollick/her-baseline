@@ -130,7 +130,7 @@ test("a severe reading she logs on her own routes to the care team", async ({ pa
   await page.getByTestId("cuff-sys").fill("128");
   await page.getByTestId("cuff-dia").fill("82");
   await page.getByTestId("cuff-save").click();
-  await expect(page.getByTestId("logged-title")).toHaveText("Saved. One more, please");
+  await expect(page.getByTestId("logged-title")).toHaveText("Saved. One more, please.");
   await page.getByTestId("log-again").click();
   await page.getByTestId("cuff-sys").fill("166");
   await page.getByTestId("cuff-dia").fill("112");

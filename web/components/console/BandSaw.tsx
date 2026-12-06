@@ -22,7 +22,7 @@ export function nightSentence(n: Night): string {
   const down = keys.filter((k) => (n.result.signals.find((s) => s.key === k)?.delta ?? 0) <= 0).map((k) => NAME[k] ?? k);
   const parts: string[] = [];
   if (up.length) parts.push(`${joinAnd(up)} ${up.length > 2 ? "all " : up.length === 2 ? "both " : ""}above her usual`);
-  if (down.length) parts.push(`${joinAnd(down)} below her usual`);
+  if (down.length) parts.push(`${joinAnd(down)} below${up.length ? "" : " her usual"}`);
   if (n.pulse_screen_positive) parts.push("her pulse shape changed");
   if (!parts.length) return "Every signal inside her usual range.";
   const s = joinAnd(parts);

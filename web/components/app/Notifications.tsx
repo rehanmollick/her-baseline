@@ -46,7 +46,7 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
       await api("/api/me/push", { body: sub.toJSON() });
       setState("on");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "could not turn on");
+      setMsg(e instanceof Error ? e.message : "Couldn't turn on notifications. Try again.");
     }
   };
   const disable = async () => {

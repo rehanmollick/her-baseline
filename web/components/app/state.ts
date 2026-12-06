@@ -36,9 +36,9 @@ export const ORB_LABEL: Record<Mode, string> = {
 
 export const ORB_SUB: Record<Mode, string> = {
   baseline: "Last night looked like your usual. Nothing for you to do.",
-  clear: "Thanks. Your team can see it.",
+  clear: "Thanks. Your care team can see your answers.",
   checkin: "Your band noticed a change. One quick check-in, about 2 minutes.",
-  today: "Your answers need a call today.",
+  today: "Please call your care team today.",
   now: "Please call your care team now.",
   emergency: "Call emergency services now.",
   seen: "They have seen this.",
@@ -58,7 +58,7 @@ export const ORB_TONE: Record<Mode, "baseline" | "checkin" | "today" | "now" | "
 
 const SYMPTOM: Record<string, string> = {
   breast_pain: "breast pain", breast_red: "a red, warm spot on your breast", fever_chills: "fever or chills", uterine: "belly pain", very_unwell: "feeling very unwell",
-  breathless: "shortness of breath", wound: "a worse wound", headache: "a headache", vision: "vision changes", swelling: "new swelling", upper_pain: "pain under your ribs",
+  breathless: "shortness of breath", wound: "a wound that looks worse", headache: "a headache", vision: "vision changes", swelling: "new swelling", upper_pain: "pain under your ribs",
   bleeding_heavy: "heavy bleeding", dizzy: "dizziness", racing: "a racing heart", chest_pain_rest: "chest pain", orthopnea: "trouble breathing lying down",
 };
 

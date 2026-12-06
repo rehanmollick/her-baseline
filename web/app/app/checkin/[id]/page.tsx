@@ -86,7 +86,7 @@ export default function CheckinFlow() {
           <div className="mt-4">
             <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{fmtShortDate(c.sentAt)}</div>
             <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">{spec.title}</h2>
-            <p className="mt-2 text-[16px] font-medium text-[#6e1f4d]">{teamWord ?? (c.status === "reassured" ? "All clear. Your care team could see it." : "")}</p>
+            <p className="mt-2 text-[16px] font-medium text-[#6e1f4d]">{teamWord ?? (c.status === "reassured" ? "All clear. Your care team can see your answers." : "")}</p>
             {chips.length ? (
               <div className="mt-5 flex flex-wrap gap-2">
                 {chips.map((x) => (

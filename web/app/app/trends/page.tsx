@@ -55,7 +55,7 @@ function statusLine(pts: Pt[], concern: "up" | "down"): { text: string; off: boo
   const word = concern === "up" ? "Above" : "Below";
   if (n) return { text: `${word} your usual for ${n} night${n > 1 ? "s" : ""}`, off: true };
   const last = pts[pts.length - 1];
-  if (last?.out) return { text: `A little ${last.out === "up" ? "above" : "below"} your usual, which is not a worry`, off: false };
+  if (last?.out) return { text: `A little ${last.out === "up" ? "above" : "below"} your usual, nothing to worry about`, off: false };
   return { text: "Inside your usual range", off: false };
 }
 
@@ -129,7 +129,7 @@ export default function Trends() {
               <section className="rounded-[24px] bg-white p-4 ring-1 ring-[#5d2d4c]/[0.05]" data-testid="trend-pulse">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[15px] font-semibold text-ink">Pulse shape</span>
-                  <span className="text-[13px] text-muted">each heartbeat&apos;s shape vs your own</span>
+                  <span className="text-[13px] text-muted">each heartbeat&apos;s shape, compared with your usual</span>
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-[15px] font-semibold" style={{ color: k ? "#7a5418" : "#3f6b55" }} data-testid="trend-status-pulse">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: k ? AMBER : SAGE }} />

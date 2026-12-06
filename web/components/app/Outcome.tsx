@@ -148,7 +148,7 @@ export function Outcome({
             onClick={() => onCall("care")}
             testid="call-care-result"
           >
-            <PhoneIcon /> Call care team
+            <PhoneIcon /> Call your care team
           </BigButton>
         ) : null}
         {mode === "emergency" ? (

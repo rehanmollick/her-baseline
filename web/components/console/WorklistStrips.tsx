@@ -44,7 +44,7 @@ export function SyncFailingBanner({
         ? ` since ${fmtShortDate(sync.since)} ${fmtTime(sync.since)}`
         : ""}
       {sync.error ? ` (${sync.error})` : ""}. Real bands&apos; new nights are
-      not arriving, so their quiet is not real.{" "}
+      not arriving, so a quiet night may just be missing data.{" "}
       <Link
         href="/care/system"
         className="font-semibold text-[#84262f] underline"

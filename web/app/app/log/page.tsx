@@ -46,7 +46,7 @@ export default function LogReading() {
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <Orb tone={again ? "checkin" : "baseline"} size={120} />
         <h2 className="font-title mt-8 text-[36px] leading-[1.05] text-ink" data-testid="logged-title">
-          {again ? "Saved. One more, please" : "Saved. In range."}
+          {again ? "Saved. One more, please." : "Saved. In range."}
         </h2>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {chips.map((c) => (
@@ -55,7 +55,7 @@ export default function LogReading() {
             </span>
           ))}
         </div>
-        <p className="mt-4 text-[16px] text-muted">{again ? "It's a little above range, so let's confirm it: rest 5 minutes, then take it again. Your care team can see both." : "Your care team can see it."}</p>
+        <p className="mt-4 text-[16px] text-muted">{again ? "It's a little above range, so let's confirm it: rest for 5 minutes, then take it again. Your care team will see both." : "Your care team can see it."}</p>
       </div>
       <div className="space-y-2">
         {again ? (
@@ -66,7 +66,7 @@ export default function LogReading() {
             }}
             testid="log-again"
           >
-            Take second reading
+            Take a second reading
           </BigButton>
         ) : null}
         <BigButton tone={again ? "soft" : "ink"} onClick={() => router.push("/app")} testid="logged-done">

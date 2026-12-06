@@ -6,9 +6,10 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
 
+// Priya's mastitis is the lead story, so she comes first and her phone is the one showing
 const PATIENTS = [
-  { id: "S-02", name: "Maya", suggest: "preeclampsia" },
   { id: "S-01", name: "Priya", suggest: "mastitis" },
+  { id: "S-02", name: "Maya", suggest: "preeclampsia" },
   { id: "S-03", name: "Ana", suggest: "hemorrhage" },
   { id: "S-04", name: "Grace", suggest: "heart_failure" },
 ];
@@ -19,7 +20,7 @@ interface SimStatus {
 }
 
 export function Presenter() {
-  const [mother, setMother] = useState("S-02");
+  const [mother, setMother] = useState("S-01");
   const [frame, setFrame] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<SimStatus | null>(null);
@@ -75,7 +76,7 @@ export function Presenter() {
       <div className="flex min-h-0 flex-1 justify-center gap-6 p-5 lg:justify-start">
         <div className="flex min-w-0 shrink-0 flex-col items-center gap-3">
           <div className="flex rounded-full bg-[#5d2d4c]/[0.06] p-1 text-[0.82rem]">
-            {[{ id: "S-02", n: "Maya" }, { id: "S-01", n: "Priya" }, { id: "R-01", n: "R-01" }].map((m) => (
+            {[{ id: "S-01", n: "Priya" }, { id: "S-02", n: "Maya" }, { id: "R-01", n: "R-01" }].map((m) => (
               <button key={m.id} type="button" onClick={() => setMother(m.id)} className={`cursor-pointer rounded-full px-3 py-1 font-medium ${mother === m.id ? "bg-white shadow-sm" : "text-muted"}`} data-testid={`phone-as-${m.id}`}>
                 {m.n}
               </button>
