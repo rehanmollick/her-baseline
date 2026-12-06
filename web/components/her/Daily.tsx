@@ -55,7 +55,7 @@ export function herNightWords(n: Night): string {
     const list = have.length > 1 ? have.slice(0, -1).join(", ") + " and " + have[have.length - 1] : (have[0] ?? "Your signals");
     return `${list[0].toUpperCase()}${list.slice(1)} looked like you.`;
   }
-  return "Nothing for you to do today.";
+  return "A small change. Nothing for you to do.";
 }
 
 export function LastNightCard({ night, onOpen, now, unit = "C" }: { night: Night; onOpen: () => void; now?: number; unit?: TempUnit }) {

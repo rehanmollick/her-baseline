@@ -34,16 +34,18 @@ export default function Today() {
   const lastMsg = me.events.find((e) => e.type === "message");
   const name = me.patient.kind === "sim" ? me.patient.name : null;
   const routed = me.flags.find((f) => f.kind === "routed" && f.status === "new");
+  // no data is not "on your baseline": say we are waiting, and what to check
+  const silent = mode === "baseline" && !!last && now - last.t > 36 * 3600_000;
   return (
     <main data-testid="today" data-mode={mode}>
       <Header eyebrow={fmtShortDate(now)} title={`${greeting(now).replace(". It's late", "")}${name ? `, ${name}` : ""}`} right={<SettingsLink />} />
       <div className="mt-4 flex flex-col items-center px-6">
-        <Orb tone={ORB_TONE[mode]} size={150} nights={ring} />
+        <Orb tone={silent ? "waiting" : ORB_TONE[mode]} size={150} nights={ring} />
         <div className="font-title mt-3 text-center text-[30px] leading-tight text-ink" data-testid="orb-label">
-          {ORB_LABEL[mode]}
+          {silent ? "Waiting for your band" : ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
-          {mode === "baseline" && last && now - last.t > 36 * 3600_000 ? `No new night since the ${nightLabel(last.date).replace("Night", "night")}.` : ORB_SUB[mode]}
+          {silent && last ? `Nothing since the ${nightLabel(last.date).replace("Night", "night")}. Is it charged and on your wrist?` : ORB_SUB[mode]}
         </div>
       </div>
       <div className="mt-5 space-y-3 px-5">

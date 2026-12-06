@@ -262,3 +262,13 @@ test("the worklist lists bands with no night in over a day, and each opens the c
   await first.click();
   await expect(page).toHaveURL(new RegExp(`/care/patients/${id}`));
 });
+
+test("when her band has sent nothing for over a day, Today says it is waiting, not 'on your baseline'", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "R-01"); // the seeded real nights end days before today
+  await page.goto("/app");
+  await expect(page.getByTestId("orb-label")).toHaveText("Waiting for your band");
+  await expect(page.getByTestId("orb-sub")).toContainText("charged and on your wrist");
+  await ctx.close();
+});
