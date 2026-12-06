@@ -40,7 +40,7 @@ export default function Care() {
       <div className="mt-5 space-y-3 px-5">
         <CareTeamCard hasLine={Boolean(me.careLine)} onMessage={() => setSheet(true)} onCall={() => setOpened(true)} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
         <div className="pt-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Messages</div>
-        {thread.length ? null : <p className="text-[15px] text-muted">Nothing yet. Your team writes here when they act on something.</p>}
+        {thread.length ? null : <p className="text-[15px] text-muted">Nothing yet. Messages between you and your care team, and anything they do about your check-ins, show here.</p>}
         <ul className="space-y-2">
           {thread.map((e) => {
             const mine = e.type === "message";
