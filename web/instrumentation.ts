@@ -12,7 +12,17 @@ export async function register() {
   // first start: seed in the background once the server is listening (the simulator posts to it),
   // so the first person to open either app does not wait for it
   const { ensureSeeded } = await import("./lib/server/seed");
-  setTimeout(() => void ensureSeeded(selfOrigin()).catch(() => undefined), 3000).unref?.();
+  // say how it went in the server log (no data, no secrets); a failure (e.g. a cold Python worker) retries once
+  const seedOnce = (attempt: number) => {
+    const t0 = Date.now();
+    ensureSeeded(selfOrigin())
+      .then(() => console.log(`[seed] ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`))
+      .catch((e: Error) => {
+        console.error(`[seed] attempt ${attempt} failed: ${e.message}`);
+        if (attempt < 2) setTimeout(() => seedOnce(attempt + 1), 15_000).unref?.();
+      });
+  };
+  setTimeout(() => seedOnce(1), 3000).unref?.();
   // unanswered check-ins become the care team's to chase (every 5 minutes)
   const { sweepOverdue, sweepSilent } = await import("./lib/server/care");
   setInterval(() => {
