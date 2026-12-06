@@ -102,7 +102,9 @@ web/
   lib/server/      db (SQLite), ingest, care (flags and rules), engine worker, push, sync, read models
   lib/rules.ts     TypeScript port of the clinical rules (same JSON as the engine)
   components/      app/, console/, care/ (charts), her/ (daily cards)
+  proxy.ts         clinician-only gate for the engine's data files under /artifacts
   e2e/             Playwright specs
+qa/screens/proof/  screenshots of the current build, item by item, with an index
 ```
 
 ## The engine in one paragraph

@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Sun Dec 6, 5:26 AM CT
+- **Proof set:** `qa/screens/proof/` has screenshots of the current build for items A to H, with an index mapping each item to its screenshots and tests. The old `qa/screens/product` folder is gone.
+- **Fixed while making it:** the outcome offered "Add your cuff reading" after a severe reading had already routed her. It now appears only when her answers routed the check-in before any reading. A test assertion covers it.
+
 ## Sun Dec 6, 5:21 AM CT
 - **An overdue check-in reads as overdue:** the patient's status says "No answer" (or "No cuff reading") in the list and chart, not "Check-in sent".
 - **Settings warns plainly when nothing reaches her phone yet** (no push, no ntfy), so she could miss a check-in.
