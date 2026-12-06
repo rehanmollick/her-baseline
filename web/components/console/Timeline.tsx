@@ -1,7 +1,11 @@
 "use client";
 
 import { nightLabel } from "@/components/app/common";
+import { useState } from "react";
 import { MoodFace } from "@/components/her/Daily";
+import type { FlagView } from "@/lib/client/types";
+import type { Night } from "@/lib/types";
+import { Why } from "./Why";
 import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
@@ -53,7 +57,25 @@ function text(e: EventView): string {
   }
 }
 
-export function Timeline({ events }: { events: EventView[] }) {
+function NightRow({ e, night, label }: { e: EventView; night: Night | null; label: string }) {
+  const [open, setOpen] = useState(false);
+  if (!night) return <span>{label}</span>;
+  return (
+    <span className="block">
+      <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer text-left hover:underline" aria-expanded={open} data-testid="night-row">
+        {label}
+      </button>
+      {open ? (
+        <span className="mt-2 block rounded-xl bg-white p-4 ring-1 ring-black/[0.06]" data-testid="night-why">
+          <Why flag={{ reason: String(e.data?.headline ?? "") } as FlagView} night={night} checkin={null} />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export function Timeline({ events, nights = [] }: { events: EventView[]; nights?: Night[] }) {
+  const byDate = new Map(nights.map((n) => [n.date, n]));
   const days: { key: string; t: number; items: EventView[] }[] = [];
   for (const e of events) {
     const k = localDateKey(e.t);
@@ -73,7 +95,9 @@ export function Timeline({ events }: { events: EventView[] }) {
                 <span className="-ml-[21px] mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-[#f6f5f1]" style={{ background: DOT[e.actor] ?? "#5b54d6" }} />
                 <span className="tnum w-[64px] shrink-0 text-[0.8rem] text-muted">{fmtTime(e.t)}</span>
                 <span className={`min-w-0 text-[0.9rem] ${e.type === "night" && !e.data?.level ? "text-muted" : "text-ink"}`}>
-                  {e.type === "mood" ? (
+                  {e.type === "night" ? (
+                    <NightRow e={e} night={byDate.get(String(e.data?.date)) ?? null} label={text(e)} />
+                  ) : e.type === "mood" ? (
                     <span className="inline-flex items-center gap-2">
                       {text(e)} <MoodFace v={Number(e.data?.value)} size={18} />
                     </span>

@@ -33,6 +33,9 @@ test("the real wearer's two weeks, with the engine's reasoning on his rough nigh
   await page.goto("/care/patients/R-01?tab=timeline");
   await expect(page.getByTestId("timeline")).toContainText("Night of Nov 25: mild change");
   await expect(page.getByTestId("timeline")).toContainText("Night of Nov 28: clear multi-signal change");
+  // any night opens to the engine's computation, quiet ones included
+  await page.getByTestId("night-row").filter({ hasText: "Night of Nov 25" }).first().click();
+  await expect(page.getByTestId("night-why").first()).toContainText("sleeping heart rate");
 });
 
 test("patients: search, filter and sort", async ({ page }) => {

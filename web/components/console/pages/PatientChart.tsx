@@ -138,7 +138,7 @@ function Chart() {
         </div>
       ) : tab === "timeline" ? (
         <div className="mt-5">
-          <Timeline events={data.events} />
+          <Timeline events={data.events} nights={data.nights} />
         </div>
       ) : (
         <div className="mt-5">
