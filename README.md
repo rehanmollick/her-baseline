@@ -53,6 +53,25 @@ Every endpoint is listed in [`docs/API.md`](docs/API.md).
   - It also computes a red/IR ratio as a relative (uncalibrated) oxygen index.
   - `signal_lab.py` records what that pipeline did on every night for the Signal tab.
 
+## Privacy and security
+
+- **Pseudonyms only.** Band data is pseudonymized before it is stored. The Sensor Bio key and the pseudonym map stay on the server and are never sent to the browser.
+- **Her view is an allowlist.** Her app and her export carry her own entries, her check-ins and outcomes, and her care team's replies. Watches, clinician notes and free text never reach her.
+- **Consent is enforced where data flows,** not just stored:
+  - With check-ins off, the band never asks her.
+  - A mood she keeps private never reaches the console or its live stream.
+- **Access:**
+  - Signed, HttpOnly session cookies (Secure on https), one per role.
+  - Every API route checks the session.
+  - The engine's data files under `/artifacts` need a clinician session (`web/proxy.ts`).
+  - Ingest needs a service token.
+- **Hardening:**
+  - Request bodies are JSON only, capped at 2 MB, and refused from a foreign Origin.
+  - Push subscriptions are accepted only for the browsers' own push services.
+  - Push payloads never carry health data.
+  - Security headers on every response.
+- **Tested** in `e2e/auth.spec.ts`, `lib/server/__tests__/consent.test.ts` and `e2e/a11y.spec.ts` (WCAG A/AA), all in CI.
+
 ## Run it
 
 ```bash
