@@ -74,6 +74,10 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "seen", { timeout: 1000 });
   await expect(phone.getByTestId("care-message")).toContainText("has seen this");
   await card.getByTestId("called").click();
+  // the plan goes to her too
+  await card.getByTestId("note-input").fill("Recheck your blood pressure at 6 pm and message us the reading.");
+  await card.getByTestId("note-send-her").click();
+  await expect(card.getByTestId("notes")).toContainText("Sent to her");
   await card.getByTestId("resolve").click();
   await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "closed", { timeout: 1000 });
   // closing never tells her she is "back to normal", and her old check-in shows what the team did
@@ -83,6 +87,8 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   await expect(phone.getByTestId(`checkin-${cid}`)).toContainText("Closed by your team");
   await phone.getByTestId(`checkin-${cid}`).click();
   await expect(phone.getByTestId("outcome-team")).toContainText("closed this");
+  await phone.goto("/app/care");
+  await expect(phone.getByTestId("thread-care_message").first()).toContainText("Recheck your blood pressure");
   // the worklist keeps the history, and how fast the team responded
   await care.goto("/care");
   await expect(care.getByTestId("response-time")).toContainText("to acknowledge");

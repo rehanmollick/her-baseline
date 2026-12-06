@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sun Dec 6, 7:23 AM CT: fixes from a second walkthrough (Priya's mastitis check-in, end to end)
+- **Closing a case told her "You're back to normal"** while she had suspected mastitis and a GP visit that day. It now says "Your care team has closed this. Follow what they told you."
+- **The plan reaches her:** "Add and send to her" next to the note box. The note stays with the team, and the same text arrives in her app as a care-team message.
+- **Her check-ins show what the team did** ("Team has seen it", "Team called you", "Closed by your team"). Every one reopens, with real titles ("Infection check"), and an old outcome says what the team has done since.
+- **The outcome says "Your care team can see your answers now"**, which holds even when the clinic hasn't set a care line.
+- **The nurse sees her No answers too,** and temperatures show in both units ("38.5 °C (101.3 °F)").
+- **Left for you:**
+  - The nurse has no number to call, because the system holds no patient contact details. That's a product decision.
+  - The wound question has no "No wound" answer, which would change the clinical rules.
+- **Tests:** the acknowledge/call/resolve e2e test now checks all of this from her side. Totals: e2e 47, unit 55, engine 80.
+
 ## Sun Dec 6, 6:54 AM CT: fixes from a first-time-user walkthrough
 A separate agent used both apps by clicking, as a tired new mother and as a nurse starting a shift. Fixed what got in the way:
 1. **She couldn't write her own message,** only send presets (and a preset sent on one tap). Now she writes in a text box, the presets fill it, and nothing sends until Send.

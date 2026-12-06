@@ -227,6 +227,26 @@ export function FlagCard({
             >
               Add
             </button>
+            {flag.kind !== "watch" ? (
+              // the plan, to her as well: a note stays with the team, this reaches her app
+              <button
+                type="button"
+                className="btn h-9"
+                disabled={!note.trim() || busy}
+                data-testid="note-send-her"
+                onClick={async () => {
+                  const text = note.trim();
+                  if (!text) return;
+                  const sent = await api(`/api/patients/${flag.patient}/messages`, { body: { text } }).then(
+                    () => true,
+                    (e: Error) => (toast(`Not sent: ${e.message}`, { tone: "alert" }), false),
+                  );
+                  if (sent && (await act({ action: "note", text: `Sent to her: ${text}` }))) setNote("");
+                }}
+              >
+                Add and send to her
+              </button>
+            ) : null}
           </form>
         ) : null}
       </div>
