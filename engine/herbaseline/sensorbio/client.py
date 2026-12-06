@@ -141,6 +141,7 @@ class SensorBioClient:
                 return
             yield from items
             newest = max(int(_ts(x) or 0) for x in items)
+            # the API serves 50 records a page whatever limit asks for (checked Dec 6): follow its next link
             if newest <= last_ts or len(items) < limit and not ((d.get("links") or {}).get("next")):
                 return
             last_ts = newest
