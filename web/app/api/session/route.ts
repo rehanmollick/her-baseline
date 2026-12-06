@@ -3,6 +3,7 @@
 import type { NextRequest } from "next/server";
 import { body, handle, HttpError } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
+import { ensurePatients } from "@/lib/server/registry";
 import { CLINICIANS, cookieName, encodeSession, MOTHERS, readSession, type Session } from "@/lib/server/session";
 
 function accounts() {
@@ -10,8 +11,12 @@ function accounts() {
   return { mothers: MOTHERS.map((id) => rows.find((r) => r.id === id)).filter(Boolean), clinicians: CLINICIANS };
 }
 
+// signing in needs only the accounts, never the first-start seed
 export async function GET(req: NextRequest) {
-  return handle(() => ({ mother: readSession(req, "mother"), clinician: readSession(req, "clinician"), accounts: accounts() }));
+  return handle(() => {
+    ensurePatients();
+    return { mother: readSession(req, "mother"), clinician: readSession(req, "clinician"), accounts: accounts() };
+  }, { seed: false });
 }
 
 export async function POST(req: NextRequest) {
@@ -22,7 +27,7 @@ export async function POST(req: NextRequest) {
     const res = Response.json({ session: { role: b.role, id: b.id } });
     res.headers.append("Set-Cookie", `${cookieName(b.role)}=${encodeSession({ role: b.role, id: b.id })}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
     return res;
-  });
+  }, { seed: false });
 }
 
 export async function DELETE(req: NextRequest) {
