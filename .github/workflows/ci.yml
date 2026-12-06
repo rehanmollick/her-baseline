@@ -16,6 +16,8 @@ jobs:
         run: cd engine && python -m pytest tests -q
       - name: Headline numbers in docs match the built data
         run: python scripts/check_numbers.py
+      - name: Lint (errors and unused names)
+        run: pip install ruff && cd engine && ruff check herbaseline --select F,E9
   web:
     runs-on: ubuntu-latest
     steps:
