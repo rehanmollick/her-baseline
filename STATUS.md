@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 4:50 AM CT
+- **An overdue check-in on the console has a "Message her" action** that opens the conversation (e2e test).
+- **Closed flags** keep their notes without a note box inviting more.
+- **Small phones:** the orb gives way on short screens, so her status, the reason and the Call button are all on the first screen at 320×568.
+- **README screenshots** come from the current build.
+- **Live suite:** 37 of 38 on the first run. The one failure was a test reading the first toast while the five-minute overdue sweep's toast arrived; the tests now look for their own toast. Totals: e2e 39, unit 54, engine 80.
+
 ## Sun Dec 6, 4:37 AM CT: second UX pass
 - **Stale data now looks stale on both sides:**
   - The console marks a real band with no night in over a day: "No night since Dec 3" in the patients list, and with the count of missed nights in the chart header. "API checked 5h ago" replaces "synced", which read as fresh data.
