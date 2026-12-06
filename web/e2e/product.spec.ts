@@ -169,3 +169,19 @@ test("an unanswered check-in says why it was sent and how long she has not answe
   await expect(row.getByTestId("checkin-why")).toContainText("off her usual");
   await expect(row.getByTestId("checkin-waiting")).toContainText(/No answer for \d+ h/);
 });
+
+test("closing a tab releases its live connection", async ({ browser, playwright, baseURL }) => {
+  const api = await playwright.request.newContext({ baseURL });
+  await api.post("/api/session", { data: { role: "clinician", id: "jlee" } });
+  const live = async () => ((await (await api.get("/api/system")).json()).counts.live_connections as number);
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care");
+  await expect(page.getByTestId("live-indicator")).toContainText("Live");
+  const open = await live();
+  expect(open).toBeGreaterThanOrEqual(1);
+  await ctx.close();
+  await expect.poll(live, { timeout: 10_000 }).toBeLessThan(open);
+  await api.dispose();
+});

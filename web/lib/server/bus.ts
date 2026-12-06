@@ -36,6 +36,11 @@ export function subscribe(l: Listener): () => void {
   return () => bus().listeners.delete(l);
 }
 
+/** Open live connections (apps and consoles listening right now). */
+export function listenerCount(): number {
+  return bus().listeners.size;
+}
+
 export function currentRev(): number {
   return bus().rev;
 }

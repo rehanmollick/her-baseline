@@ -22,7 +22,14 @@ export async function GET(req: NextRequest) {
           off();
         }
       });
-      const beat = setInterval(() => ctrl.enqueue(enc.encode(": hb\n\n")), 15000);
+      // a connection that died without an abort (a proxy dropping it) fails here: unsubscribe, never throw from a timer
+      const beat = setInterval(() => {
+        try {
+          ctrl.enqueue(enc.encode(": hb\n\n"));
+        } catch {
+          stop();
+        }
+      }, 15000);
       stop = () => {
         off();
         clearInterval(beat);

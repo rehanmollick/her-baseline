@@ -1,4 +1,5 @@
 // GET /api/system: the pipeline's own state for the console's System page (clinician only).
+import { listenerCount } from "@/lib/server/bus";
 import type { NextRequest } from "next/server";
 import { handle, need } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
         open_flags: one("SELECT COUNT(*) AS n FROM flags WHERE status != 'resolved'"),
         checkins: one("SELECT COUNT(*) AS n FROM checkins"),
         push_subscriptions: one("SELECT COUNT(*) AS n FROM push_subs"),
+        live_connections: listenerCount(),
       },
       ingests: d.prepare("SELECT source, COUNT(*) AS nights, MAX(ingested_at) AS last FROM nights GROUP BY source ORDER BY last DESC").all(),
       syncs: d.prepare("SELECT patient_id, trigger, started_at, finished_at, ok, nights, new_nights, api_calls, error FROM sync_runs ORDER BY id DESC LIMIT 30").all(),

@@ -52,6 +52,7 @@ export function System() {
             <Stat v={data.counts.events.toLocaleString()} label="timeline events" />
             <Stat v={String(data.counts.open_flags)} label="open flags" />
             <Stat v={String(data.counts.push_subscriptions)} label="phones with push" />
+            <Stat v={String(data.counts.live_connections)} label="live connections" />
           </Card>
           <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.6fr]">
             <Card className="overflow-hidden" testid="ingests">
