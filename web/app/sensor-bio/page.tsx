@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SensorBio } from "@/components/pages/SensorBio";
+import { BuiltOnSensorBio } from "@/components/about/BuiltOnSensorBio";
 
-export const metadata: Metadata = { title: "How it uses Sensor Bio" };
+export const metadata: Metadata = { title: "Built on Sensor Bio" };
 
 export default function Page() {
-  return <SensorBio />;
+  return <BuiltOnSensorBio />;
 }
