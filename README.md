@@ -71,7 +71,7 @@ npm run dev                       # http://localhost:3000  ->  /app and /care
 | Command | What it does |
 |---|---|
 | `npm test` | engine tests (pytest), web unit tests (vitest, including ingest on a throwaway DB), number guard |
-| `npm --prefix web run e2e` | Playwright against a production build with its own database: the full loop on both apps, worklist, notifications, Signal tab |
+| `npm --prefix web run e2e` | Playwright against a production build with its own database: the full loop on both apps, worklist, notifications, Signal tab, auth boundaries, consent, and WCAG A/AA (axe) on every main screen. Runs in CI on every push; `BASE_URL=…` points it at a deployed site |
 | `cd engine && ../.venv/bin/python -m herbaseline.live_sync R-05` | pull one band from Sensor Bio and post it to ingest |
 | `cd engine && ../.venv/bin/python -m herbaseline.simulator advance S-02` | the simulator from the command line |
 | `cd engine && ../.venv/bin/python -m herbaseline.ppg.signal_lab` | recompute the Signal tab from the raw export |

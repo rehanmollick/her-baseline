@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Sun Dec 6, 2:02 AM CT
+- **CI now runs the end-to-end suite on every push:** a production build, the Python engine and Chromium. 32 of 32 passed on the first run (1.5 min). It also runs ruff on the engine for errors and unused names; five unused imports were removed, and engine tests are unchanged at 75.
+- **The patients test now really checks sorting,** by name.
+
 ## Sun Dec 6, 1:56 AM CT
 - **The °F/°C setting was a dead control; now it works everywhere she sees a temperature:** Trends (value and usual range), the last-night card's change, check-in history, the thermometer's default unit, and the what-to-say sentence. Changing it reaches her open app over the live stream. Unit and e2e tests cover it.
 - **Audit of every other control:** notifications (honored in `notifyMother`), assignment, sort and filter, messaging, the call buttons and the presenter controls all do what they say.
