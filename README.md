@@ -22,7 +22,7 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
   - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, takes notes, and is marked when she hasn't answered. Triage works from the keyboard: j/k move, a acknowledges, Enter opens. Below the flags, the worklist lists bands with no night in over a day: no data is not a quiet night.
   - A patient list with search, filter and sort, showing each real band's battery and last upload (from `/v1/device-info`).
   - A chart for each patient: Overview (the engine's computation behind every flag, her nights against her usual, two-way messages), Signal (the raw-PPG pipeline), Timeline and Check-ins, plus a CSV export.
-  - A System page: engine round trip, Sensor Bio sync runs, and ingest by source.
+  - A System page: engine round trip, Sensor Bio sync runs (each with its API latency p50/p95, HTTP version, status codes and calls per endpoint), and ingest by source.
   - Live updates, with a toast when a patient responds.
 
 ```

@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         except SensorBioError:
             dev = _read(pseud, "device_info", "latest")
         calls = len(c.calls)
+        api = api_summary(c.calls)
 
     is_wearer = pseud == config.WEARER_PSEUDONYM
     nights = prepare_real_nights(pseud, load_pulse_by_date() if is_wearer else {})
@@ -118,9 +119,24 @@ def main(argv: list[str] | None = None) -> int:
     res = post(pseud, [{k: v for k, v in n.items() if k != "sensorbio_scores"} for n in nights], device_summary(dev))
     print(json.dumps({
         "ok": True, "patient": pseud, "nights": res.get("nights"), "new_nights": res.get("added", []),
-        "last": res.get("last"), "api_calls": calls, "pulled": counts, "partial": counts.get("failed") or None, "seconds": round(time.time() - t0, 1),
+        "last": res.get("last"), "api_calls": calls, "pulled": counts, "partial": counts.get("failed") or None, "api": api, "seconds": round(time.time() - t0, 1),
     }))
     return 0
+
+
+def api_summary(calls: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """What this pull cost the Sensor Bio API: latency percentiles, protocol, status codes, calls per endpoint."""
+    if not calls:
+        return None
+    ms = sorted(int(x["ms"]) for x in calls)
+    pick = lambda q: ms[min(len(ms) - 1, int(q * (len(ms) - 1) + 0.5))]  # noqa: E731
+    by: dict[str, int] = {}
+    codes: dict[str, int] = {}
+    for x in calls:
+        by[x["path"]] = by.get(x["path"], 0) + 1
+        codes[str(x["status"])] = codes.get(str(x["status"]), 0) + 1
+    return {"p50_ms": pick(0.5), "p95_ms": pick(0.95), "http": sorted({x.get("http") or "?" for x in calls}),
+            "bytes": sum(int(x.get("bytes") or 0) for x in calls), "status": codes, "endpoints": by}
 
 
 def device_summary(dev: dict | None) -> dict | None:

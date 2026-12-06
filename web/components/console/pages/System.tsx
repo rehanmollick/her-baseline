@@ -13,7 +13,7 @@ interface Sys {
   schedule_hours: number;
   counts: Record<string, number>;
   ingests: { source: string; nights: number; last: number }[];
-  syncs: { patient_id: string; trigger: string; started_at: number; finished_at: number | null; ok: number | null; nights: number | null; new_nights: number | null; api_calls: number | null; error: string | null }[];
+  syncs: { patient_id: string; trigger: string; started_at: number; finished_at: number | null; ok: number | null; nights: number | null; new_nights: number | null; api_calls: number | null; error: string | null; api: string | null }[];
   notifications: { t: number; patient: string; via: string; title: string; ok: boolean }[];
 }
 
@@ -54,7 +54,7 @@ export function System() {
             <Stat v={String(data.counts.push_subscriptions)} label="phones with push" />
             <Stat v={String(data.counts.live_connections)} label="live connections" />
           </Card>
-          <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+          <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_1.6fr]">
             <Card className="overflow-hidden" testid="ingests">
               <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Ingested, by source</div>
               <ul className="divide-y divide-black/[0.05]">
@@ -76,11 +76,12 @@ export function System() {
                   {data.syncs.map((s, i) => (
                     <tr key={i}>
                       <td className="px-5 py-2.5 font-medium">{s.patient_id}</td>
-                      <td className="py-2.5 text-muted">{s.trigger}</td>
-                      <td className="py-2.5 text-muted">{ago(s.started_at, now)}</td>
-                      <td className="py-2.5">{s.finished_at ? `${((s.finished_at - s.started_at) / 1000).toFixed(1)} s` : "running"}</td>
-                      <td className="py-2.5">{s.api_calls ?? "–"} calls</td>
-                      <td className="py-2.5">{s.new_nights ? `${s.new_nights} new` : "nothing new"}</td>
+                      <td className="py-2.5 pr-4 text-muted">{s.trigger}</td>
+                      <td className="py-2.5 pr-4 text-muted">{ago(s.started_at, now)}</td>
+                      <td className="py-2.5 pr-4">{s.finished_at ? `${((s.finished_at - s.started_at) / 1000).toFixed(1)} s` : "running"}</td>
+                      <td className="py-2.5 pr-4">{s.api_calls ?? "–"} calls</td>
+                      <td className="py-2.5 pr-4 text-muted" data-testid="sync-latency">{latency(s.api)}</td>
+                      <td className="py-2.5 pr-4">{s.new_nights ? `${s.new_nights} new` : "nothing new"}</td>
                       <td className="px-5 py-2.5 text-right">{s.ok === null ? "" : s.ok ? <span className="font-semibold text-[#23704f]">ok</span> : <span className="font-semibold text-[#b4232b]">{s.error ?? "failed"}</span>}</td>
                     </tr>
                   ))}
@@ -88,6 +89,7 @@ export function System() {
               </table>
             </Card>
           </div>
+          <Endpoints runs={data.syncs} />
           {data.notifications.length ? (
             <Card className="mt-5 overflow-hidden" testid="notifications-log">
               <div className="border-b border-black/[0.06] px-5 py-3 text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Notifications sent (this process)</div>
@@ -108,5 +110,52 @@ export function System() {
         </>
       ) : null}
     </main>
+  );
+}
+
+type Api = { p50_ms: number; p95_ms: number; http: string[]; bytes: number; status: Record<string, number>; endpoints: Record<string, number> };
+
+function parseApi(raw: string | null): Api | null {
+  try {
+    return raw ? (JSON.parse(raw) as Api) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "p50 210 ms · p95 640 ms · HTTP/2" */
+function latency(raw: string | null): string {
+  const a = parseApi(raw);
+  return a ? `p50 ${a.p50_ms} ms · p95 ${a.p95_ms} ms · ${a.http.join(", ")}` : "";
+}
+
+/** The latest pull that recorded it: how many calls each Sensor Bio endpoint took, and the status codes. */
+function Endpoints({ runs }: { runs: { patient_id: string; api: string | null }[] }) {
+  const run = runs.find((r) => parseApi(r.api));
+  const a = run ? parseApi(run.api) : null;
+  if (!run || !a) return null;
+  const rows = Object.entries(a.endpoints).sort((x, y) => y[1] - x[1]);
+  return (
+    <Card className="mt-5 overflow-hidden" testid="api-endpoints">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/[0.06] px-5 py-3">
+        <span className="text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Sensor Bio API, latest pull ({run.patient_id})</span>
+        <span className="tnum text-[0.8rem] text-muted">
+          {Object.entries(a.status)
+            .map(([k, v]) => `${v}× ${k}`)
+            .join(" · ")}{" "}
+          · {(a.bytes / 1024).toFixed(0)} KB
+        </span>
+      </div>
+      <table className="tnum w-full text-[0.85rem]">
+        <tbody className="divide-y divide-black/[0.05]">
+          {rows.map(([path, n]) => (
+            <tr key={path}>
+              <td className="px-5 py-2 font-mono text-[0.8rem]">GET {path}</td>
+              <td className="px-5 py-2 text-right">{n} {n === 1 ? "call" : "calls"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }

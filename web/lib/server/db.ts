@@ -159,6 +159,8 @@ function migrate(d: DatabaseSync): void {
   const cols = (table: string) => new Set((d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));
   // the band's status from /v1/device-info (battery, last upload), as JSON
   if (!cols("patients").has("device")) d.exec("ALTER TABLE patients ADD COLUMN device TEXT");
+  // what each Sensor Bio pull cost the API (latency percentiles, protocol, calls per endpoint), as JSON
+  if (!cols("sync_runs").has("api")) d.exec("ALTER TABLE sync_runs ADD COLUMN api TEXT");
 }
 
 /** Run fn in one transaction: all of an ingest lands, or none of it. */

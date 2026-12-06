@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         live_connections: listenerCount(),
       },
       ingests: d.prepare("SELECT source, COUNT(*) AS nights, MAX(ingested_at) AS last FROM nights GROUP BY source ORDER BY last DESC").all(),
-      syncs: d.prepare("SELECT patient_id, trigger, started_at, finished_at, ok, nights, new_nights, api_calls, error FROM sync_runs ORDER BY id DESC LIMIT 30").all(),
+      syncs: d.prepare("SELECT patient_id, trigger, started_at, finished_at, ok, nights, new_nights, api_calls, error, api FROM sync_runs ORDER BY id DESC LIMIT 30").all(),
       notifications: pushLog().slice(-15).reverse(),
     };
   });
