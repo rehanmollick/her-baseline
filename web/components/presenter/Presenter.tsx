@@ -47,7 +47,7 @@ export function Presenter() {
         {PATIENTS.map((p) => {
           const st = status?.patients?.[p.id];
           return (
-            <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-[#f6f5f1] py-1 pl-3 pr-1" data-testid={`sim-${p.id}`}>
+            <span key={p.id} className="flex max-w-full flex-wrap items-center gap-1.5 rounded-[18px] bg-[#f6f5f1] py-1 pl-3 pr-1" data-testid={`sim-${p.id}`}>
               <span className="font-medium">{p.name}</span>
               <span className="tnum text-[0.75rem] text-muted">{st ? st.posted_through.slice(5) : ""}</span>
               {st?.scenarios?.length ? <span className="rounded bg-[#fde8dc] px-1.5 text-[0.7rem] font-semibold text-[#a3441a]">{st.scenarios.map((s) => s.name).join(", ")}</span> : null}
@@ -72,8 +72,8 @@ export function Presenter() {
         </button>
         {busy ? <span className="text-muted">{busy}…</span> : null}
       </div>
-      <div className="flex min-h-0 flex-1 gap-6 p-5">
-        <div className="flex shrink-0 flex-col items-center gap-3">
+      <div className="flex min-h-0 flex-1 justify-center gap-6 p-5 lg:justify-start">
+        <div className="flex min-w-0 shrink-0 flex-col items-center gap-3">
           <div className="flex rounded-full bg-black/[0.06] p-1 text-[0.82rem]">
             {[{ id: "S-02", n: "Maya" }, { id: "S-01", n: "Priya" }, { id: "R-01", n: "R-01" }].map((m) => (
               <button key={m.id} type="button" onClick={() => setMother(m.id)} className={`cursor-pointer rounded-full px-3 py-1 font-medium ${mother === m.id ? "bg-white shadow-sm" : "text-muted"}`} data-testid={`phone-as-${m.id}`}>
@@ -81,11 +81,12 @@ export function Presenter() {
               </button>
             ))}
           </div>
-          <div className="relative rounded-[54px] bg-[#0e0f12] p-[11px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]" style={{ width: 412, height: "min(866px, calc(100dvh - 130px))" }}>
+          <div className="relative rounded-[54px] bg-[#0e0f12] p-[11px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)]" style={{ width: "min(412px, calc(100vw - 40px))", height: "min(866px, calc(100dvh - 130px))" }}>
             <div className="h-full w-full overflow-hidden rounded-[44px] bg-[#fbfaf7]">{ready ? <iframe key={`p${frame}`} src="/app" title="Her app" className="h-full w-full" /> : null}</div>
           </div>
         </div>
-        <div className="min-w-0 flex-1 overflow-hidden rounded-[18px] bg-white shadow-[0_20px_50px_-30px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.06]">
+        {/* the split needs a wide screen; narrower, the phone alone */}
+        <div className="hidden min-w-0 flex-1 overflow-hidden rounded-[18px] bg-white shadow-[0_20px_50px_-30px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.06] lg:block">
           {ready ? <iframe key={`c${frame}`} src="/care" title="Care console" className="h-full w-full" /> : null}
         </div>
       </div>
