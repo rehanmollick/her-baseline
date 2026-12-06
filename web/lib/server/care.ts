@@ -311,7 +311,8 @@ export function actOnFlag(id: number, a: FlagAction, clinician: string): Row {
       if (f.status === "resolved") throw new Error("already resolved");
       const status = a.action === "acknowledge" ? "acknowledged" : a.action === "called" ? "called" : "resolved";
       d.prepare("UPDATE flags SET status = ?, assignee = COALESCE(assignee, ?), resolution = ?, updated_at = ? WHERE id = ?").run(status, clinician, a.action === "resolve" ? a.note || "Resolved by the care team" : null, t, id);
-      addEvent(pid, t, status, clinician, { flag: id, note: a.note ?? null });
+      // the flag's kind at this moment: a watch acknowledged now stays hidden from her even if it becomes a check-in later
+      addEvent(pid, t, status, clinician, { flag: id, kind: f.kind, note: a.note ?? null });
       if (a.action === "resolve" && f.checkin_id) d.prepare("UPDATE checkins SET status = CASE WHEN status IN ('open','waiting') THEN 'expired' ELSE status END WHERE id = ?").run(f.checkin_id as number);
       // a watch is the care team's alone: acting on one never reaches her phone
       if (f.kind !== "watch") notifyMother(pid, "Your care team", a.action === "acknowledge" ? "Your care team has seen this. They will call you." : a.action === "called" ? "Your care team called you." : "Your care team closed this. You're back to normal.", "/app/care");
@@ -347,7 +348,8 @@ export function sweepOverdue(now = Date.now()): number {
     if (seen) continue;
     const hours = Math.round(overdueAfterMs(c.kind) / 3600_000);
     addEvent(c.patient_id, now, "checkin_overdue", "engine", { checkin: c.id, hours });
-    d.prepare("UPDATE flags SET status = CASE WHEN status = 'resolved' THEN status ELSE 'new' END, updated_at = ? WHERE checkin_id = ?").run(now, c.id);
+    // back in front of the care team, unless they are already on it (acknowledged or called)
+    d.prepare("UPDATE flags SET status = CASE WHEN status IN ('resolved', 'acknowledged', 'called') THEN status ELSE 'new' END, updated_at = ? WHERE checkin_id = ?").run(now, c.id);
     publish({ patient: c.patient_id, type: "checkin_overdue", text: `${c.patient_id} has not answered a check-in for ${hours} h` });
     n++;
   }

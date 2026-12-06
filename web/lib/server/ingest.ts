@@ -125,6 +125,7 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
     // arrived late must not expire today's check-in or ask about the past. It is logged, not acted on.
     const fresh = new Set(incoming.map((n) => n.date));
     // "already seen" means scored: a night stored by an attempt that failed before scoring was never acted on
+    const newest = [...fresh].sort().pop() ?? "";
     const latestBefore = [...before].filter(([, level]) => level !== null).map(([date]) => date).sort().pop() ?? "";
     all.forEach((n, i) => {
       if (!fresh.has(n.date)) return;
@@ -137,7 +138,11 @@ async function ingestNow(req: IngestRequest): Promise<IngestResult> {
         }
         return;
       }
-      events += applyNight(pid, n, r, req.backfill ? Number(n.end_ms) : now, Boolean(req.backfill));
+      // in a catch-up batch (the band was offline, then several nights at once) only the newest night is
+      // live; the earlier ones are history: their own time, no push, so she is never sent a check-in that
+      // a later night in the same batch has already closed
+      const live = !req.backfill && n.date === newest;
+      events += applyNight(pid, n, r, live ? now : Number(n.end_ms), !live);
     });
   });
 

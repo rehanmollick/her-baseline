@@ -156,6 +156,24 @@ describe("ingest", () => {
     expect(events).toBe(nights.length);
   }, 60_000);
 
+  it("a catch-up sync (several new nights at once) acts live only on the newest: no push for a check-in a later night closed", async () => {
+    const { pushLog } = await import("../push");
+    const hist = seed["R-01"]; // ingested in full by the first test; no check-in open
+    expect((db().prepare("SELECT COUNT(*) AS n FROM checkins WHERE patient_id = 'R-01' AND status IN ('open','waiting')").get() as { n: number }).n).toBe(0);
+    const last = hist[hist.length - 1];
+    const next = (k: number) => {
+      const d = new Date(Date.parse(last.date + "T12:00:00Z") + k * 86400_000).toISOString().slice(0, 10);
+      return { ...last, date: d, end_ms: last.end_ms + k * 86400_000 };
+    };
+    const before = pushLog().filter((x) => x.patient === "R-01").length;
+    // the band was offline: D+1 is over the absolute heart-rate limit (a check-in), D+2 is back to normal
+    await ingest({ patient: "R-01", source: "sensorbio", nights: [{ ...next(1), hr: 118 }, next(2)] });
+    await new Promise((r) => setTimeout(r, 50));
+    const sent = db().prepare("SELECT t FROM events WHERE patient_id = 'R-01' AND type = 'checkin_sent' ORDER BY id DESC LIMIT 1").get() as { t: number } | undefined;
+    expect(sent?.t).toBe(next(1).end_ms); // the check-in is history, at its night's own time
+    expect(pushLog().filter((x) => x.patient === "R-01").length).toBe(before); // and she was never pushed about it
+  }, 60_000);
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();

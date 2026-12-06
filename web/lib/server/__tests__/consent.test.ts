@@ -94,3 +94,15 @@ describe("push subscriptions follow the account signed in on the phone", () => {
     expect(owner()).toBeUndefined();
   });
 });
+
+describe("a watch acted on, then turned into a check-in", () => {
+  it("the earlier acknowledge stays out of her view", async () => {
+    const { actOnFlag } = await import("../care");
+    const { motherView } = await import("../read");
+    const t = Date.now();
+    const id = Number(db().prepare("INSERT INTO flags (patient_id, kind, level, reason, opened_at, updated_at) VALUES ('S-02', 'watch', 1, 'test', ?, ?)").run(t, t).lastInsertRowid);
+    actOnFlag(id, { action: "acknowledge" }, "jlee");
+    db().prepare("UPDATE flags SET kind = 'checkin', level = 2 WHERE id = ?").run(id); // a later night promotes it
+    expect(motherView("S-02")!.events.some((e) => Number(e.data?.flag) === id)).toBe(false);
+  });
+});

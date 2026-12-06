@@ -248,7 +248,8 @@ export function motherView(id: string, opts: { allEvents?: boolean } = {}) {
   // and a clinician's acknowledge/call/resolve on a flag she can see, without any note
   const forHer = (e: EventView): EventView | null => {
     if (HER_EVENTS.has(e.type)) return e;
-    if (CARE_ACTIONS.has(e.type) && e.actor !== "engine" && !watches.has(Number(e.data?.flag))) return { ...e, data: { flag: e.data?.flag ?? null } };
+    const wasWatch = e.data?.kind ? e.data.kind === "watch" : watches.has(Number(e.data?.flag)); // older events: today's kind
+    if (CARE_ACTIONS.has(e.type) && e.actor !== "engine" && !wasWatch) return { ...e, data: { flag: e.data?.flag ?? null } };
     return null;
   };
   return {

@@ -26,11 +26,13 @@ export async function register() {
   // unanswered check-ins become the care team's to chase (every 5 minutes)
   const { sweepOverdue, sweepSilent } = await import("./lib/server/care");
   setInterval(() => {
-    try {
-      sweepOverdue();
-      sweepSilent();
-    } catch {
-      /* the next sweep tries again */
+    // each on its own: one failing never skips the other
+    for (const sweep of [sweepOverdue, sweepSilent]) {
+      try {
+        sweep();
+      } catch (e) {
+        console.error(`[sweep] ${sweep.name} failed: ${(e as Error).message}`);
+      }
     }
   }, 5 * 60_000).unref?.();
   if (!hours) return;
