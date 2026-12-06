@@ -251,3 +251,14 @@ test("her app fits a 320x568 phone: nothing overflows sideways, and the keypad c
   expect(save!.y + save!.height).toBeLessThanOrEqual(568);
   await ctx.close();
 });
+
+test("the worklist lists bands with no night in over a day, and each opens the chart", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care");
+  const strip = page.getByTestId("silent");
+  await expect(strip).toBeVisible();
+  const first = strip.locator('[data-testid^="silent-"]').first();
+  const id = (await first.getAttribute("data-testid"))!.replace("silent-", "");
+  await first.click();
+  await expect(page).toHaveURL(new RegExp(`/care/patients/${id}`));
+});

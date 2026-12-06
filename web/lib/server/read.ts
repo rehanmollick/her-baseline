@@ -267,3 +267,17 @@ export function responseStats(now = Date.now()): { routed: number; acknowledged:
   const median = !waits.length ? null : waits.length % 2 ? waits[mid] : (waits[mid - 1] + waits[mid]) / 2;
   return { routed: rows.length, acknowledged: waits.length, median_minutes: median === null ? null : Math.round(median * 10) / 10 };
 }
+
+/** No night is not a quiet night: patients whose latest night arrived over 36 h ago (the band off,
+ * not worn, or not syncing), longest silent first. */
+export function silentBands(now = Date.now()): { id: string; name: string; kind: string; lastNight: number | null }[] {
+  const rows = db()
+    .prepare("SELECT p.id, p.name, p.kind, (SELECT MAX(t) FROM nights n WHERE n.patient_id = p.id) AS last FROM patients p")
+    .all() as { id: string; name: string; kind: string; last: number | null }[];
+  return rows
+    .filter((r) => r.last === null || now - r.last > SILENT_AFTER_MS)
+    .sort((a, b) => (a.last ?? 0) - (b.last ?? 0))
+    .map((r) => ({ id: r.id, name: r.kind === "real" ? r.id : r.name, kind: r.kind, lastNight: r.last }));
+}
+
+export const SILENT_AFTER_MS = 36 * 3600_000;

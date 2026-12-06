@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ago, Card, Empty, flagKindWord, FlagStatus, flagTone, KindChip, RowsSkeleton } from "@/components/console/ui";
 import { api, useApi } from "@/lib/client/api";
+import { useNow } from "@/lib/client/now";
 import { toast } from "@/lib/client/toast";
 import type { FlagView, Session } from "@/lib/client/types";
 
@@ -16,10 +17,11 @@ export function Worklist() {
   const [tab, setTab] = useState<Tab>("open");
   const [kind, setKind] = useState<"all" | "routed" | "checkin" | "watch">("all");
   const url = tab === "all" ? "/api/flags?status=all" : tab === "mine" ? "/api/flags?mine=1" : "/api/flags";
-  const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null } }>(url);
+  const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null }; silent: { id: string; name: string; kind: string; lastNight: number | null }[] }>(url);
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", { live: false });
   const rows = (data?.flags ?? []).filter((f) => kind === "all" || f.kind === kind);
   const router = useRouter();
+  const now = useNow();
   // keyboard triage: j/k move, Enter opens, a acknowledges
   // the cursor follows the flag, not the position: acknowledging re-sorts the list
   const [curId, setCurId] = useState<number | null>(null);
@@ -148,6 +150,24 @@ export function Worklist() {
           ))}
         </ul>
       </Card>
+      {data?.silent.length ? (
+        <section className="mt-4 rounded-[16px] bg-white px-5 py-3.5 ring-1 ring-black/[0.06]" data-testid="silent">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[0.92rem] font-semibold">No night in over a day · {data.silent.length}</h2>
+            <span className="text-[0.78rem] text-muted">Band off, not worn or not syncing. No data is not a quiet night.</span>
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-2 text-[0.85rem]">
+            {data.silent.map((p) => (
+              <li key={p.id}>
+                <Link href={`/care/patients/${p.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-[#f6f5f1] px-3 py-1 text-ink no-underline hover:bg-black/[0.06]" data-testid={`silent-${p.id}`}>
+                  <span className="font-medium">{p.name}</span>
+                  <span className="tnum text-muted">{!p.lastNight ? "never" : now ? `${Math.max(1, Math.floor((now - p.lastNight) / 86400_000))} d` : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }
