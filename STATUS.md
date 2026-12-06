@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sun Dec 6, 5:59 AM CT: latest regression review
+No serious regressions. Fixed its five low findings:
+- A malformed URL can't make the proxy throw (it got a 404 instead of a possible 500).
+- The origin check accepts proxy chains and a dropped default port.
+- The Trends "through" header applies to real bands only.
+- The sync-failing banner shows the date, and stays off where no Sensor Bio key is configured.
+- Re-subscribing refreshes a phone's place under the 5-phone cap.
+
 ## Sun Dec 6, 5:52 AM CT
 - **Her sheets (night, message, why) are real dialogs:** announced as dialogs, focus moves in, Escape closes them, and focus returns to what opened them. axe can't see a closed sheet, so a keyboard e2e test covers this.
 - **The whole suite against the live URL:** 41 of 41, with 1 local-only test skipped. Totals: e2e 44, unit 55, engine 80.
