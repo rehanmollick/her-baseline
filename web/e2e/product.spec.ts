@@ -311,3 +311,20 @@ test("a nurse takes a flag from the worklist in one click", async ({ page }) => 
   await page.getByTestId("tab-mine").click();
   await expect(page.getByTestId(`flag-${id}`)).toBeVisible();
 });
+
+test("Today asks her to turn on notifications until a check-in can reach her", async ({ browser }) => {
+  // it sets an ntfy topic: against a deployed site that would be the real ntfy.sh, so only locally (the mock)
+  test.skip(Boolean(process.env.BASE_URL), "local only");
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "R-01");
+  await page.request.post("/api/me/settings", { data: { ntfy_topic: null } });
+  await page.goto("/app");
+  await expect(page.getByTestId("not-reachable")).toBeVisible();
+  await page.request.post("/api/me/settings", { data: { ntfy_topic: "herbaseline-e2e-reach01" } });
+  await page.reload();
+  await expect(page.getByTestId("today")).toBeVisible();
+  await expect(page.getByTestId("not-reachable")).toHaveCount(0);
+  await page.request.post("/api/me/settings", { data: { ntfy_topic: null } });
+  await ctx.close();
+});

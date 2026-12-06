@@ -69,6 +69,16 @@ export default function Today() {
             <Chevron />
           </Link>
         ) : null}
+        {!me.reachable && !urgent ? (
+          // the whole loop depends on reaching her: say so where she looks
+          <Link href="/app/settings" data-testid="not-reachable" className="hb-rise flex items-center gap-3 rounded-[24px] bg-[#fdf3dc] p-4 text-[#8a5a00] no-underline">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold">Turn on notifications</span>
+              <span className="block text-[14px]">So a check-in reaches you when your band notices a change.</span>
+            </span>
+            <Chevron />
+          </Link>
+        ) : null}
         {routed ? (
           <div className="hb-rise rounded-[24px] bg-white p-4 ring-1 ring-black/5">
             <BigButton tone={routed.urgency === "same_day" ? "ink" : "rose"} onClick={() => (routed.urgency === "emergency" ? window.location.assign("tel:911") : router.push(routed.urgency === "now" ? "/app/care?call=now" : "/app/care?call=1"))} testid="call-care">

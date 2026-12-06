@@ -259,6 +259,8 @@ export function motherView(id: string, opts: { allEvents?: boolean } = {}) {
   return {
     careLine: process.env.HB_CARE_LINE || null,
     units: readSettings(id).units,
+    // can a check-in reach her phone at all? (a push subscription, or her ntfy topic, with notifications on)
+    reachable: readSettings(id).notifications !== false && (Boolean(readSettings(id).ntfy_topic) || Boolean(db().prepare("SELECT 1 FROM push_subs WHERE patient_id = ? LIMIT 1").get(id))),
     patient: { ...full.patient, status: undefined, openFlags: undefined },
     nights: full.nights,
     flags: visible,

@@ -89,6 +89,8 @@ export interface MotherView {
   careLine: string | null;
   /** her temperature unit, from Settings */
   units: "F" | "C";
+  /** whether a check-in can reach her phone (push or ntfy set up) */
+  reachable: boolean;
   patient: Omit<PatientSummary, "status" | "openFlags">;
   nights: Night[];
   flags: { id: number; kind: "checkin" | "routed"; status: FlagView["status"]; urgency: string | null; updatedAt: number; checkinId: number | null; resolution: string | null }[];
