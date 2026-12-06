@@ -2,7 +2,7 @@
 
 import { Header, nightLabel, ScreenSkeleton } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
-import { MoodFace } from "@/components/her/Daily";
+import { herNightWords, MoodFace } from "@/components/her/Daily";
 import { localDateKey } from "@/lib/format";
 import type { Night } from "@/lib/types";
 import { useNow } from "@/lib/client/now";
@@ -46,6 +46,12 @@ export default function Trends() {
   return (
     <main data-testid="trends">
       <Header eyebrow={last && now && now - last.t > 36 * 3600_000 ? `Through the ${nightLabel(last.date).replace("Night", "night")}` : "Last 14 nights"} title="Trends" />
+      {last ? (
+        // the same calm sentence Today uses for this night, so "lower than your usual" never stands alone
+        <p className="mt-1 px-6 text-[15px] text-ink-2" data-testid="trends-summary">
+          {herNightWords(last)}
+        </p>
+      ) : null}
       <div className="mt-5 space-y-3 px-5">
         {SIGS.map((s) => {
           const sig = last?.result?.signals.find((x) => x.key === s.key);

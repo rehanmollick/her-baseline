@@ -602,13 +602,14 @@ export function SignalTab({
       {lab.window ? (
         <Panel
           testid="panel-raw"
-          title={`Raw PPG · ${nightLabel(lab.window.date)}`}
+          title={`Raw PPG, a sample · ${nightLabel(lab.window.date)}`}
           caption={`30 seconds of light at three wavelengths. Dots: beats kept. Crosses: beats found but rejected. Shaded: wrist moving (accelerometer SD over ${lab.gating.still_sd_g} g in a ${lab.gating.accelerometer_bin_s} s bin), so ignored.`}
         >
           <RawPanel w={lab.window} />
         </Panel>
       ) : null}
 
+      <div className="text-[0.8rem] font-medium text-muted">Pick a night for the panels below</div>
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Night">
         {lab.nights.map((n) => (
           <button
@@ -670,11 +671,11 @@ export function SignalTab({
                           {fl[k]?.[0] ?? k}
                         </td>
                         <td className="py-1 text-right">
-                          {a?.toFixed(3)}
+                          {a === null || a === undefined ? "–" : k === "hr_bpm" ? a.toFixed(1) : a.toFixed(3)}
                           {fl[k]?.[1] ? ` ${fl[k][1]}` : ""}
                         </td>
                         <td className="py-1 text-right text-white/55">
-                          {b?.toFixed(3)}
+                          {b === null || b === undefined ? "–" : k === "hr_bpm" ? b.toFixed(1) : b.toFixed(3)}
                         </td>
                         <td
                           className="py-1 text-right"
