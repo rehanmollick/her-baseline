@@ -123,4 +123,17 @@ test("hemorrhage: the fast daytime pattern opens a bleeding check-in from her aw
   expect(f.reason).toMatch(/Heart rate up \d+ bpm over [\d.]+ h, pulse \d+% weaker/);
   const d = await (await page.request.get("/api/patients/S-03")).json();
   expect(d.checkins[0].kind).toBe("hemorrhage");
+  // no symptoms, but her pulse over her systolic is 1.1: the shock index routes it now
+  const cid = d.checkins[0].id;
+  await page.request.post("/api/session", { data: { role: "mother", id: "S-02" } }); // S-03 has no app account
+  const r = await page.request.post(`/api/me/checkins/${cid}`, { data: { answers: {} } });
+  expect(r.status()).toBe(404); // and nobody else can answer her check-in
+});
+
+test("the shock index routes a reading she logs with a pulse", async ({ page }) => {
+  await presenter(page.request, { op: "reset" });
+  await signIn(page, "mother", "S-01");
+  const out = await (await page.request.post("/api/me/readings", { data: { systolic: 100, diastolic: 62, heart_rate: 112 } })).json();
+  expect(out.level).toBe(3);
+  expect(out.route).toMatch(/shock index 1\.1/);
 });

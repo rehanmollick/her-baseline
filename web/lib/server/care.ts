@@ -9,7 +9,7 @@
 // Each moves new -> acknowledged -> called -> resolved. A watch closes itself when her next night is
 // back in range; a check-in she answers "in range" closes itself (stood down by the rules).
 
-import { applyResponses, evaluateBp, RULES } from "../rules";
+import { applyResponses, evaluateBp, RULES, shockIndex } from "../rules";
 import type { Answers, CheckinKind } from "../types";
 import { publish } from "./bus";
 import { db, tx } from "./db";
@@ -190,7 +190,12 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
     else {
       // a reading she takes on her own: the same blood pressure rule, over this sitting (the last hour)
       const sitting = d.prepare("SELECT systolic, diastolic FROM readings WHERE patient_id = ? AND source = 'self' AND t >= ? ORDER BY t, id").all(patient, t - 3600_000) as { systolic: number; diastolic: number }[];
-      const o = evaluateBp(sitting);
+      let o = evaluateBp(sitting);
+      // the postpartum shock index applies to any reading with a pulse
+      if (body.heart_rate) {
+        const si = shockIndex(body.heart_rate, s);
+        if ((si.level ?? 0) >= 3 && (o.level ?? 0) < 3) o = { ...si, route: `shock index ${si.value}: ${si.urgency === "now" ? "call now" : "same-day call recommended"}` };
+      }
       out = { ...o, readings: sitting };
       if ((o.level ?? 0) >= 3) {
         const reason = `Logged ${s}/${di} on her own`;

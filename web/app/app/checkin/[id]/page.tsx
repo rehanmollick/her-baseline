@@ -60,9 +60,9 @@ export default function CheckinFlow() {
     }
     void submit(full);
   };
-  const reading = async (sys: number, dia: number, n: number) => {
+  const reading = async (sys: number, dia: number, pulse: number | null, n: number) => {
     setBusy(true);
-    const o = await api<OutcomeView>("/api/me/readings", { body: { systolic: sys, diastolic: dia, checkin: c.id } });
+    const o = await api<OutcomeView>("/api/me/readings", { body: { systolic: sys, diastolic: dia, heart_rate: pulse, checkin: c.id } });
     setBusy(false);
     reload();
     if (o.status === "waiting") setStep({ k: "rest", n: n + 1 });
@@ -88,7 +88,7 @@ export default function CheckinFlow() {
           </div>
         ) : cur.k === "cuff" ? (
           <div className="h-[100dvh]">
-            <Cuff n={cur.n} onSave={(s, d) => void reading(s, d, cur.n)} onBack={() => setStep({ k: "rest", n: cur.n })} />
+            <Cuff n={cur.n} onSave={(s, d, p) => void reading(s, d, p, cur.n)} onBack={() => setStep({ k: "rest", n: cur.n })} />
           </div>
         ) : cur.k === "calling" ? (
           <div className="h-[100dvh]">

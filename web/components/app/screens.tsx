@@ -164,18 +164,21 @@ export function Rest({ n, onReady, onBack, prev }: { n: number; onReady: () => v
   );
 }
 
-export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number) => void; onBack: () => void; title?: string }) {
+export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: number, dia: number, pulse: number | null) => void; onBack: () => void; title?: string }) {
   const [sys, setSys] = useState("");
   const [dia, setDia] = useState("");
-  const [field, setField] = useState<"sys" | "dia">("sys");
+  const [pulse, setPulse] = useState("");
+  const [field, setField] = useState<"sys" | "dia" | "pulse">("sys");
   const sysRef = useRef<HTMLInputElement>(null);
   const diaRef = useRef<HTMLInputElement>(null);
   const s = Number(sys);
   const d = Number(dia);
-  const valid = s >= 60 && s <= 260 && d >= 30 && d <= 170 && s > d;
+  const pr = Number(pulse);
+  const pulseOk = pulse === "" || (pr >= 30 && pr <= 220);
+  const valid = s >= 60 && s <= 260 && d >= 30 && d <= 170 && s > d && pulseOk;
   const press = (k: string) => {
-    const cur = field === "sys" ? sys : dia;
-    const set = field === "sys" ? setSys : setDia;
+    const cur = field === "sys" ? sys : field === "dia" ? dia : pulse;
+    const set = field === "sys" ? setSys : field === "dia" ? setDia : setPulse;
     if (k === "del") return set(cur.slice(0, -1));
     if (cur.length >= 3) return;
     const v = cur + k;
@@ -206,7 +209,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
     <Shell
       onBack={onBack}
       footer={
-        <BigButton onClick={() => valid && onSave(s, d)} disabled={!valid} testid="cuff-save">
+        <BigButton onClick={() => valid && onSave(s, d, pulse ? pr : null)} disabled={!valid} testid="cuff-save">
           Save reading
         </BigButton>
       }
@@ -220,6 +223,19 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
         <span className="font-title self-center text-[44px] text-black/20">/</span>
         {numField("dia", dia, setDia, diaRef, "Bottom")}
       </div>
+      <label className={`mt-2 flex items-center justify-between rounded-[18px] px-4 py-2.5 transition-colors ${field === "pulse" ? "bg-white ring-2 ring-ink" : "bg-black/[0.04]"}`}>
+        <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">Pulse, if shown</span>
+        <input
+          value={pulse}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="bpm"
+          data-testid="cuff-pulse"
+          onFocus={() => setField("pulse")}
+          onChange={(e) => setPulse(e.target.value.replace(/\D/g, "").slice(0, 3))}
+          className="tnum w-24 bg-transparent text-right text-[24px] font-semibold text-ink outline-none placeholder:text-black/20"
+        />
+      </label>
       <div className="mt-auto grid grid-cols-3 gap-1.5 pt-5" aria-hidden>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k) =>
           k === "" ? (

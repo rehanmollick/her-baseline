@@ -19,8 +19,8 @@ export default function LogReading() {
   const [n, setN] = useState(1);
   const [res, setRes] = useState<R | null>(null);
   const [calling, setCalling] = useState<null | "care" | "911">(null);
-  const save = async (s: number, d: number) => {
-    const r = await api<R>("/api/me/readings", { body: { systolic: s, diastolic: d } });
+  const save = async (s: number, d: number, pulse: number | null) => {
+    const r = await api<R>("/api/me/readings", { body: { systolic: s, diastolic: d, heart_rate: pulse } });
     setRes(r);
     reload();
   };
