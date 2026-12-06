@@ -2,7 +2,7 @@
 // edited side by side. The simulator is driven from a third, unrecorded session and never appears.
 //   node scripts/record-two-apps.mjs        (production build on http://localhost:3000)
 // Output: ../qa/video/demo-two-apps.mp4 (+ -small). Cursor, taps, frames, banners and cards are added
-// by this script only. Loading waits are cut; nothing is sped up.
+// by this script only. Loading waits are cut, every joint is a crossfade, and the whole edit plays 10% slower.
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -74,7 +74,7 @@ for (const [k, t] of Object.entries(BANNERS)) {
     true,
   );
 }
-await png("card-open.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:76px;color:#FCEDF6;letter-spacing:-.01em;text-align:center;padding:0 80px">Postpartum monitoring on the Sensor Bio band</div></div>`);
+await png("card-open.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:132px;color:#FCEDF6;letter-spacing:-.01em">Her Baseline</div><div style="margin-top:18px;${font};font-size:38px;color:#E7A9CE;font-weight:500;letter-spacing:.01em">Powered by Sensor Bio</div></div>`);
 await png("card-end.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:120px;color:#FCEDF6">Her Baseline</div><div style="margin-top:14px;${font};font-size:34px;color:#E7A9CE;font-weight:500">Hack the Waveform</div></div>`);
 
 // ---------- the three sessions
@@ -124,7 +124,7 @@ const overlay = (mode) => `
       };
       requestAnimationFrame(step);
     });
-    window.__press = (on) => { c.style.transform = on ? "scale(.9)" : "none"; };
+    window.__press = (on) => { c.style.transition = "transform .12s ease"; c.style.transform = on ? "scale(.92)" : "none"; };
     addEventListener("mousedown", (e) => {
       const r = document.createElement("div");
       r.className = "__rip";
@@ -137,10 +137,10 @@ const overlay = (mode) => `
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();`;
 
-const phoneCtx = await br.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: false, recordVideo: { dir: WORK, size: { width: 390, height: 844 } } });
+const phoneCtx = await br.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: false, recordVideo: { dir: WORK, size: { width: 390, height: 844 } } });
 await phoneCtx.request.post("/api/session", { data: { role: "mother", id: "S-01" } });
 await phoneCtx.addInitScript(overlay("finger"));
-const careCtx = await br.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, recordVideo: { dir: WORK, size: { width: 1440, height: 900 } } });
+const careCtx = await br.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, recordVideo: { dir: WORK, size: { width: 1440, height: 900 } } });
 await careCtx.request.post("/api/session", { data: { role: "clinician", id: "jlee" } });
 await careCtx.addInitScript(overlay("cursor"));
 const tPhone = Date.now();
@@ -156,41 +156,55 @@ const T0 = Date.now();
 const now = () => (Date.now() - T0) / 1000;
 const segs = []; // { a, b, focus, banner }
 let open = null;
-const begin = (focus, banner) => (open = { a: now(), focus, banner });
-const end = () => {
+const PAD = 400; // each joint is a 0.4 s crossfade: hold a little longer at both ends
+const hold = (ms) => phone.waitForTimeout(ms);
+const begin = async (focus, banner, pad = true) => {
+  open = { a: now(), focus, banner };
+  if (pad) await hold(PAD);
+};
+const end = async (pad = true) => {
+  if (pad) await hold(PAD);
   open.b = now();
   segs.push(open);
   open = null;
 };
-const hold = (ms) => phone.waitForTimeout(ms);
 
-async function cclick(loc, pause = 300) {
+// onPress runs at the moment of the press, before the click lands: a shot that should end on this click
+// ends there, so the next screen never leaks into its crossfade
+async function cclick(loc, pause = 300, onPress = null) {
   const b = await loc.boundingBox();
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
-  await care.evaluate(([x, y]) => window.__glide(x, y, 620), [x, y]);
+  await care.evaluate(([x, y]) => window.__glide(x, y, 760), [x, y]);
   await care.waitForTimeout(pause);
+  if (onPress) await onPress();
   await care.mouse.click(x, y);
 }
-async function tap(loc) {
+async function tap(loc, onPress = null) {
   await loc.scrollIntoViewIfNeeded();
   const b = await loc.boundingBox();
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
-  await phone.evaluate(([x, y]) => window.__glide(x, y, 400), [x, y]);
+  await phone.evaluate(([x, y]) => window.__glide(x, y, 480), [x, y]);
+  await phone.waitForTimeout(120);
   await phone.evaluate(() => window.__press(true));
+  await phone.waitForTimeout(90);
+  if (onPress) await onPress();
   await phone.mouse.click(x, y);
-  await phone.waitForTimeout(160);
-  await phone.evaluate(() => { window.__press(false); window.__glide(195, 900, 300); });
+  await phone.waitForTimeout(140);
+  await phone.evaluate(() => { window.__press(false); window.__glide(195, 900, 420); });
 }
 
+// Every click that opens a new screen ends its shot on the press; the next shot starts once the
+// new screen has finished loading, and the crossfade between them hides the load.
+
 // 1. her phone, calm
-begin("phone", "quiet");
-await hold(3000);
-end();
+await begin("phone", "quiet");
+await hold(2400);
+await end();
 
 // 2. the console's tiers
-begin("care", "tiers");
-await hold(2900);
-end();
+await begin("care", "tiers");
+await hold(2300);
+await end();
 
 // night 1 and the onset, off camera; night 2 lands on the worklist
 await sim({ op: "advance", patient: "S-01" });
@@ -198,37 +212,37 @@ await sim({ op: "inject", patient: "S-01", scenario: "mastitis" });
 await sim({ op: "advance", patient: "S-01" });
 const row = care.locator('[data-patient="S-01"]').first();
 await row.waitFor({ timeout: 20_000 });
-await hold(300);
+await hold(400);
 
 // 3. drift: Watch, her chart, what the band saw
-begin("care", "watch");
-await hold(1100);
-await cclick(row.locator("a").first());
+await begin("care", "watch");
+await hold(900);
+await cclick(row.locator("a").first(), 300, () => end(false));
 await care.getByTestId("band-saw").waitFor({ timeout: 20_000 });
-end();
-await hold(300);
-begin("care", "saw");
-await care.evaluate(() => window.__glide(1000, 300, 600));
-await hold(2600);
-end();
+await hold(900);
+await begin("care", "saw");
+await care.evaluate(() => window.__glide(1000, 300, 800));
+await hold(2000);
+await end();
 await sim({ op: "advance", patient: "S-01" });
 await care.locator('[data-testid="band-saw-3"][data-tier="watch"]').waitFor({ timeout: 20_000 });
 await phone.getByTestId("checkin-start").waitFor({ timeout: 20_000 });
-await hold(500);
-begin("care", "saw");
-await hold(2100);
-end();
+await hold(1300);
+await begin("care", "saw");
+await hold(1700);
+await end();
 
 // 4. her phone asks, she opens it
-begin("phone", "ask");
-await hold(1300);
-await tap(phone.getByTestId("checkin-start"));
+await begin("phone", "ask");
+await hold(1000);
+await tap(phone.getByTestId("checkin-start"), () => end(false));
 await phone.getByTestId("intro-start").waitFor();
+await hold(700);
+await begin("phone", "ask");
 await hold(500);
-await tap(phone.getByTestId("intro-start"));
-end();
+await tap(phone.getByTestId("intro-start"), () => end(false));
 
-// 5. four questions shown (all are answered for real; the rest are cut)
+// 5. four questions on screen, then on to the result (every question is answered for real; the rest are cut)
 const SHOW = [/breast/i, /red area|warm spot/i, /fever or chills/i, /very unwell/i];
 for (let i = 0; i < 16; i++) {
   await phone.getByTestId("question-text").or(phone.getByTestId("result")).or(phone.getByTestId("temp-skip")).first().waitFor({ timeout: 20_000 });
@@ -238,62 +252,61 @@ for (let i = 0; i < 16; i++) {
     await phone.getByTestId("temp-skip").waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
     continue;
   }
-  await hold(250);
+  await hold(450); // let the screen's own entrance finish before the shot starts
   const q = (await phone.getByTestId("question-text").textContent()) ?? "";
   const yes = /breast/i.test(q) && /pain|tender/i.test(q);
   const show = SHOW.some((r) => r.test(q)) && (yes || !/breast/i.test(q) || /red area|warm spot/i.test(q));
-  if (show) begin("phone", "answer");
-  if (show) await hold(650);
-  await tap(phone.getByTestId(yes ? "answer-yes" : "answer-no"));
-  if (show) {
-    await hold(120);
-    end();
-  }
+  if (show) await begin("phone", "answer");
+  if (show) await hold(700);
+  // cut on the press, before the app moves to the next question
+  await tap(phone.getByTestId(yes ? "answer-yes" : "answer-no"), show ? () => end(false) : null);
 }
 
 // 6. the result on her phone
 await phone.getByTestId("result").waitFor();
-await hold(300);
-begin("phone", "result");
-await hold(2000);
-end();
+await hold(700);
+await begin("phone", "result");
+await hold(1800);
+await end();
 
 // 7. her care team: the red row, her chart, her answers
 await care.goto("/care");
 await care.locator('[data-patient="S-01"][data-kind="routed"]').first().waitFor({ timeout: 20_000 });
-await care.evaluate(() => window.__glide(1100, 650, 10));
-await hold(400);
-begin("care", "call");
-await hold(800);
-await cclick(care.locator('[data-patient="S-01"] a').first());
+await hold(900);
+await begin("care", "call");
+await hold(600);
+await cclick(care.locator('[data-patient="S-01"] a').first(), 300, () => end(false));
 await care.getByTestId("band-saw").waitFor({ timeout: 20_000 });
-end();
-await hold(300);
-begin("care", "call");
+await hold(1000);
+await begin("care", "call");
 await care.evaluate(() => {
   const h = [...document.querySelectorAll("div,section")].find((e) => e.textContent?.trim().startsWith("What she reported"));
   const y = h ? h.getBoundingClientRect().top + scrollY - 260 : 300;
-  scrollTo({ top: y, behavior: "smooth" });
+  const y0 = scrollY, t0 = performance.now(), ms = 1500;
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const step = (n) => { const k = Math.min(1, (n - t0) / ms); scrollTo(0, y0 + (y - y0) * ease(k)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 });
 await hold(1500);
-await hold(1000);
-end();
+await hold(800);
+await end();
 
 // 8. acknowledge
 const ack = care.locator('[data-testid^="flag-card-"][data-kind="routed"]').first().getByTestId("ack");
-begin("care", "ack");
-await hold(200);
+await begin("care", "ack");
 await cclick(ack, 400);
-await hold(1500);
-end();
+await hold(1300);
+await end();
 
 // 9. she sees it
-begin("phone", "seen");
-await hold(300);
-await tap(phone.getByTestId("result-done"));
+await begin("phone", "seen");
+await hold(200);
+await tap(phone.getByTestId("result-done"), () => end(false));
 await phone.getByTestId("care-message").waitFor({ timeout: 20_000 });
-await hold(2000);
-end();
+await hold(700);
+await begin("phone", "seen");
+await hold(1800);
+await end();
 
 const vp = phone.video();
 const vc = care.video();
@@ -322,31 +335,42 @@ for (const [i, s] of segs.entries()) {
     "-loop", "1", "-t", d, "-i", path.join(WORK, `b-${s.banner}.png`),
     "-filter_complex",
     [
-      `[0:v]crop=390:844:0:0,fps=30,scale=${P.w}:${P.h}:flags=lanczos,format=rgba[ph0]`,
+      `[0:v]crop=390:844:0:0,fps=25,scale=${P.w}:${P.h}:flags=lanczos,format=rgba[ph0]`,
       `[3:v]scale=${P.w}:${P.h},format=gray[m]`,
       `[ph0][m]alphamerge[ph]`,
-      `[1:v]crop=1440:900:0:0,fps=30,scale=${C.w}:${C.h}:flags=lanczos[cv]`,
-      `[2:v]fps=30,format=rgba[bg]`,
+      `[1:v]crop=1440:900:0:0,fps=25,scale=${C.w}:${C.h}:flags=lanczos[cv]`,
+      `[2:v]fps=25,format=rgba[bg]`,
       `[bg][ph]overlay=${P.x}:${P.y}:shortest=1[a]`,
       `[a][cv]overlay=${C.x}:${C.y}:shortest=1[b]`,
       `[b][4:v]overlay=0:0:shortest=1[c]`,
-      `[5:v]format=rgba,fade=t=in:st=0:d=0.35:alpha=1[bn]`,
+      `[5:v]fps=25,format=rgba[bn]`,
       `[c][bn]overlay=0:948:shortest=1,format=yuv420p[out]`,
     ].join(";"),
-    "-map", "[out]", "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "17", f,
+    "-map", "[out]", "-r", "25", "-c:v", "libx264", "-preset", "medium", "-crf", "16", f,
   ]);
   parts.push(f);
 }
-for (const [k, d] of [["card-open", 1.5], ["card-end", 1.5]]) {
-  sh(["-loop", "1", "-t", String(d), "-i", path.join(WORK, `${k}.png`), "-vf", `fps=30,format=yuv420p,fade=t=in:st=0:d=0.25,fade=t=out:st=${d - 0.25}:d=0.25`, "-c:v", "libx264", "-preset", "medium", "-crf", "17", path.join(WORK, `${k}.mp4`)]);
+for (const [k, d] of [["card-open", 2.4], ["card-end", 2.2]]) {
+  sh(["-loop", "1", "-t", String(d), "-i", path.join(WORK, `${k}.png`), "-vf", "fps=25,format=yuv420p", "-r", "25", "-c:v", "libx264", "-preset", "medium", "-crf", "16", path.join(WORK, `${k}.mp4`)]);
 }
 const list = [path.join(WORK, "card-open.mp4"), ...parts, path.join(WORK, "card-end.mp4")];
-fs.writeFileSync(path.join(WORK, "list.txt"), list.map((f) => `file '${f}'`).join("\n"));
+const lens = list.map((f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim()));
+const FD = 0.4;
+const chain = list.map((_, i) => `[${i}:v]fps=25,settb=AVTB,format=yuv420p[v${i}]`);
+let last = "v0";
+let acc = lens[0];
+for (let i = 1; i < list.length; i++) {
+  chain.push(`[${last}][v${i}]xfade=transition=fade:duration=${FD}:offset=${(acc - FD).toFixed(3)}[x${i}]`);
+  acc += lens[i] - FD;
+  last = `x${i}`;
+}
+// the whole edit 10% slower, then frames blended up to an even 30 fps (no duplicated-frame judder)
+chain.push(`[${last}]setpts=PTS/0.9,framerate=fps=30,format=yuv420p[out]`);
 const out = path.join(OUT, "demo-two-apps.mp4");
-sh(["-f", "concat", "-safe", "0", "-i", path.join(WORK, "list.txt"), "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out]);
+sh([...list.flatMap((f) => ["-i", f]), "-filter_complex", chain.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out]);
 sh(["-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "demo-two-apps-small.mp4")]);
 const dur = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]).toString().trim();
-let t = 1.5;
+let t = 2.4;
 const marks = segs.map((s) => {
   const m = { at: t.toFixed(1), banner: s.banner, focus: s.focus };
   t += s.b - s.a;
