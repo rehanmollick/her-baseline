@@ -42,7 +42,10 @@ export default function Today() {
     <main data-testid="today" data-mode={mode}>
       <Header eyebrow={fmtShortDate(now)} title={`${greeting(now).replace(". It's late", "")}${name ? `, ${name}` : ""}`} right={<SettingsLink />} />
       <div className="mt-4 flex flex-col items-center px-6">
-        <Orb tone={silent ? "waiting" : ORB_TONE[mode]} size={150} nights={ring} />
+        {/* on a short screen the orb gives way so her status is above the fold */}
+        <div className="[@media(max-height:640px)]:-my-5 [@media(max-height:640px)]:scale-[0.72]">
+          <Orb tone={silent ? "waiting" : ORB_TONE[mode]} size={150} nights={ring} />
+        </div>
         <div className="font-title mt-3 text-center text-[30px] leading-tight text-ink" data-testid="orb-label">
           {silent ? "Waiting for your band" : ORB_LABEL[mode]}
         </div>
