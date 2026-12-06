@@ -94,7 +94,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         <div className="sticky top-0 z-30 flex items-center gap-4 border-b border-black/[0.06] bg-[#fbfaf7]/90 px-4 py-3 backdrop-blur lg:hidden">
           <span className="font-title text-[1.2rem]">Her Baseline</span>
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={`text-[0.9rem] font-medium no-underline ${n.on ? "text-ink" : "text-muted"}`}>
+            <Link key={n.href} href={n.href} aria-current={n.on ? "page" : undefined} className={`text-[0.9rem] font-medium no-underline ${n.on ? "text-ink" : "text-muted"}`}>
               {n.label}
               {n.count ? ` (${n.count})` : ""}
             </Link>
