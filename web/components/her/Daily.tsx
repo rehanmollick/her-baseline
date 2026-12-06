@@ -4,7 +4,7 @@
 // blood pressure reading whenever she wants, and her care team one tap away.
 // A quiet watch is for the care team only, so nothing here ever hints at one.
 
-import { nightLabel } from "@/components/app/common";
+import { nightLabel, useDialog } from "@/components/app/common";
 import { useState, type ReactNode } from "react";
 import { fmtTempDelta, fmtTime, localDateKey, type TempUnit } from "@/lib/format";
 import type { DailyEvent, Night } from "@/lib/types";
@@ -197,9 +197,10 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
+  const dialog = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
-      <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="message-sheet">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label="Message your care team" tabIndex={-1} className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3 outline-none" onClick={(e) => e.stopPropagation()} data-testid="message-sheet">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
         {sent ? (
           <div className="py-6 text-center" data-testid="message-sent">
@@ -252,9 +253,10 @@ export function MessageSheet({ onSend, onClose }: { onSend: (text: string) => Pr
 
 export function NightSheet({ night, onClose }: { night: Night; onClose: () => void }) {
   const r = night.result;
+  const dialog = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" style={{ animation: "hb-fade 200ms both" }} onClick={onClose}>
-      <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="night-sheet">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label={nightLabel(night.date)} tabIndex={-1} className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3 outline-none" onClick={(e) => e.stopPropagation()} data-testid="night-sheet">
         <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
         <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{nightLabel(night.date)}</div>
         <h3 className="font-title mt-1 text-[28px] leading-tight">{herNightWords(night)}</h3>

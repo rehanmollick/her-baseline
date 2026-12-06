@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { fmtShortDate } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
@@ -83,4 +83,28 @@ export function SendError({ onRetry, onClose }: { onRetry?: () => void; onClose:
       </button>
     </div>
   );
+}
+
+/** A bottom sheet behaves as a dialog: focus moves into it, Escape closes it, and focus goes back
+ * to what opened it. Put the returned ref on the sheet's panel. */
+export function useDialog(onClose: () => void, open = true) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
+  }, [open]);
+  return ref;
 }

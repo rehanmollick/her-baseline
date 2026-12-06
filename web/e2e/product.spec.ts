@@ -328,3 +328,20 @@ test("Today asks her to turn on notifications until a check-in can reach her", a
   await page.request.post("/api/me/settings", { data: { ntfy_topic: null } });
   await ctx.close();
 });
+
+test("her sheets are dialogs: focus moves in, Escape closes, focus comes back", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-01");
+  await page.goto("/app");
+  const card = page.getByTestId("last-night");
+  await card.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toBeFocused();
+  await ctx.close();
+});

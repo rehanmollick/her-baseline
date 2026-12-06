@@ -2,6 +2,7 @@
 
 // What the rules decided, on her phone: one clear instruction, what to say when she calls, and why.
 
+import { useDialog } from "@/components/app/common";
 import { fmtTemp, type TempUnit } from "@/lib/format";
 import { useState } from "react";
 import { Orb } from "@/components/her/Orb";
@@ -17,6 +18,7 @@ export interface OutcomeView {
 
 export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null, more }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void; reason?: string | null; more?: { label: string; onClick: () => void } }) {
   const [why, setWhy] = useState(false);
+  const whyDialog = useDialog(() => setWhy(false), why);
   const mode = o.status === "routed" ? (o.emergency_first ? "emergency" : o.urgency === "now" ? "now" : "today") : "clear";
   const urgent = mode === "now" || mode === "emergency";
   const title = mode === "emergency" ? "Call 911 now" : mode === "now" ? "Call your care team now" : mode === "today" ? "Call your care team today" : chips.some((c) => /\d+\/\d+/.test(c)) ? "Your readings look good" : "Thanks. All clear.";
@@ -80,7 +82,7 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null,
       </div>
       {why ? (
         <div className="fixed inset-0 z-50 mx-auto flex max-w-[520px] flex-col justify-end bg-black/25" onClick={() => setWhy(false)}>
-          <div className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3" onClick={(e) => e.stopPropagation()} data-testid="why-sheet">
+          <div ref={whyDialog} role="dialog" aria-modal="true" aria-label="Why this?" tabIndex={-1} className="hb-up rounded-t-[30px] bg-white px-6 pb-10 pt-3 outline-none" onClick={(e) => e.stopPropagation()} data-testid="why-sheet">
             <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-black/10" />
             <h3 className="font-title text-[28px] leading-tight">Why this?</h3>
             <p className="mt-3 text-[16px] leading-relaxed text-ink-2">{o.route ? o.route[0].toUpperCase() + o.route.slice(1) + "." : "Your answers were in range."}</p>
