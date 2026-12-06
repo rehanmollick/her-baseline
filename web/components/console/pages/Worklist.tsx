@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ago, Card, Empty, flagKindWord, FlagStatus, flagTone, KindChip, RowsSkeleton } from "@/components/console/ui";
 import { api, useApi } from "@/lib/client/api";
+import { toast } from "@/lib/client/toast";
 import type { FlagView, Session } from "@/lib/client/types";
 
 type Tab = "open" | "mine" | "all";
@@ -94,7 +95,7 @@ export function Worklist() {
                     type="button"
                     className="cursor-pointer rounded-full px-2 py-0.5 text-[0.75rem] font-semibold text-[#5b54d6] opacity-0 hover:bg-[#eeedfb] group-hover:opacity-100"
                     onClick={async () => {
-                      await api(`/api/flags/${f.id}`, { body: { action: "acknowledge" } });
+                      await api(`/api/flags/${f.id}`, { body: { action: "acknowledge" } }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
                       reload();
                     }}
                     data-testid="quick-ack"

@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client/api";
+import { toast } from "@/lib/client/toast";
 import { fmtShortDate, fmtTime } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
@@ -39,9 +40,12 @@ export function Conversation({ patientId, events, onSent }: { patientId: string;
           e.preventDefault();
           if (!text.trim()) return;
           setBusy(true);
-          await api(`/api/patients/${patientId}/messages`, { body: { text: text.trim() } }).catch(() => undefined);
+          const ok = await api(`/api/patients/${patientId}/messages`, { body: { text: text.trim() } }).then(
+            () => true,
+            (err: Error) => (toast(`Not sent: ${err.message}`, { tone: "alert" }), false),
+          );
           setBusy(false);
-          setText("");
+          if (ok) setText("");
           onSent();
         }}
       >

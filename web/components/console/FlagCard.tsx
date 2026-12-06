@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client/api";
+import { toast } from "@/lib/client/toast";
 import { fmtShortDate, fmtTime } from "@/lib/format";
 import type { CheckinView, FlagView } from "@/lib/client/types";
 import type { Night } from "@/lib/types";
@@ -23,7 +24,7 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange,
   const [busy, setBusy] = useState(false);
   const act = async (body: Record<string, unknown>) => {
     setBusy(true);
-    await api(`/api/flags/${flag.id}`, { body }).catch(() => undefined);
+    await api(`/api/flags/${flag.id}`, { body }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
     setBusy(false);
     onChange();
   };
