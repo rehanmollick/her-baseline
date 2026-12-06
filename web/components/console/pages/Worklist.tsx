@@ -96,7 +96,7 @@ export function Worklist() {
         {data && !rows.length ? <Empty title={tab === "mine" ? "Nothing assigned to you" : "Nothing open"} sub="New flags appear here the moment a night is ingested." /> : null}
         <ul className="divide-y divide-black/[0.05]">
           {rows.map((f, i) => (
-            <li key={f.id} data-row={i} data-current={i === cur || undefined} className="group relative px-5 py-3.5 hover:bg-black/[0.015] data-[current]:bg-[#5b54d6]/[0.06] data-[current]:shadow-[inset_3px_0_0_#5b54d6] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
+            <li key={f.id} data-row={i} data-current={i === cur || undefined} data-urgent={(f.kind === "routed" && f.status === "new" && (f.urgency === "now" || f.urgency === "emergency")) || undefined} className="group relative px-5 py-3.5 hover:bg-black/[0.015] data-[urgent]:bg-[#fef2f2] data-[urgent]:shadow-[inset_4px_0_0_#cf3238] data-[current]:bg-[#5b54d6]/[0.06] data-[current]:shadow-[inset_3px_0_0_#5b54d6] xl:grid xl:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(0,2fr)_100px_150px_110px_80px] xl:items-center" data-testid={`flag-${f.id}`} data-patient={f.patient} data-kind={f.kind} data-status={f.status}>
               <Link href={`/care/patients/${f.patient}?flag=${f.id}`} className="absolute inset-0" aria-label={`Open ${f.patientName}`} />
               <div className="flex min-w-0 flex-col gap-1 xl:hidden">
                 <div className="flex items-center gap-2.5">

@@ -70,7 +70,7 @@ export function ago(t: number, now = Date.now()): string {
   const d = Math.max(0, now - t);
   if (d < 60_000) return "just now";
   if (d < 3600_000) return `${Math.round(d / 60_000)}m ago`;
-  if (d < 48 * 3600_000) return `${Math.round(d / 3600_000)}h ago`;
+  if (d < 24 * 3600_000) return `${Math.round(d / 3600_000)}h ago`;
   return `${Math.round(d / 86400_000)}d ago`;
 }
 
