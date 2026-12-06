@@ -56,7 +56,7 @@ export default function Today() {
               ? `${why} ${ORB_SUB[mode]}`
               : mode === "baseline" && last
                 ? // say what the latest night was, and when, rather than a generic "last night"
-                  `${last.result?.level === 1 ? "A small change" : "Looked like you"} on the ${nightLabel(last.date).replace("Night", "night")}. Nothing for you to do.`
+                  `${last.result?.grade === "unscored" ? "Still learning your normal" : (last.result?.level ?? 0) >= 1 ? "A small change" : "Looked like you"} on the ${nightLabel(last.date).replace("Night", "night")}. Nothing for you to do.`
                 : ORB_SUB[mode]}
         </div>
       </div>

@@ -241,7 +241,9 @@ export function FlagCard({
                     () => true,
                     (e: Error) => (toast(`Not sent: ${e.message}`, { tone: "alert" }), false),
                   );
-                  if (sent && (await act({ action: "note", text: `Sent to her: ${text}` }))) setNote("");
+                  if (!sent) return;
+                  setNote(""); // she has it: a retry must never send it twice
+                  await act({ action: "note", text: `Sent to her: ${text}` });
                 }}
               >
                 Add and send to her

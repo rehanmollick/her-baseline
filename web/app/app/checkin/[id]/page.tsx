@@ -11,6 +11,7 @@ import { Outcome, sayWhat, type OutcomeView } from "@/components/app/Outcome";
 import { BigButton, Calling, Cuff, Intro, Question, Rest, Shell } from "@/components/app/screens";
 import { ScreenSkeleton, SendError } from "@/components/app/common";
 import { api } from "@/lib/client/api";
+import { fmtShortDate, fmtTemp } from "@/lib/format";
 import { RULES } from "@/lib/rules";
 import type { Answers, CheckinKind } from "@/lib/types";
 
@@ -36,8 +37,11 @@ export default function CheckinFlow() {
   const spec = RULES.checkins[kind];
   const needsCuff = Boolean(spec.needs_cuff);
   const closed = !["open", "waiting"].includes(c.status);
+  const chips = [...Object.keys(c.answers ?? answers).filter((k) => (c.answers ?? answers)[k] && CHIP[k]).map((k) => CHIP[k]), ...c.readings.map((r) => `${r.systolic}/${r.diastolic}`)];
   // what the care team has done since, so an old outcome never reads as still waiting on her
-  const teamFlag = me.flags.find((f) => f.checkinId === c.id && f.kind === "routed");
+  const teamFlag = me.flags.find((f) => f.checkinId === c.id);
+  // her own events say whether a clinician (not the engine) closed it
+  const teamClosed = Boolean(teamFlag && me.events.some((e) => e.type === "resolved" && Number(e.data?.flag) === teamFlag.id));
   const teamWord = teamFlag?.status === "resolved" ? "Your care team has closed this" : teamFlag?.status === "called" ? "Your care team called you" : teamFlag?.status === "acknowledged" ? "Your care team has seen this" : null;
   // a check-in that lapsed before she answered (opened later from an old notification): not "all clear"
   if (c.status === "expired" && !step)
@@ -58,13 +62,48 @@ export default function CheckinFlow() {
         >
           <div className="flex flex-1 flex-col justify-center">
             <h2 className="font-title text-[32px] leading-tight text-ink">This check-in has closed</h2>
-            <p className="mt-3 text-[17px] text-muted">Your band&apos;s readings went back to your usual before you answered, so there is nothing to fill in. If you feel unwell, call your care team.</p>
+            <p className="mt-3 text-[17px] text-muted">
+              {teamClosed
+                ? "Your care team closed this check-in, so there is nothing to fill in. If you feel unwell, message or call them."
+                : "Your band's readings went back to your usual before you answered, so there is nothing to fill in. If you feel unwell, call your care team."}
+            </p>
+          </div>
+        </Shell>
+      </main>
+    );
+  // a finished check-in (in range, or a call the team has since closed) is a record, not a call to action
+  if (!step && closed && (c.status === "reassured" || (c.status === "routed" && teamFlag?.status === "resolved")))
+    return (
+      <main className="h-[100dvh]" data-testid="checkin-history">
+        <Shell
+          onBack={() => router.push("/app/checkins")}
+          footer={
+            <BigButton onClick={() => router.push("/app/checkins")} testid="history-done">
+              Back
+            </BigButton>
+          }
+        >
+          <div className="mt-4">
+            <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">{fmtShortDate(c.sentAt)}</div>
+            <h2 className="font-title mt-1 text-[32px] leading-tight text-ink">{spec.title}</h2>
+            <p className="mt-2 text-[16px] font-medium text-[#3f39b0]">{teamWord ?? (c.status === "reassured" ? "All clear. Your care team could see it." : "")}</p>
+            {chips.length ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {chips.map((x) => (
+                  <span key={x} className="tnum rounded-full bg-white px-4 py-1.5 text-[16px] font-semibold text-ink ring-1 ring-black/5">
+                    {x}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-5 text-[16px] text-muted">You answered no to every question.</p>
+            )}
+            {c.temperatureC ? <p className="mt-3 text-[15px] text-ink-2">Temperature: {fmtTemp(c.temperatureC, me.units)}</p> : null}
           </div>
         </Shell>
       </main>
     );
   const cur: Step = step ?? (closed ? { k: "out", o: { ...(c.outcome ?? { status: c.status, urgency: null, route: null, criterion: null }), status: c.status } } : c.status === "waiting" ? { k: "rest", n: c.readings.length + 1 } : { k: "intro" });
-  const chips = [...Object.keys(c.answers ?? answers).filter((k) => (c.answers ?? answers)[k] && CHIP[k]).map((k) => CHIP[k]), ...c.readings.map((r) => `${r.systolic}/${r.diastolic}`)];
 
   const submit = async (full: Answers, extra: { temperature_c?: number | null; quick?: string } = {}) => {
     setBusy(true);

@@ -86,7 +86,9 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   await phone.goto("/app/checkins");
   await expect(phone.getByTestId(`checkin-${cid}`)).toContainText("Closed by your team");
   await phone.getByTestId(`checkin-${cid}`).click();
-  await expect(phone.getByTestId("outcome-team")).toContainText("closed this");
+  // a closed case reopens as a record, never as a live "call now"
+  await expect(phone.getByTestId("checkin-history")).toContainText("closed this");
+  await expect(phone.getByTestId("call-care-result")).toHaveCount(0);
   await phone.goto("/app/care");
   await expect(phone.getByTestId("thread-care_message").first()).toContainText("Recheck your blood pressure");
   // the worklist keeps the history, and how fast the team responded
