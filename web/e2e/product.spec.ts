@@ -184,9 +184,11 @@ test("an unanswered check-in says why it was sent and how long she has not answe
   const row = page.locator('[data-testid^="checkin-row-"][data-status="open"]').first();
   await expect(row.getByTestId("checkin-why")).toContainText("off her usual");
   await expect(row.getByTestId("checkin-waiting")).toContainText(local ? /No answer for \d+ h/ : /Waiting for her answers|No answer for/);
-  // and one click to reach out
-  await row.getByTestId("checkin-message").click();
-  await expect(page.getByTestId("conversation")).toBeInViewport();
+  // once overdue, one click to reach out (only the local run can age a check-in that far)
+  if (local) {
+    await row.getByTestId("checkin-message").click();
+    await expect(page.getByTestId("conversation")).toBeInViewport();
+  }
 });
 
 test("closing a tab releases its live connection", async ({ browser, playwright, baseURL }) => {
