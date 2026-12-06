@@ -145,7 +145,7 @@ export default function CheckinFlow() {
           </div>
         ) : cur.k === "calling" ? (
           <div className="h-[100dvh]">
-            <Calling who={cur.who} number={me?.careLine} onEnd={() => router.push("/app")} />
+            <Calling who={cur.who} urgent={c.outcome?.urgency === "now" || c.outcome?.urgency === "emergency"} number={me?.careLine} onEnd={() => router.push("/app")} />
           </div>
         ) : (
           <Outcome

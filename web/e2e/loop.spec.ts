@@ -159,3 +159,25 @@ test("she writes, the care team replies, both see the conversation live", async 
   await expect(phone.getByTestId("thread-care_message")).toContainText("first weeks");
   await close();
 });
+
+test("her urgent Call always reaches someone: the care line if the clinic set one, otherwise 911 first", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { phone, care, close } = await twoSides(browser, "S-02");
+  const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
+  await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
+  await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
+  const errors: string[] = [];
+  phone.on("pageerror", (e) => errors.push(e.message));
+  await phone.goto("/app");
+  await phone.getByTestId("call-care").click();
+  await expect(phone.getByTestId("calling")).toBeVisible();
+  // this server has no HB_CARE_LINE: no pretend call, a real 911 link, said plainly
+  await expect(phone.getByTestId("no-care-line")).toContainText("don't wait");
+  await expect(phone.getByTestId("call-911-fallback")).toHaveAttribute("href", "tel:911");
+  // the way back is never under the tab bar
+  const back = (await phone.getByTestId("calling").getByRole("button", { name: "Back" }).boundingBox())!;
+  const onTop = await phone.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="calling"]') !== null, [back.x + back.width / 2, back.y + back.height / 2]);
+  expect(onTop).toBe(true);
+  expect(errors).toEqual([]);
+  await close();
+});

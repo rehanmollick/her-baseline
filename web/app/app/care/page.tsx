@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { careWords, Header, ScreenSkeleton, SendError } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
@@ -12,8 +13,24 @@ export default function Care() {
   const { me, reload } = useMe();
   const [sheet, setSheet] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [calling, setCalling] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("call"));
-  if (calling) return <div className="h-[100dvh]"><Calling who="care" number={me?.careLine} onEnd={() => setCalling(false)} /></div>;
+  // ?call=1 (or ?call=now from an urgent result) opens the call screen; read the same way on server and client
+  const params = useSearchParams();
+  const asked = params.get("call");
+  const [dismissed, setDismissed] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const calling = opened || (asked !== null && !dismissed);
+  if (calling)
+    return (
+      <Calling
+        who="care"
+        urgent={asked === "now"}
+        number={me?.careLine}
+        onEnd={() => {
+          setOpened(false);
+          setDismissed(true);
+        }}
+      />
+    );
   if (!me) return <ScreenSkeleton />;
   const thread = me.events.filter((e) => e.type === "message" || e.type === "care_message" || (["acknowledged", "called", "resolved"].includes(e.type) && e.actor !== "engine" && e.actor !== "rules"));
   const lastMsg = me.events.find((e) => e.type === "message");
@@ -21,7 +38,7 @@ export default function Care() {
     <main data-testid="care-tab">
       <Header eyebrow="Postpartum nurse line" title="Care team" />
       <div className="mt-5 space-y-3 px-5">
-        <CareTeamCard onMessage={() => setSheet(true)} onCall={() => setCalling(true)} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
+        <CareTeamCard onMessage={() => setSheet(true)} onCall={() => setOpened(true)} lastMessage={lastMsg ? { t: lastMsg.t, type: "her_message", text: String(lastMsg.data?.text ?? "") } : null} />
         <div className="pt-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Messages</div>
         {thread.length ? null : <p className="text-[15px] text-muted">Nothing yet. Your team writes here when they act on something.</p>}
         <ul className="space-y-2">

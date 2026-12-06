@@ -269,22 +269,42 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
 
 
 /** Her care line. Dials it for real (tel:); a clinic without a number configured says so instead of pretending. */
-export function Calling({ who, onEnd, number }: { who: "care" | "911"; onEnd: () => void; number?: string | null }) {
+export function Calling({ who, onEnd, number, urgent = false }: { who: "care" | "911"; onEnd: () => void; number?: string | null; urgent?: boolean }) {
   const dial = who === "911" ? "911" : (number ?? null);
+  const tel = dial ? `tel:${dial.replace(/[^\d+]/g, "")}` : null;
   useEffect(() => {
-    if (dial) window.location.href = `tel:${dial.replace(/[^\d+]/g, "")}`;
-  }, [dial]);
+    if (tel) window.location.href = tel;
+  }, [tel]);
   return (
-    <div className="flex h-full flex-col items-center bg-[#16171a] px-6 pb-12 pt-[110px] text-center text-white" data-testid="calling" data-dial={dial ?? ""}>
+    // above everything, the tab bar included: nothing may cover the way back
+    <div className="fixed inset-0 z-[70] mx-auto flex max-w-[520px] flex-col items-center bg-[#16171a] px-6 pb-[calc(env(safe-area-inset-bottom)+40px)] pt-[110px] text-center text-white" data-testid="calling" data-dial={dial ?? ""}>
       <div className="grid h-24 w-24 place-items-center rounded-full bg-white/10">
         <PhoneIcon />
       </div>
-      <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Your care line"}</div>
-      <div className="tnum mt-1 text-[16px] text-white/60">{dial ? `Calling ${dial}` : "Your clinic has not added its care line yet."}</div>
-      {!dial ? <div className="mt-2 max-w-[280px] text-[14px] text-white/45">Use the number on your discharge papers. If you feel very unwell, call 911.</div> : null}
-      <button type="button" onClick={onEnd} aria-label="Back" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#cf3238]">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" className="rotate-[135deg]">
-          <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
+      {tel ? (
+        <>
+          <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Your care line"}</div>
+          <a href={tel} className="tnum mt-2 text-[17px] text-white/80 underline-offset-4 hover:underline" data-testid="calling-number">
+            Calling {dial}
+          </a>
+          <p className="mt-2 max-w-[300px] text-[14px] text-white/60">If it didn&apos;t start, tap the number.</p>
+        </>
+      ) : (
+        <>
+          <div className="font-title mt-6 text-[30px] leading-tight">No care line in the app yet</div>
+          <p className="mt-3 max-w-[310px] text-[16px] text-white/75" data-testid="no-care-line">
+            {urgent
+              ? "Your clinic hasn't added its number here. With a result like this, don't wait: call 911 or go to the nearest emergency department."
+              : "Your clinic hasn't added its number here. Use the number on your discharge papers. If you feel very unwell, call 911."}
+          </p>
+          <a href="tel:911" className={`mt-6 flex h-14 w-full max-w-[320px] items-center justify-center rounded-[18px] text-[17px] font-semibold no-underline ${urgent ? "bg-[#cf3238] text-white" : "bg-white/10 text-white"}`} data-testid="call-911-fallback">
+            Call 911
+          </a>
+        </>
+      )}
+      <button type="button" onClick={onEnd} aria-label="Back" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-white/15">
+        <svg width="24" height="24" viewBox="0 0 20 20" aria-hidden>
+          <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
     </div>

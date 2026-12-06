@@ -66,7 +66,7 @@ export default function Today() {
         ) : null}
         {routed ? (
           <div className="hb-rise rounded-[24px] bg-white p-4 ring-1 ring-black/5">
-            <BigButton tone={routed.urgency === "same_day" ? "ink" : "rose"} onClick={() => (routed.urgency === "emergency" ? window.location.assign("tel:911") : router.push("/app/care?call=1"))} testid="call-care">
+            <BigButton tone={routed.urgency === "same_day" ? "ink" : "rose"} onClick={() => (routed.urgency === "emergency" ? window.location.assign("tel:911") : router.push(routed.urgency === "now" ? "/app/care?call=now" : "/app/care?call=1"))} testid="call-care">
               <PhoneIcon /> {routed.urgency === "emergency" ? "Call 911" : "Call your care team"}
             </BigButton>
           </div>

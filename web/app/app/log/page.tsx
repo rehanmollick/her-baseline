@@ -30,7 +30,7 @@ export default function LogReading() {
       setFailed(true);
     }
   };
-  if (calling) return <div className="h-[100dvh]"><Calling who={calling} number={me?.careLine} onEnd={() => router.push("/app")} /></div>;
+  if (calling) return <div className="h-[100dvh]"><Calling who={calling} urgent={(res as { urgency?: string } | null)?.urgency === "now"} number={me?.careLine} onEnd={() => router.push("/app")} /></div>;
   if (!res)
     return (
       <div className="h-[100dvh]" data-testid="log-flow">
