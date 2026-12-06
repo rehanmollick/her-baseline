@@ -50,7 +50,7 @@ Every endpoint is listed in [`docs/API.md`](docs/API.md).
 - **Raw export** (team wearer only): PPG at 50 Hz in green, red and infrared, plus the accelerometer.
   - `engine/herbaseline/ppg` gates by wrist stillness and finds beats on each wavelength.
   - It keeps only beats that match their burst's median shape, averages a beat template per night, and scores pulse-shape drift against her own nights.
-  - It also computes a red/IR ratio as a relative (uncalibrated) oxygen index.
+  - It also computes the red/IR ratio of ratios R, shown only as her change from her own median and never on a night the quality gate rejects. It isn't calibrated for this sensor, so it isn't SpO2.
   - `signal_lab.py` records what that pipeline did on every night for the Signal tab.
 
 ## Privacy and security

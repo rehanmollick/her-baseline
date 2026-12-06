@@ -2,6 +2,31 @@
 
 Newest first.
 
+## Sun Dec 6, 7:45 AM CT: a Sensor Bio engineer's review
+A separate agent reviewed it as a Sensor Bio engineer would: the API use, raw-PPG processing, the engine and the pipeline.
+
+**Fixed (pipeline and presentation):**
+- **Sync calls:** a band with no upload since the last pull costs one `/v1/device-info` call instead of about 45. Checked on a silent band: 1 call per pull.
+- **No silent truncation:** a pull that hits the page cap raises instead of dropping the newest records. The cap went from 200 to 1,000 pages, since R-01 has 6.5k records already.
+- **Cache and lock:** cache files are written atomically, and the per-band sync lock is shared across bundles.
+- **Retries:** no sleep after the last try, jitter added, and Retry-After dates are read. Tested.
+- **Signal tab:**
+  - The red/IR ratio is shown as her change from her own median, and hidden on untrusted nights. No more calibrated-looking "85.3".
+  - Shape features the drift doesn't use (the 50% widths, heart rate) are greyed and marked "not used".
+  - The three-wavelength check is described as the quality gate it is: one photodiode, one detector.
+- **Her check-in** no longer says pulse-shape drift "can come with rising blood pressure".
+
+**Not changed: about the engine's scoring, which you asked me to keep. These are for your decision:**
+1. **Pulse-shape drift is computed leave-one-out over all her nights, future ones included** (`build.py:237,246`). The earlier-nights-only version is computed but unused. The threshold of 2.0 treats correlated features as independent, and the only positive night is also her highest-heart-rate night (a likely confound).
+2. **The engine flags normal nights too often:** a 1σ "moved" threshold. The reviewer's null simulation marked 12–13% of perfectly steady nights mild or strong. The project's own figures: 6.9% watches per night in the healthy simulation, 26% of real-band nights. Suggested: calibrate to a target false-watch rate per week, with a small-sample spread correction and a persistence requirement.
+3. **Re-scoring:** every ingest re-scores her whole history, so past grades can change silently. Suggested: log re-grades as events, with an engine version.
+
+**The reviewer was impressed by:**
+- the GET-only allowlist client, with pseudonymization on arrival;
+- the per-pull API telemetry, and the cache kept on a failure;
+- the honest negative results (the classifier abstains on wrist data; AUC 0.70 is reported as no better than demographics);
+- raw-PPG heart rate checked against Sensor Bio's API.
+
 ## Sun Dec 6, 7:23 AM CT: fixes from a second walkthrough (Priya's mastitis check-in, end to end)
 - **Closing a case told her "You're back to normal"** while she had suspected mastitis and a GP visit that day. It now says "Your care team has closed this. Follow what they told you."
 - **The plan reaches her:** "Add and send to her" next to the note box. The note stays with the team, and the same text arrives in her app as a care-team message.
