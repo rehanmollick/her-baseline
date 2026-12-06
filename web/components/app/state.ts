@@ -9,7 +9,9 @@ export function openCheckin(v: MotherView): CheckinView | null {
 }
 
 export function modeOf(v: MotherView, now = Date.now()): Mode {
-  const routed = v.flags.find((f) => f.kind === "routed" && f.status !== "resolved");
+  // a call the team has not picked up yet outranks one they already have (flags come most urgent first)
+  const open = v.flags.filter((f) => f.kind === "routed" && f.status !== "resolved");
+  const routed = open.find((f) => f.status === "new") ?? open[0];
   if (routed) {
     if (routed.status === "acknowledged" || routed.status === "called") return "seen";
     return routed.urgency === "emergency" ? "emergency" : routed.urgency === "now" ? "now" : "today";

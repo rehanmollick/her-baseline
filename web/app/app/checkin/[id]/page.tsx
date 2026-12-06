@@ -36,6 +36,30 @@ export default function CheckinFlow() {
   const spec = RULES.checkins[kind];
   const needsCuff = Boolean(spec.needs_cuff);
   const closed = !["open", "waiting"].includes(c.status);
+  // a check-in that lapsed before she answered (opened later from an old notification): not "all clear"
+  if (c.status === "expired" && !step)
+    return (
+      <main className="h-[100dvh]" data-testid="checkin-expired">
+        <Shell
+          onBack={() => router.push("/app")}
+          footer={
+            <div className="space-y-2">
+              <BigButton tone="soft" onClick={() => setStep({ k: "calling", who: "care" })} testid="expired-call">
+                Call your care team
+              </BigButton>
+              <BigButton onClick={() => router.push("/app")} testid="expired-done">
+                Back to today
+              </BigButton>
+            </div>
+          }
+        >
+          <div className="flex flex-1 flex-col justify-center">
+            <h2 className="font-title text-[32px] leading-tight text-ink">This check-in has closed</h2>
+            <p className="mt-3 text-[17px] text-muted">Your band&apos;s readings went back to your usual before you answered, so there is nothing to fill in. If you feel unwell, call your care team.</p>
+          </div>
+        </Shell>
+      </main>
+    );
   const cur: Step = step ?? (closed ? { k: "out", o: { ...(c.outcome ?? { status: c.status, urgency: null, route: null, criterion: null }), status: c.status } } : c.status === "waiting" ? { k: "rest", n: c.readings.length + 1 } : { k: "intro" });
   const chips = [...Object.keys(c.answers ?? answers).filter((k) => (c.answers ?? answers)[k] && CHIP[k]).map((k) => CHIP[k]), ...c.readings.map((r) => `${r.systolic}/${r.diastolic}`)];
 
@@ -124,7 +148,9 @@ export default function CheckinFlow() {
             <Calling who={cur.who} number={me?.careLine} onEnd={() => router.push("/app")} />
           </div>
         ) : (
-          <Outcome reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC, me?.units ?? "F")} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
+          <Outcome
+            more={needsCuff && c.status === "routed" && c.readings.length < 2 ? { label: "Add your cuff reading", onClick: () => setStep({ k: "rest", n: c.readings.length + 1 }) } : undefined}
+            reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC, me?.units ?? "F")} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>
     </main>

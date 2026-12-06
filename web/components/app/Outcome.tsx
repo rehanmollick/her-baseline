@@ -15,7 +15,7 @@ export interface OutcomeView {
   emergency_first?: boolean;
 }
 
-export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void; reason?: string | null }) {
+export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null, more }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void; reason?: string | null; more?: { label: string; onClick: () => void } }) {
   const [why, setWhy] = useState(false);
   const mode = o.status === "routed" ? (o.emergency_first ? "emergency" : o.urgency === "now" ? "now" : "today") : "clear";
   const urgent = mode === "now" || mode === "emergency";
@@ -67,6 +67,11 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
         {mode === "emergency" ? (
           <BigButton tone="rose" onClick={() => onCall("911")} testid="call-911">
             <PhoneIcon /> Call 911
+          </BigButton>
+        ) : null}
+        {more ? (
+          <BigButton tone="soft" onClick={more.onClick} testid="result-more">
+            {more.label}
           </BigButton>
         ) : null}
         <BigButton tone={mode === "clear" ? "ink" : "soft"} onClick={onDone} testid="result-done">
