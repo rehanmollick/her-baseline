@@ -188,6 +188,9 @@ test("she writes, the care team replies, both see the conversation live", async 
 test("her urgent Call always reaches someone: the care line if the clinic set one, otherwise 911 first", async ({ browser }) => {
   test.setTimeout(180_000);
   const { phone, care, close } = await twoSides(browser, "S-02");
+  // no care line for this test; whatever the clinic had is put back at the end
+  const had = ((await (await care.request.get("/api/clinic")).json()).care_line as string | null) ?? "";
+  await care.request.post("/api/clinic", { data: { care_line: "" } });
   const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
   await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
   await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
@@ -196,7 +199,7 @@ test("her urgent Call always reaches someone: the care line if the clinic set on
   await phone.goto("/app");
   await phone.getByTestId("call-care").click();
   await expect(phone.getByTestId("calling")).toBeVisible();
-  // this server has no HB_CARE_LINE: no pretend call, a real 911 link, said plainly
+  // no care line: no pretend call, a real 911 link, said plainly
   await expect(phone.getByTestId("no-care-line")).toContainText("don't wait");
   await expect(phone.getByTestId("call-911-fallback")).toHaveAttribute("href", "tel:911");
   // the way back is never under the tab bar
@@ -204,12 +207,14 @@ test("her urgent Call always reaches someone: the care line if the clinic set on
   const onTop = await phone.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="calling"]') !== null, [back.x + back.width / 2, back.y + back.height / 2]);
   expect(onTop).toBe(true);
   expect(errors).toEqual([]);
+  await care.request.post("/api/clinic", { data: { care_line: had } });
   await close();
 });
 
 test("the clinic sets its care line in the console, and her Call dials it", async ({ browser }) => {
   test.setTimeout(180_000);
   const { phone, care, close } = await twoSides(browser, "S-02");
+  const had = ((await (await care.request.get("/api/clinic")).json()).care_line as string | null) ?? "";
   const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
   await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
   await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
@@ -223,8 +228,8 @@ test("the clinic sets its care line in the console, and her Call dials it", asyn
   await phone.goto("/app");
   await phone.getByTestId("call-care").click();
   await expect(phone.getByTestId("calling-number")).toHaveAttribute("href", "tel:+15125550100");
-  // cleared again, so other tests (and a deployed demo) keep the honest fallback
-  await care.request.post("/api/clinic", { data: { care_line: "" } });
+  // put back what the clinic had (none on a test server; the demo number on the deployed site)
+  await care.request.post("/api/clinic", { data: { care_line: had } });
   await close();
 });
 

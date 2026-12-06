@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06T01:12:50+00:00",
+ "generated_at": "2026-12-06T17:05:26+00:00",
  "what": "The infection pattern's changes added to real nights from the real bands, at different sizes, then scored by the unchanged engine.",
  "bands": 8,
  "full_size": {
@@ -44,17 +44,17 @@
  "rows": [
   {
    "scale": 0.0,
-   "trials": 12,
+   "trials": 24,
    "watch_on_night_1": 0,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    24
+    14
    ],
    "any_three_nights": {
-    "trials": 42,
+    "trials": 45,
     "checkin_by_night_3": 0,
     "interval_95_pct": [
      0,
@@ -86,7 +86,7 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
+     "trials": 7,
      "checkin_by_night_3": 0
     },
     "R-21": {
@@ -94,32 +94,32 @@
      "checkin_by_night_3": 0
     },
     "R-32": {
-     "trials": 0,
+     "trials": 1,
      "checkin_by_night_3": 0
     },
     "R-34": {
-     "trials": 2,
+     "trials": 7,
      "checkin_by_night_3": 0
     }
    }
   },
   {
    "scale": 0.15,
-   "trials": 12,
-   "watch_on_night_1": 1,
+   "trials": 24,
+   "watch_on_night_1": 0,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    24
+    14
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 7,
+    "trials": 45,
+    "checkin_by_night_3": 4,
     "interval_95_pct": [
-     8,
-     31
+     4,
+     21
     ]
    },
    "change_at_peak": {
@@ -147,7 +147,7 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
+     "trials": 7,
      "checkin_by_night_3": 0
     },
     "R-21": {
@@ -155,32 +155,32 @@
      "checkin_by_night_3": 0
     },
     "R-32": {
-     "trials": 0,
+     "trials": 1,
      "checkin_by_night_3": 0
     },
     "R-34": {
-     "trials": 2,
+     "trials": 7,
      "checkin_by_night_3": 0
     }
    }
   },
   {
    "scale": 0.25,
-   "trials": 12,
-   "watch_on_night_1": 2,
+   "trials": 24,
+   "watch_on_night_1": 4,
    "checkin_by_night_2": 0,
    "checkin_by_night_3": 0,
    "checkin_rate_by_night_3": 0.0,
    "interval_95_by_night_3_pct": [
     0,
-    24
+    14
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 14,
+    "trials": 45,
+    "checkin_by_night_3": 10,
     "interval_95_pct": [
-     21,
-     48
+     13,
+     36
     ]
    },
    "change_at_peak": {
@@ -208,7 +208,7 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
+     "trials": 7,
      "checkin_by_night_3": 0
     },
     "R-21": {
@@ -216,32 +216,32 @@
      "checkin_by_night_3": 0
     },
     "R-32": {
-     "trials": 0,
+     "trials": 1,
      "checkin_by_night_3": 0
     },
     "R-34": {
-     "trials": 2,
+     "trials": 7,
      "checkin_by_night_3": 0
     }
    }
   },
   {
    "scale": 0.35,
-   "trials": 12,
-   "watch_on_night_1": 3,
-   "checkin_by_night_2": 0,
-   "checkin_by_night_3": 0,
-   "checkin_rate_by_night_3": 0.0,
+   "trials": 24,
+   "watch_on_night_1": 7,
+   "checkin_by_night_2": 2,
+   "checkin_by_night_3": 7,
+   "checkin_rate_by_night_3": 0.292,
    "interval_95_by_night_3_pct": [
-    0,
-    24
+    15,
+    49
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 23,
+    "trials": 45,
+    "checkin_by_night_3": 21,
     "interval_95_pct": [
-     40,
-     69
+     33,
+     61
     ]
    },
    "change_at_peak": {
@@ -269,40 +269,40 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
-     "checkin_by_night_3": 0
+     "trials": 7,
+     "checkin_by_night_3": 4
     },
     "R-21": {
      "trials": 1,
      "checkin_by_night_3": 0
     },
     "R-32": {
-     "trials": 0,
+     "trials": 1,
      "checkin_by_night_3": 0
     },
     "R-34": {
-     "trials": 2,
-     "checkin_by_night_3": 0
+     "trials": 7,
+     "checkin_by_night_3": 3
     }
    }
   },
   {
    "scale": 0.5,
-   "trials": 12,
-   "watch_on_night_1": 6,
-   "checkin_by_night_2": 2,
-   "checkin_by_night_3": 4,
-   "checkin_rate_by_night_3": 0.333,
+   "trials": 24,
+   "watch_on_night_1": 10,
+   "checkin_by_night_2": 5,
+   "checkin_by_night_3": 14,
+   "checkin_rate_by_night_3": 0.583,
    "interval_95_by_night_3_pct": [
-    14,
-    61
+    39,
+    76
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 31,
+    "trials": 45,
+    "checkin_by_night_3": 32,
     "interval_95_pct": [
-     59,
-     85
+     57,
+     82
     ]
    },
    "change_at_peak": {
@@ -330,40 +330,40 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
-     "checkin_by_night_3": 0
+     "trials": 7,
+     "checkin_by_night_3": 5
     },
     "R-21": {
      "trials": 1,
      "checkin_by_night_3": 1
     },
     "R-32": {
-     "trials": 0,
-     "checkin_by_night_3": 0
+     "trials": 1,
+     "checkin_by_night_3": 1
     },
     "R-34": {
-     "trials": 2,
-     "checkin_by_night_3": 1
+     "trials": 7,
+     "checkin_by_night_3": 5
     }
    }
   },
   {
    "scale": 0.75,
-   "trials": 12,
-   "watch_on_night_1": 9,
-   "checkin_by_night_2": 7,
-   "checkin_by_night_3": 9,
-   "checkin_rate_by_night_3": 0.75,
+   "trials": 24,
+   "watch_on_night_1": 18,
+   "checkin_by_night_2": 15,
+   "checkin_by_night_3": 22,
+   "checkin_rate_by_night_3": 0.917,
    "interval_95_by_night_3_pct": [
-    47,
-    91
+    74,
+    98
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 37,
+    "trials": 45,
+    "checkin_by_night_3": 41,
     "interval_95_pct": [
-     75,
-     95
+     79,
+     96
     ]
    },
    "change_at_peak": {
@@ -380,7 +380,7 @@
     },
     "R-05": {
      "trials": 6,
-     "checkin_by_night_3": 4
+     "checkin_by_night_3": 5
     },
     "R-07": {
      "trials": 2,
@@ -391,40 +391,40 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
-     "checkin_by_night_3": 0
+     "trials": 7,
+     "checkin_by_night_3": 7
     },
     "R-21": {
      "trials": 1,
      "checkin_by_night_3": 1
     },
     "R-32": {
-     "trials": 0,
-     "checkin_by_night_3": 0
+     "trials": 1,
+     "checkin_by_night_3": 1
     },
     "R-34": {
-     "trials": 2,
-     "checkin_by_night_3": 2
+     "trials": 7,
+     "checkin_by_night_3": 6
     }
    }
   },
   {
    "scale": 1.0,
-   "trials": 12,
-   "watch_on_night_1": 10,
-   "checkin_by_night_2": 8,
-   "checkin_by_night_3": 12,
+   "trials": 24,
+   "watch_on_night_1": 22,
+   "checkin_by_night_2": 18,
+   "checkin_by_night_3": 24,
    "checkin_rate_by_night_3": 1.0,
    "interval_95_by_night_3_pct": [
-    76,
+    86,
     100
    ],
    "any_three_nights": {
-    "trials": 42,
-    "checkin_by_night_3": 41,
+    "trials": 45,
+    "checkin_by_night_3": 43,
     "interval_95_pct": [
-     88,
-     100
+     85,
+     99
     ]
    },
    "change_at_peak": {
@@ -452,20 +452,20 @@
      "checkin_by_night_3": 0
     },
     "R-19": {
-     "trials": 1,
-     "checkin_by_night_3": 1
+     "trials": 7,
+     "checkin_by_night_3": 7
     },
     "R-21": {
      "trials": 1,
      "checkin_by_night_3": 1
     },
     "R-32": {
-     "trials": 0,
-     "checkin_by_night_3": 0
+     "trials": 1,
+     "checkin_by_night_3": 1
     },
     "R-34": {
-     "trials": 2,
-     "checkin_by_night_3": 2
+     "trials": 7,
+     "checkin_by_night_3": 7
     }
    }
   }
@@ -490,7 +490,7 @@
     "level": 1,
     "grade": "strong",
     "headline": "Several signals moved away from her baseline together",
-    "detail": "Sleeping heart rate 54 bpm, usually 46 to 49; blood oxygen estimate 92 %, usually 95 to 98; heart rate variability 74 ms, usually 75 to 112.",
+    "detail": "Sleeping heart rate 54 bpm, usually 46 to 49; blood oxygen estimate 92 %, usually 95 to 98.",
     "reason": "One night away from baseline. Watching quietly; she is not alerted.",
     "confidence": "high"
    },
@@ -498,10 +498,10 @@
     "night": 3,
     "date": "2026-12-02",
     "level": 1,
-    "grade": "mild",
-    "headline": "Mild change from baseline",
-    "detail": "Sleeping heart rate 55 bpm, usually 46 to 49; breathing rate 16.2 breaths/min, usually 15.3 to 16.1; heart rate variability 74 ms, usually 75 to 112.",
-    "reason": "Mild change for 2 nights, not rising. Still watching quietly.",
+    "grade": "single",
+    "headline": "One signal, off for several nights",
+    "detail": "Sleeping heart rate clearly off for 3 nights running.",
+    "reason": "One signal (sleeping heart rate) has been clearly off her baseline for 3 nights running. Watching quietly; she is not alerted.",
     "confidence": "high"
    }
   ]
