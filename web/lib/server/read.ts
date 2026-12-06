@@ -2,6 +2,7 @@
 
 import type { Night, NightResult } from "../types";
 import { db } from "./db";
+import { herReason } from "./words";
 import { overdueAfterMs } from "./care";
 import { CLINICIANS, clinicianName } from "./session";
 
@@ -240,7 +241,7 @@ export function motherView(id: string) {
     nights: full.nights,
     flags: visible,
     // the care team's words, said to her: "off her usual" becomes "off your usual"
-    checkins: full.checkins.map((c) => ({ ...c, reason: c.reason ? c.reason.replace(/\bher\b/g, "your") : null })),
+    checkins: full.checkins.map((c) => ({ ...c, reason: herReason(c.reason) })),
     events: full.events.filter((e) => !hide.has(e.type) && !(e.type === "resolved" && e.actor === "engine")),
   };
 }

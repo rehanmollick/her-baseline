@@ -34,3 +34,16 @@ export const CHECKIN_TITLE: Record<string, string> = {
   heart_failure: "Breathing and swelling",
   general: "How are you feeling?",
 };
+
+/** The care team's reason, said to her. Pattern reasons get plain words; "off her usual" becomes "off your usual". */
+const FOR_HER: Record<string, string> = {
+  "Above an absolute limit": "One of your readings went past a safe limit",
+  "Pulse shape drifted on 2 nights": "The shape of your pulse changed on 2 nights, which can come with rising blood pressure",
+  "Pulse shape drifted last night": "The shape of your pulse changed last night",
+  "Slow upward trend over a week": "Your heart rate and breathing crept up over the past week",
+};
+export function herReason(reason: string | null): string | null {
+  if (!reason) return null;
+  if (FOR_HER[reason]) return FOR_HER[reason];
+  return reason.replace(/\bher\b/g, "your").replace(/\bHRV\b/, "heart rate variability");
+}

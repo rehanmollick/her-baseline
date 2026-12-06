@@ -22,7 +22,7 @@ for (const c of CASES) {
     await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "checkin");
     await phone.getByTestId("checkin-start").click();
     // she is told what the band saw, in her own words
-    await expect(phone.getByTestId("checkin-reason")).toContainText("Pulse shape");
+    await expect(phone.getByTestId("checkin-reason")).toContainText("shape of your pulse");
     await phone.getByTestId("intro-start").click();
     while (await phone.getByTestId("answer-no").isEnabled({ timeout: 2000 }).catch(() => false)) {
       await phone.getByTestId("answer-no").click();
