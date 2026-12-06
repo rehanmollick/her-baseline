@@ -20,11 +20,13 @@ function outcomeChip(c: CheckinView): { text: string; cls: string } {
 export default function Checkins() {
   const { me } = useMe();
   if (!me) return <ScreenSkeleton />;
+  // readings she took on her own (a check-in's readings show on the check-in)
+  const logged = me.events.filter((e) => e.type === "reading" && !e.data?.checkin).slice(0, 20);
   return (
     <main data-testid="checkins">
       <Header eyebrow="Your answers and readings" title="Check-ins" />
       <div className="mt-5 space-y-2.5 px-5">
-        {me.checkins.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes. Readings you log show here too." />}
+        {me.checkins.length || logged.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes. Readings you log show here too." />}
         {me.checkins.map((c) => {
           const chip = outcomeChip(c);
           const open = c.status === "open" || c.status === "waiting";
@@ -51,6 +53,23 @@ export default function Checkins() {
             </div>
           );
         })}
+        {logged.length ? (
+          <section className="pt-3" data-testid="logged-readings">
+            <div className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Readings you logged</div>
+            <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]">
+              {logged.map((e) => (
+                <div key={e.id} className="tnum flex items-baseline justify-between px-4 py-3">
+                  <span className="text-[16px] font-semibold text-ink">
+                    {String(e.data?.systolic)}/{String(e.data?.diastolic)}
+                  </span>
+                  <span className="text-[13px] text-muted">
+                    {fmtShortDate(e.t)} {fmtTime(e.t)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   );

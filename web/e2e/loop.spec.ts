@@ -121,6 +121,10 @@ test("a severe reading she logs on her own routes to the care team", async ({ pa
   await page.getByTestId("cuff-dia").fill("112");
   await page.getByTestId("cuff-save").click();
   await expect(page.getByTestId("result")).toHaveAttribute("data-outcome", "now");
+  // both readings are in her Check-ins tab
+  await page.goto("/app/checkins");
+  await expect(page.getByTestId("logged-readings")).toContainText("166/112");
+  await expect(page.getByTestId("logged-readings")).toContainText("128/82");
   await signIn(page, "clinician", "apatel");
   const flags = await (await page.request.get("/api/flags")).json();
   expect(flags.flags.some((f: { patient: string; kind: string; reason: string }) => f.patient === "S-02" && f.kind === "routed" && f.reason.includes("166/112"))).toBeTruthy();
