@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Sun Dec 6, 2:00 AM CT
+## Sun Dec 6, 1:10 AM CT
 - **Check-in reminder:** one push to her phone halfway to overdue (6 h, or 2 h for a cuff check), never once the check-in is already the care team's. It shows on the care timeline, not in her feed.
 - **Her check-in reasons in plain words,** e.g. "The shape of your pulse changed on 2 nights, which can come with rising blood pressure".
 - **Phone layouts:**
@@ -15,7 +15,7 @@ Newest first.
 - **The build no longer rewrites `tsconfig.json`:** the committed one already has the build's type paths.
 - **Tests:** e2e 23, unit 30, engine 75.
 
-## Sun Dec 6, 1:30 AM CT
+## Sun Dec 6, 12:59 AM CT
 - **Her check-in says why the band asked**, in her words (e.g. "Heart rate and breathing off your usual"), on the intro screen and in Why on the outcome.
 - **Why on the console says which way each signal moved:** "2.64 σ below", not "+2.64 σ" on a lower HRV.
 - **Trends:**
