@@ -131,7 +131,7 @@ export function WeekStrip({ nights, onOpen }: { nights: Night[]; onOpen: (n: Nig
           const out = n.result.level >= 2;
           return (
             <button key={n.date} type="button" onClick={() => onOpen(n)} className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-black/[0.04]" data-testid={`week-${n.date}`}>
-              <span className="text-[11px] font-medium text-muted">{new Date(n.date + "T12:00:00Z").toUTCString().slice(0, 3)}</span>
+              <span className="text-[11px] font-medium text-muted">{/* the evening the night began, like everywhere else */}{new Date(Date.parse(n.date + "T12:00:00Z") - 86400_000).toUTCString().slice(0, 3)}</span>
               <span className="h-3 w-3 rounded-full" style={{ background: out ? "#ec7a45" : n.result.grade === "unscored" ? "#d9d6ce" : "#3fa37c" }} />
               <span className="tnum text-[11px] text-ink-2">{Math.round(n.asleep_hours * 10) / 10}h</span>
             </button>

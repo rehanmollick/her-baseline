@@ -22,7 +22,7 @@ export default function Checkins() {
   if (!me) return <ScreenSkeleton />;
   return (
     <main data-testid="checkins">
-      <Header eyebrow="From your band" title="Check-ins" />
+      <Header eyebrow="Your answers and readings" title="Check-ins" />
       <div className="mt-5 space-y-2.5 px-5">
         {me.checkins.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes." />}
         {me.checkins.map((c) => {

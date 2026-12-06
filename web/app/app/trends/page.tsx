@@ -93,7 +93,10 @@ export default function Trends() {
           </div>
         </section>
         <section className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]">
-          <div className="text-[14px] font-semibold">How you felt</div>
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-[14px] font-semibold">How you felt</div>
+            {!days.some((d) => moods.get(d)) ? <div className="text-[13px] text-muted" data-testid="mood-empty">Tap a face on Today to fill this in</div> : null}
+          </div>
           <div className="mt-3 flex justify-between">
             {days.map((d) => (
               <div key={d} className="flex flex-col items-center gap-1">
