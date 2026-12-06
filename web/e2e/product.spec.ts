@@ -276,3 +276,23 @@ test("when her band has sent nothing for over a day, Today says it is waiting, n
   await expect(page.getByTestId("orb-sub")).toContainText("charged and on your wrist");
   await ctx.close();
 });
+
+test("after an account switch on the same phone, the offline copy is never the last account's", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-02"); // Maya
+  await page.goto("/app");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  await expect(page.getByTestId("today")).toContainText("Maya");
+  await page.waitForTimeout(800);
+  // Priya signs in on the same phone, through the app (so the worker sees it), then the signal drops
+  await page.evaluate(() => fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "mother", id: "S-01" }) }));
+  await page.waitForTimeout(300);
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(page.locator("body")).not.toContainText("Hello, Maya");
+  await ctx.setOffline(false);
+  await ctx.close();
+});

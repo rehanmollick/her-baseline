@@ -2,10 +2,10 @@
 // - Push: shows notifications and opens the app when one is tapped.
 // - Offline: her app still opens with her last data. Hashed static files are cache-first; her pages
 //   and her own data are network-first and fall back to the last copy. Nothing else is cached, and
-//   signing out clears her data (the app asks for "hb-clear").
+//   any sign-in, sign-out or account switch clears her data (and the app can ask with "hb-clear").
 const STATIC = "hb-static-v1";
 const PAGES = "hb-pages-v1";
-const DATA = "hb-data-v1";
+const DATA = "hb-data-v2";
 const DATA_PATHS = new Set(["/api/me", "/api/session", "/api/me/settings"]);
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -40,9 +40,14 @@ async function cacheFirst(req) {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // any sign-in, sign-out or account switch, from any page: the last account's data leaves the cache
+  if (url.pathname === "/api/session" && req.method !== "GET") {
+    event.waitUntil(caches.delete(DATA));
+    return;
+  }
+  if (req.method !== "GET") return;
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(cacheFirst(req));
   } else if (req.mode === "navigate" && url.pathname.startsWith("/app")) {
