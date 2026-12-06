@@ -42,7 +42,7 @@ export default function Today() {
           {ORB_LABEL[mode]}
         </div>
         <div className="mt-1 text-center text-[15px] text-muted" data-testid="orb-sub">
-          {mode === "baseline" && last && now - last.t > 36 * 3600_000 ? `Your band last synced ${fmtShortDate(last.t)}.` : ORB_SUB[mode]}
+          {mode === "baseline" && last && now - last.t > 36 * 3600_000 ? `No new night since ${fmtShortDate(last.t)}.` : ORB_SUB[mode]}
         </div>
       </div>
       <div className="mt-5 space-y-3 px-5">
