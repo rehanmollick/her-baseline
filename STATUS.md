@@ -2,6 +2,28 @@
 
 Newest first.
 
+## Sun Dec 6, 3:21 AM CT: fixes from a second independent review (her app, console, remaining routes, simulator and sync)
+1. **A double-tapped Save recorded the cuff reading twice.** A double-tapped 85/55 counted as "low twice" and routed her to a call. Save now locks while sending, and the server treats the same numbers within 30 s as one reading. The test fails on the old code.
+2. **Push stayed with the previous account after sign-out.** One mother's messages kept arriving on the next account's phone. Now:
+   - sign-out unsubscribes;
+   - opening her app re-binds the phone's subscription to whoever is signed in;
+   - a mother can only remove her own subscription.
+3. **A failed Sensor Bio call erased the cached last 3 days** before the nights were rebuilt. The cache is now kept and the run is recorded as partial, with a Python test.
+4. **The offline cache could show the last account's record.** The service worker now clears her data on any sign-in, sign-out or account switch, from any page. The test fails on the old worker.
+5. **The simulator's state file wasn't safe.** Writes are now atomic, progress is saved per patient, failures return a JSON error, and the server runs one simulator at a time. Python test added.
+6. **Her check-in screens:**
+   - A lapsed check-in said "All clear"; it now says it closed.
+   - A blood-pressure check-in routed by her answers lets her come back and add the cuff reading.
+   - Today leads with a call the team hasn't picked up yet.
+7. **Smaller:**
+   - A failed note keeps its text.
+   - Enter on a focused button no longer opens the worklist row.
+   - Rough-night and quick messages can't double-send.
+   - The notification test reports failures.
+   - The session cookie is Secure on https, verified live.
+- **The reviewer checked and found correct:** the outcome screen's urgency modes, the what-to-say sentences, temperature units, ownership checks on every `/api/me` route, and clinician-only routes.
+- **The whole suite against the live URL:** 37 of 37. Totals: e2e 38, unit 51, engine 80.
+
 ## Sun Dec 6, 2:55 AM CT: fixes from an independent code review
 A fresh review of `lib/server` and the API routes (by a separate agent that didn't see my reasoning) reported seven bugs and three smaller ones. I checked each against the code, fixed it, and added a test; where it made sense, I confirmed the test fails on the old code.
 1. **A clinician's note could reach her.** The note box doubles as the resolve note, and her view passed resolutions and event notes through. Her view is now an allowlist: her own entries, her check-ins and outcomes, the team's replies, and acknowledge, call or resolve on flags she can see, with no notes. No clinician free text ever reaches her app or export.
