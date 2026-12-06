@@ -3,6 +3,7 @@
 // has set an ntfy topic in Settings, the same short text goes to ntfy instead.
 // Payloads never carry health data: only the title and body she would see on a lock screen.
 
+import { readSettings } from "./settings";
 import webpush from "web-push";
 import { db, getMeta, setMeta } from "./db";
 
@@ -31,10 +32,7 @@ function keys(): { publicKey: string; privateKey: string } {
   return k;
 }
 
-function settings(patient: string): { notifications?: boolean; ntfy_topic?: string | null } {
-  const raw = getMeta(`settings:${patient}`);
-  return raw ? JSON.parse(raw) : {};
-}
+const settings = readSettings;
 
 export function saveSubscription(patient: string, sub: { endpoint: string; keys: { p256dh: string; auth: string } }): void {
   if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("bad subscription");

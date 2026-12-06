@@ -73,7 +73,7 @@ export default function Settings() {
               <>
                 <Toggle on={s.share_nights} locked onChange={() => undefined} label="Share my nightly band data" sub="Needed for monitoring. Only your care team sees it." testid="consent-nights" />
                 <Toggle on={s.checkins} onChange={(v) => set({ checkins: v })} label="Ask me check-in questions" sub="When your own normal changes." testid="consent-checkins" />
-                <Toggle on={s.share_mood} onChange={(v) => set({ share_mood: v })} label="Share my mood and messages" sub="Your daily face and anything you send." testid="consent-mood" />
+                <Toggle on={s.share_mood} onChange={(v) => set({ share_mood: v })} label="Share my daily mood" sub="Your care team sees how you feel each day. Messages you send always reach them." testid="consent-mood" />
                 <Toggle on={s.notifications} onChange={(v) => set({ notifications: v })} label="Notifications" sub="Check-ins and messages from your team." testid="consent-notifications" />
               </>
             ) : (

@@ -9,6 +9,7 @@
 // Each moves new -> acknowledged -> called -> resolved. A watch closes itself when her next night is
 // back in range; a check-in she answers "in range" closes itself (stood down by the rules).
 
+import { readSettings } from "./settings";
 import { applyResponses, evaluateBp, RULES, shockIndex } from "../rules";
 import type { Answers, CheckinKind } from "../types";
 import { publish } from "./bus";
@@ -51,6 +52,16 @@ export function applyNight(patient: string, night: EngineNight, r: EngineResult,
   const reason = nightReason(r);
   if (r.level >= 2 && r.checkin_kind) {
     if (openCheckin(patient) || openFlag(patient, ["routed"])) return n; // already asking her, or already with the care team
+    if (!readSettings(patient).checkins) {
+      // she turned check-ins off: the band never asks her; the care team sees the change and decides
+      if (openFlag(patient, ["checkin"])) return n;
+      const why = `${reason} · she has check-ins off: reach out`;
+      const watch = openFlag(patient, ["watch"]);
+      if (watch) d.prepare("UPDATE flags SET kind = 'checkin', level = 2, reason = ?, night_date = ?, updated_at = ? WHERE id = ?").run(why, night.date, t, watch.id as number);
+      else d.prepare("INSERT INTO flags (patient_id, kind, night_date, level, reason, opened_at, updated_at) VALUES (?, 'checkin', ?, 2, ?, ?, ?)").run(patient, night.date, why, t, t);
+      addEvent(patient, t, "checkin_withheld", "engine", { reason, night: night.date });
+      return n + 1;
+    }
     const kind = r.checkin_kind as CheckinKind;
     const c = d.prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at) VALUES (?, ?, ?, ?)").run(patient, kind, night.date, t);
     const cid = Number(c.lastInsertRowid);
@@ -220,7 +231,9 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
 export function addMood(patient: string, value: number): void {
   if (!(value >= 1 && value <= 5)) throw new Error("mood is 1 to 5");
   addEvent(patient, Date.now(), "mood", "her", { value: Math.round(value) });
-  publish({ patient, type: "mood" });
+  // with mood sharing off it is still hers (her Trends shows it), but the console never hears of it
+  if (readSettings(patient).share_mood) publish({ patient, type: "mood" });
+  else publish({ patient, type: "mood_private" });
 }
 
 export function addMessage(patient: string, text: string): void {

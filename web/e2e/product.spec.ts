@@ -200,3 +200,18 @@ test("she can download her whole record, and it holds nothing care-team-only", a
   expect(d.careLine).toBeUndefined();
   await r.dispose();
 });
+
+test("with mood sharing off, her mood stays on her phone", async ({ playwright, baseURL }) => {
+  const her = await playwright.request.newContext({ baseURL });
+  await her.post("/api/session", { data: { role: "mother", id: "S-04" } });
+  await her.post("/api/me/settings", { data: { share_mood: false } });
+  await her.post("/api/me/mood", { data: { value: 2 } });
+  const mine = await (await her.get("/api/me")).json();
+  expect((mine.events as { type: string }[]).some((e) => e.type === "mood")).toBe(true);
+  const care = await playwright.request.newContext({ baseURL });
+  await care.post("/api/session", { data: { role: "clinician", id: "jlee" } });
+  const chart = await (await care.get("/api/patients/S-04")).json();
+  expect((chart.events as { type: string }[]).some((e) => e.type === "mood")).toBe(false);
+  await her.post("/api/me/settings", { data: { share_mood: true } });
+  await Promise.all([her.dispose(), care.dispose()]);
+});
