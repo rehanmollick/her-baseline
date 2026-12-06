@@ -65,3 +65,22 @@ test("the installable app: manifest and icons", async ({ request }) => {
   expect((await request.get("/icons/192")).headers()["content-type"]).toContain("image/png");
   expect((await request.get("/sw.js")).ok()).toBeTruthy();
 });
+
+test("Signal tab: the raw-PPG pipeline on the wearer's real data, drawn as computed", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care/patients/R-01?tab=signal");
+  await expect(page.getByTestId("processing-stats")).toContainText("raw samples processed");
+  const lab = await (await page.request.get("/artifacts/signal_lab.json")).json();
+  expect(lab.totals.samples).toBeGreaterThan(1_000_000);
+  expect(lab.totals.beats_kept).toBeGreaterThan(1000);
+  expect(lab.totals.beats_kept).toBeLessThan(lab.totals.beats_detected);
+  const raw = page.getByTestId("raw-ppg");
+  await expect(raw.locator('[data-kept="1"]').first()).toBeAttached();
+  await expect(raw.locator('[data-kept="0"]').first()).toBeAttached();
+  await expect(raw.getByTestId("motion-bin").first()).toBeAttached();
+  await expect(page.getByTestId("shape-features")).toContainText("Reflection index");
+  await expect(page.getByTestId("panel-oxygen")).toContainText("Not SpO2");
+  // a simulated mother says plainly that she has no raw signal
+  await page.goto("/care/patients/S-02?tab=signal");
+  await expect(page.getByTestId("signal-tab")).toContainText("no raw light signal");
+});
