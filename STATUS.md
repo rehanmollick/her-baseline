@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Sun Dec 6, 2:05 AM CT: hardening, found by running the suite against the live site
+- **The CSV export never reached the repo:** its route folder `nights.csv` matched the `*.csv` ignore rule. It moved to `/api/patients/:id/export`, and I checked that no other source file is ignored.
+- **The first sign-in after a deploy took over 15 s** (it waited for the first-start seed). Seeding now starts in the background at boot, and sign-in never waits; it takes 0.17 s on a fresh deploy.
+- **Double submit on a slow network:** her question buttons now lock while her answers are sending.
+- **Error states:**
+  - Her app says when a check-in, reading, mood or message fails, and lets her retry. A message shows "Sent" only once it was.
+  - The console toasts a failed action, note or reply.
+- **One visible keyboard focus ring** across both apps.
+- **Tests:** e2e 20 local, 19 against the live URL (the notifications spec needs a local mock), unit 26, engine 75.
+
 ## Sun Dec 6, 1:05 AM CT
 - **Band status from `/v1/device-info`, through the same pipeline:** sync posts battery and last upload with the nights. The console shows both on every real band and marks one silent for over a day: no data is not quiet.
 - **Signal tab, three-wavelength cross-check:** a burst counts only when all three wavelengths agree within 2 bpm. Nights without enough agreement are excluded from the pulse-shape baseline. Our raw-PPG heart rate sits within about 1.5 bpm of Sensor Bio's API on most nights.
