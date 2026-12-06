@@ -2,6 +2,11 @@
 
 Newest first.
 
+## Sun Dec 6, 3:16 PM CT: demo recorded
+- `qa/video/her-baseline-demo.mp4`: 1920x1080, 82.7 s, captions, no audio. It follows `docs/demo-path.md` against the local app from a clean reset, in the `/presenter` split view, then R-01's Signal tab.
+- `qa/video/her-baseline-loop.gif`: 12 s, 1440 px, 3.0 MB, from the cuff reading to the red worklist row.
+- Both come from `web/scripts/record-demo.mjs`. Neither file is in git; the GIF is ignored like the videos.
+
 ## Sun Dec 6, 11:39 AM CT: feature freeze, items 1 to 8
 **1–4, done in 17 of the 60 minutes:**
 1. **Pulse-shape drift uses earlier nights only.** Leave-one-out is removed from the code, and `test_drift_no_lookahead.py` fails on the old code. No real night's level changed.
