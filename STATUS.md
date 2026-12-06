@@ -2,6 +2,23 @@
 
 Newest first.
 
+## Sat Dec 5, 10:20 PM CT: items 4 to 9 done
+- **4. Her app, every day.** Below the orb:
+  - Last night in plain words ("Heart rate, breathing and temperature looked like you."). A quiet watch is never hinted at.
+  - "How are you feeling today?" with 5 faces. The care team sees it as a 7-day row.
+  - "Log a blood pressure reading", anytime. The same blood pressure rule as a check-in decides it, and a severe one reaches the care team and routes.
+  - Her week (7 tappable nights), and a care-team card with Message (quick replies) and Call.
+  - The care side shows all of it under "From her phone".
+- **5. Plain words.** One-sentence headline on every patient page and in story mode, e.g. "Pulse shape drifted 2 nights. Cuff read 152/96 with a headache." Tiles lead with "Well above usual" / "Her usual"; the number is small underneath. The chart's usual range is a labelled green band with "↑ further from her usual".
+- **6. Sensor Bio on stage.**
+  - Heartbeat-shape overlay: her usual beat against last night's, "from Sensor Bio raw PPG, 50 Hz". It's on Maya's page, in her "Band notices" beat, and on R-01's page. For a simulated mother, the usual beat is our wearer's real wrist beat and the drift toward the PPG-BP high blood pressure beat is simulated. The card says so.
+  - The three-wavelength strip sits next to the overlay.
+  - The ward header says "N of M real band nights stayed quiet". One "Sync from Sensor Bio" button pulls every real band, three at a time, with a progress bar. The API was slow tonight (up to 98 s per band).
+- **7. Quiet by design** is an optional 6th story beat. R-01, Nov 29 (long drive, hard late workout, poor food): fixed limits (MEWC oxygen under 95%) alarm, and would alarm on 10 of its 14 nights. Her Baseline asked on 0.
+- **8. About:** 3 items. How it works (the loop as one animated diagram), Built on Sensor Bio (endpoints with real call counts, signals, raw-PPG pipeline with live visuals), Limitations and roadmap (mental health check-in, continuous blood pressure on a future band, a postpartum dataset for Sensor Bio, a pilot). 7 old pages and every component only they used are deleted; old URLs redirect.
+- **9. Bugs:** all four fixed in the story-mode commit, each now covered by a test (clean state on load, clock moving back, headache-only reason, Reset matches open time, no bare loading screen).
+- **Tests:** e2e runs against a production build on :3100 (`npm run e2e`). The dev server's recompiles were hot-reloading pages mid-click and made tests flaky. 25 e2e, 75 engine and 19 unit tests pass; the number guard passes.
+
 ## Sat Dec 5, 8:10 PM CT: story mode (items 1 to 3)
 - **A way in.** `/` is a landing page: the name, one sentence, and two doors: "Follow Maya's week" and "Explore the ward". The ward moved to `/ward`.
 - **Story mode** (`/story/maya`, `/story/priya`): her phone on the left, her care team's view on the right, both live. A 5-step bar runs along the top.

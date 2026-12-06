@@ -165,3 +165,27 @@ test("the ward leads with how many real band nights stayed quiet, and the preecl
   await expect(page.getByTestId("ppg-live")).toBeVisible();
   await expect(page.getByTestId("tile-words-pulse")).toHaveText(/outside/);
 });
+
+test("the ward names only what she answered: a headache alone is not 'headache, vision'", async ({ page }) => {
+  await page.goto("/story/maya");
+  await step(page, 0);
+  await page.getByTestId("story-next").click();
+  await page.getByTestId("story-next").click();
+  await answerAll(page, /headache/i);
+  await reading(page, 165, 110);
+  await expect(page.getByTestId("care-side")).toHaveAttribute("data-status", "routed");
+  await page.goto("/ward");
+  const reason = page.getByTestId("ward-card-S-02").getByTestId("card-reason");
+  await expect(reason).toHaveText("Headache, 165/110");
+});
+
+test("her app never shows a bare loading screen", async ({ page }) => {
+  await page.route("**/api/patient/S-02", async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.goto("/mother?patient=S-02");
+  await expect(page.getByTestId("phone-skeleton")).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+  await expect(page.getByTestId("her-app")).toBeVisible();
+});
