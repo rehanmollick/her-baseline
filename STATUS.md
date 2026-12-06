@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 1:31 AM CT
+- **The check-in flow and both sign-in screens are WCAG A/AA clean too.** axe checks the intro, question, cuff and outcome screens inside the severe-reading test.
+  - Question progress is a real progressbar.
+  - The checker waits for entrance animations to settle.
+- **The whole suite passes against the live URL:** 25 of 25 (loop, product, auth, a11y).
+
 ## Sun Dec 6, 1:21 AM CT
 - **Accessibility:** WCAG 2 A/AA clean on every main screen of both apps, checked by axe in a new e2e spec.
   - The muted gray went from #80848c to #63676e, and the alert red from #e5484d to #cf3238, so both pass 4.5:1 contrast on every background they sit on.
