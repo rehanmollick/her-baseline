@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 5:21 AM CT
+- **An overdue check-in reads as overdue:** the patient's status says "No answer" (or "No cuff reading") in the list and chart, not "Check-in sent".
+- **Settings warns plainly when nothing reaches her phone yet** (no push, no ntfy), so she could miss a check-in.
+- **README:** `HB_CARE_LINE` is needed for a real deployment, and it says what Call does without it.
+- **Tests:** e2e 42, unit 54, engine 80.
+
 ## Sun Dec 6, 5:17 AM CT: security pass
 A separate agent probed the running app (black-box) and read the code. It found nothing critical in production. Fixed:
 - **The artifacts gate could be bypassed with a differently cased path** (`/Artifacts/...`) on a case-insensitive dev disk. The proxy now checks the path itself, case-insensitively. Tested.
