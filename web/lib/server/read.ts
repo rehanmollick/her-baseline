@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Night, NightResult } from "../types";
 import { db } from "./db";
+import { careLine } from "./clinic";
 import { readSettings } from "./settings";
 import { herReason } from "./words";
 import { overdueAfterMs } from "./care";
@@ -262,7 +263,7 @@ export function motherView(id: string, opts: { allEvents?: boolean } = {}) {
     return null;
   };
   return {
-    careLine: process.env.HB_CARE_LINE || null,
+    careLine: careLine(),
     units: readSettings(id).units,
     reachable: reachable(id),
     patient: { ...full.patient, status: undefined, openFlags: undefined },

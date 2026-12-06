@@ -187,3 +187,24 @@ test("her urgent Call always reaches someone: the care line if the clinic set on
   expect(errors).toEqual([]);
   await close();
 });
+
+test("the clinic sets its care line in the console, and her Call dials it", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { phone, care, close } = await twoSides(browser, "S-02");
+  const cid = await scenarioToCheckin(care.request, "S-02", "preeclampsia");
+  await phone.request.post(`/api/me/checkins/${cid}`, { data: { answers: { headache: true } } });
+  await phone.request.post("/api/me/readings", { data: { systolic: 166, diastolic: 112, checkin: cid } });
+  // only the care team can set it, and only to a phone number
+  expect((await phone.request.post("/api/clinic", { data: { care_line: "+1 512 555 0100" } })).status()).toBe(401);
+  expect((await care.request.post("/api/clinic", { data: { care_line: "call us maybe" } })).status()).toBe(400);
+  await care.goto("/care/system");
+  await care.getByTestId("care-line-input").fill("+1 512 555 0100"); // a reserved fictional number
+  await care.getByTestId("care-line-save").click();
+  await expect(care.getByTestId("care-line")).toContainText("Her Call buttons dial this number");
+  await phone.goto("/app");
+  await phone.getByTestId("call-care").click();
+  await expect(phone.getByTestId("calling-number")).toHaveAttribute("href", "tel:+15125550100");
+  // cleared again, so other tests (and a deployed demo) keep the honest fallback
+  await care.request.post("/api/clinic", { data: { care_line: "" } });
+  await close();
+});

@@ -5,7 +5,9 @@
 import { Card, Empty, RowsSkeleton } from "@/components/console/ui";
 import { ago } from "@/components/console/ui";
 import { SyncAllButton } from "@/components/console/Sync";
-import { useApi } from "@/lib/client/api";
+import { useState } from "react";
+import { api, useApi } from "@/lib/client/api";
+import { toast } from "@/lib/client/toast";
 import { useNow } from "@/lib/client/now";
 
 interface Sys {
@@ -190,6 +192,7 @@ export function System() {
               </div>
             </Card>
           </div>
+          <CareLine />
           <Endpoints runs={data.syncs} />
           {data.notifications.length ? (
             <Card className="mt-5 overflow-hidden" testid="notifications-log">
@@ -276,6 +279,52 @@ function Endpoints({
           ))}
         </tbody>
       </table>
+    </Card>
+  );
+}
+
+/** The number her Call buttons dial. Set here by the clinic, without a redeploy. */
+function CareLine() {
+  const { data, reload } = useApi<{ care_line: string | null; from_env: boolean }>("/api/clinic", { live: false });
+  const [v, setV] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = v ?? data?.care_line ?? "";
+  return (
+    <Card className="mt-5 px-5 py-4" testid="care-line">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-muted">Clinic care line</span>
+        <span className="text-[0.8rem] text-muted">{data?.care_line ? "Her Call buttons dial this number." : "Not set: her Call buttons can only offer 911."}</span>
+      </div>
+      <form
+        className="mt-3 flex flex-wrap gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const ok = await api("/api/clinic", { body: { care_line: value } }).then(
+            () => true,
+            (err: Error) => (toast(`Not saved: ${err.message}`, { tone: "alert" }), false),
+          );
+          setBusy(false);
+          if (ok) {
+            setV(null);
+            reload();
+            toast(value ? `Care line set to ${value}` : "Care line cleared");
+          }
+        }}
+      >
+        <input
+          value={value}
+          onChange={(e) => setV(e.target.value)}
+          inputMode="tel"
+          placeholder="e.g. +1 512 555 0100"
+          aria-label="Clinic care line"
+          className="h-10 min-w-0 flex-1 rounded-full bg-[#f6f5f1] px-4 text-[0.92rem] outline-none focus:ring-2 focus:ring-[#5b54d6]"
+          data-testid="care-line-input"
+        />
+        <button type="submit" disabled={busy} className="btn h-10" data-testid="care-line-save">
+          Save
+        </button>
+      </form>
     </Card>
   );
 }

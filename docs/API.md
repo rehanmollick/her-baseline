@@ -51,5 +51,6 @@ A night is the engine's input record: `date` (YYYY-MM-DD, the morning it ended),
 | Method | Path | Does |
 |---|---|---|
 | GET | `/api/stream?as=mother\|clinician` | Server-sent events, one per change: `{ rev, t, patient, type, text? }`. A mother hears only about herself. A comment heartbeat every 15 s; a connection that fails it is dropped |
+| GET, POST | `/api/clinic` | `{ care_line }` | Clinician only: the clinic's care line, which her Call buttons dial (`""` falls back to `HB_CARE_LINE`) |
 | GET | `/api/system` | Clinician only: engine round trip, sync schedule and runs, ingest counts by source, notifications sent, open live connections |
 | GET | `/api/health` | Database and engine worker round trip; counts; last successful sync. No patient data |
