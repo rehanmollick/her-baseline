@@ -2,6 +2,11 @@
 
 Newest first.
 
+## Sun Dec 6, 1:56 AM CT
+- **The °F/°C setting was a dead control; now it works everywhere she sees a temperature:** Trends (value and usual range), the last-night card's change, check-in history, the thermometer's default unit, and the what-to-say sentence. Changing it reaches her open app over the live stream. Unit and e2e tests cover it.
+- **Audit of every other control:** notifications (honored in `notifyMother`), assignment, sort and filter, messaging, the call buttons and the presenter controls all do what they say.
+- **Tests:** e2e 32, unit 39, engine 75.
+
 ## Sun Dec 6, 1:51 AM CT
 - **Consent is enforced, not just stored.** Before, two of the three toggles changed nothing.
   - **Check-ins off:** the band never asks her. A level-2 change becomes a check-in flag for the care team ("she has check-ins off: reach out"), logged on the timeline, without stacking.
