@@ -41,7 +41,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   ];
   return (
     <div className="flex min-h-[100dvh] bg-[#f6f5f1]" data-testid="console">
-      <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-black/[0.06] bg-[#fbfaf7] px-3 py-4 md:flex">
+      <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-black/[0.06] bg-[#fbfaf7] px-3 py-4 lg:flex">
         <Link href="/care" className="flex items-center gap-2 px-2 no-underline">
           <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ background: "radial-gradient(circle at 30% 25%, #d9f3e6, #3fa37c)" }}>
             <svg width="16" height="16" viewBox="0 0 28 28" aria-hidden>
@@ -91,7 +91,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 flex-1">
         {/* narrow screens: a top bar instead of the sidebar */}
-        <div className="sticky top-0 z-30 flex items-center gap-4 border-b border-black/[0.06] bg-[#fbfaf7]/90 px-4 py-3 backdrop-blur md:hidden">
+        <div className="sticky top-0 z-30 flex items-center gap-4 border-b border-black/[0.06] bg-[#fbfaf7]/90 px-4 py-3 backdrop-blur lg:hidden">
           <span className="font-title text-[1.2rem]">Her Baseline</span>
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className={`text-[0.9rem] font-medium no-underline ${n.on ? "text-ink" : "text-muted"}`}>
