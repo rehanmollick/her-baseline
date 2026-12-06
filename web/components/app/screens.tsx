@@ -19,7 +19,7 @@ export function Shell({ children, onBack, footer, step }: { children: ReactNode;
           <span />
         )}
         {step ? (
-          <span className="flex gap-1.5" aria-label={`Question ${step.i + 1} of ${step.total}`}>
+          <span className="flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={step.total} aria-valuenow={step.i + 1} aria-label={`Question ${step.i + 1} of ${step.total}`}>
             {Array.from({ length: step.total }, (_, k) => (
               <span key={k} className="h-1.5 rounded-full transition-all duration-500" style={{ width: k === step.i ? 22 : 6, background: k <= step.i ? "var(--ink)" : "var(--hairline-strong)" }} />
             ))}

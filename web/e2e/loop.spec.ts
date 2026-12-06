@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { presenter, scenarioToCheckin, signIn, twoSides } from "./helpers";
+import { a11yViolations, presenter, scenarioToCheckin, signIn, twoSides } from "./helpers";
 
 // The whole loop on the real pipeline: the simulator posts nights to /api/ingest, the engine opens a
 // check-in, she answers on her phone, the rules route it, and the care console updates live.
@@ -23,19 +23,24 @@ for (const c of CASES) {
     await phone.getByTestId("checkin-start").click();
     // she is told what the band saw, in her own words
     await expect(phone.getByTestId("checkin-reason")).toContainText("shape of your pulse");
+    const strict = c.outcome === "now"; // one run checks every screen of the flow for WCAG A/AA
+    if (strict) expect(await a11yViolations(phone), "intro").toEqual([]);
     await phone.getByTestId("intro-start").click();
+    if (strict) expect(await a11yViolations(phone), "question").toEqual([]);
     while (await phone.getByTestId("answer-no").isEnabled({ timeout: 2000 }).catch(() => false)) {
       await phone.getByTestId("answer-no").click();
       await phone.waitForTimeout(80);
     }
     for (const [s, d] of c.readings) {
       await phone.getByTestId("cuff-start").click();
+      if (strict) expect(await a11yViolations(phone), "cuff").toEqual([]);
       await phone.getByTestId("cuff-sys").fill(String(s));
       await phone.getByTestId("cuff-dia").fill(String(d));
       await phone.getByTestId("cuff-save").click();
     }
     await expect(phone.getByTestId("result")).toHaveAttribute("data-outcome", c.outcome);
     if (c.outcome !== "clear") await expect(phone.getByTestId("what-to-say")).toBeVisible();
+    if (strict) expect(await a11yViolations(phone), "outcome").toEqual([]);
     // the console, live, within a second
     if (c.flag === "resolved") await expect(care.locator('[data-patient="S-02"]')).toHaveCount(0, { timeout: 1000 });
     else await expect(care.locator('[data-patient="S-02"]').first()).toHaveAttribute("data-kind", "routed", { timeout: 1000 });

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 
 export async function signIn(page: Page, role: "mother" | "clinician", id: string) {
@@ -34,4 +36,19 @@ export async function twoSides(browser: Browser, mother: string) {
   await signIn(phone, "mother", mother);
   await signIn(care, "clinician", "jlee");
   return { phone, care, close: async () => (await a.close(), await b.close()) };
+}
+
+// WCAG 2 A and AA violations on the page, by axe.
+const axe = readFileSync(join(process.cwd(), "node_modules", "axe-core", "axe.min.js"), "utf8");
+
+export async function a11yViolations(page: Page) {
+  await page.waitForLoadState("networkidle");
+  // let entrance animations settle, or axe measures text mid fade-in (the orb's endless pulse is skipped)
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => undefined))));
+  await page.addScriptTag({ content: axe });
+  return page.evaluate(async () => {
+    const w = window as unknown as { axe: { run: (d: Document, o: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } };
+    const r = await w.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] });
+    return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`);
+  });
 }
