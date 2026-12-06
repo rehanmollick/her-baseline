@@ -41,6 +41,8 @@ export interface FlagView {
   overdue: boolean;
   openedAt: number;
   updatedAt: number;
+  /** who touched it last (a clinician id, "engine" or "rules") */
+  lastActor: string | null;
   notes: { id: number; author: string; authorName: string | null; text: string; t: number }[];
 }
 
@@ -48,6 +50,7 @@ function flagView(f: Row, notes: Row[]): FlagView {
   return {
     id: f.id as number,
     patient: f.patient_id as string,
+    lastActor: (f.last_actor as string) ?? null,
     patientName: (f.name as string) ?? (f.patient_id as string),
     patientKind: (f.pkind as "sim" | "real") ?? "sim",
     kind: f.kind as FlagView["kind"],
@@ -88,7 +91,7 @@ export function flags(filter: { open?: boolean; patient?: string; assignee?: str
     args.push(filter.assignee);
   }
   const rows = db()
-    .prepare(`SELECT f.*, p.name, p.kind AS pkind, c.status AS ck_status, c.sent_at AS ck_sent, c.kind AS ck_kind FROM flags f JOIN patients p ON p.id = f.patient_id LEFT JOIN checkins c ON c.id = f.checkin_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
+    .prepare(`SELECT f.*, p.name, p.kind AS pkind, c.status AS ck_status, c.sent_at AS ck_sent, c.kind AS ck_kind, (SELECT e.actor FROM events e WHERE e.patient_id = f.patient_id AND json_extract(e.data, '$.flag') = f.id ORDER BY e.t DESC, e.id DESC LIMIT 1) AS last_actor FROM flags f JOIN patients p ON p.id = f.patient_id LEFT JOIN checkins c ON c.id = f.checkin_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY f.updated_at DESC LIMIT 500`)
     .all(...args) as Row[];
   const notes = db().prepare("SELECT * FROM notes WHERE flag_id = ? ORDER BY t");
   return rows.map((f) => flagView(f, notes.all(f.id as number) as Row[])).sort((a, b) => priority(a) - priority(b) || b.updatedAt - a.updatedAt);

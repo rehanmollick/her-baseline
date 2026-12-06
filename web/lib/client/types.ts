@@ -48,6 +48,8 @@ export interface FlagView {
   overdue: boolean;
   openedAt: number;
   updatedAt: number;
+  /** who touched it last (a clinician id, "engine" or "rules") */
+  lastActor: string | null;
   notes: { id: number; author: string; authorName: string | null; text: string; t: number }[];
 }
 

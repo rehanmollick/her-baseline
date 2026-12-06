@@ -269,7 +269,7 @@ export function Worklist() {
                     {flagKindWord(f)}
                   </span>
                   <FlagStatus s={f.status} />
-                  {seenAt && f.updatedAt > seenAt && f.status !== "resolved" ? (
+                  {seenAt && f.updatedAt > seenAt && f.status !== "resolved" && f.lastActor !== sess?.clinician?.id ? (
                     <Changed />
                   ) : null}
                 </div>
@@ -315,7 +315,7 @@ export function Worklist() {
                 </span>
                 <span className="relative z-10 flex items-center gap-2">
                   <FlagStatus s={f.status} />
-                  {seenAt && f.updatedAt > seenAt && f.status !== "resolved" ? (
+                  {seenAt && f.updatedAt > seenAt && f.status !== "resolved" && f.lastActor !== sess?.clinician?.id ? (
                     <Changed />
                   ) : null}
                   {f.status === "new" ? (
