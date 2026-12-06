@@ -345,3 +345,20 @@ test("her sheets are dialogs: focus moves in, Escape closes, focus comes back", 
   await expect(card).toBeFocused();
   await ctx.close();
 });
+
+test("the worklist marks what changed since this nurse last looked", async ({ page, playwright, baseURL }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care");
+  const row = page.locator('[data-testid^="flag-"][data-status="new"]').first();
+  const id = (await row.getAttribute("data-testid"))!.replace("flag-", "");
+  await page.goto("/care/patients"); // she leaves the worklist: what she saw is recorded
+  await page.waitForTimeout(50);
+  // a colleague acts on one flag meanwhile
+  const other = await playwright.request.newContext({ baseURL });
+  await other.post("/api/session", { data: { role: "clinician", id: "srivera" } });
+  await other.post(`/api/flags/${id}`, { data: { action: "note", text: "Left her a voicemail" } });
+  await other.post(`/api/flags/${id}`, { data: { action: "acknowledge" } });
+  await page.goto("/care");
+  await expect(page.getByTestId(`flag-${id}`).locator('[data-testid="changed"]:visible')).toHaveCount(1);
+  await other.dispose();
+});
