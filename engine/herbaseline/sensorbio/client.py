@@ -42,6 +42,15 @@ class SensorBioError(RuntimeError):
         self.path = path
 
 
+def _retry_after(r: httpx.Response) -> float | None:
+    """The wait the API asks for (Retry-After, in seconds), capped at 30 s. None if absent or not a number."""
+    try:
+        v = float(r.headers.get("retry-after", ""))
+    except ValueError:
+        return None
+    return max(0.0, min(v, 30.0))
+
+
 class SensorBioClient:
     def __init__(self, api_key: str | None = None, base_url: str | None = None, timeout: float = 30.0):
         self._http = httpx.Client(
@@ -83,7 +92,7 @@ class SensorBioClient:
                 return r.json()
             if r.status_code in (429, 500, 502, 503, 504):
                 last = SensorBioError(r.status_code, path, r.text)
-                time.sleep(2.0 * (attempt + 1))
+                time.sleep(_retry_after(r) or 2.0 * (attempt + 1))
                 continue
             raise SensorBioError(r.status_code, path, r.text)
         raise last if last else SensorBioError(0, path)

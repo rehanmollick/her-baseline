@@ -48,3 +48,32 @@ def test_scrub_drops_identity_fields_and_replaces_ids(tmp_path, monkeypatch):
     assert "Someone" not in text and "@" not in text and "1990" not in text
     assert "user-bbb" not in text and "user-ccc" not in text
     assert out["id"] == "R-02" and out["goals"] == {"steps": 8000}
+
+
+def test_rate_limit_waits_as_long_as_the_api_asks(monkeypatch):
+    import httpx
+    from herbaseline.sensorbio import client as mod
+    seen = {"n": 0}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["n"] += 1
+        if seen["n"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "7"}, text="slow down")
+        return httpx.Response(200, json={"data": []})
+
+    slept: list[float] = []
+    monkeypatch.setattr(mod.time, "sleep", lambda s: slept.append(s))
+    c = SensorBioClient(api_key="k", base_url="https://example.invalid")
+    c._http = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://example.invalid")
+    assert c.get("/v1/sleep", user_id="u", date="2026-12-01") == {"data": []}
+    assert slept == [7.0]
+    assert [x["status"] for x in c.calls] == [429, 200]
+    c.close()
+
+
+def test_retry_after_is_capped_and_falls_back_to_backoff():
+    import httpx
+    from herbaseline.sensorbio.client import _retry_after
+    assert _retry_after(httpx.Response(429, headers={"Retry-After": "600"})) == 30.0
+    assert _retry_after(httpx.Response(429)) is None
+    assert _retry_after(httpx.Response(503, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"})) is None
