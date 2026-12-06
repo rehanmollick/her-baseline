@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Sun Dec 6, 5:52 AM CT
+- **Her sheets (night, message, why) are real dialogs:** announced as dialogs, focus moves in, Escape closes them, and focus returns to what opened them. axe can't see a closed sheet, so a keyboard e2e test covers this.
+- **The whole suite against the live URL:** 41 of 41, with 1 local-only test skipped. Totals: e2e 44, unit 55, engine 80.
+
 ## Sun Dec 6, 5:37 AM CT
 - **The worklist warns when the Sensor Bio integration itself is failing** (the last three pulls all failed): "Sensor Bio sync is failing since 5:35 AM (API key refused). Real bands' new nights are not arriving, so their quiet is not real." It links to System, and a unit test covers when it shows and clears.
 - **README** has a privacy and security section in one place.
