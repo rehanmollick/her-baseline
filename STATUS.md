@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Sun Dec 6, 4:18 AM CT: fixes from a regression review of tonight's diff
+It found no serious regressions. Fixed:
+- **Catch-up syncs:** when a band was offline and several nights arrive at once, only the newest acts live. The earlier ones are history (their own time, no push), so she's never pushed a check-in that a later night in the same batch closed. The test fails on the old code.
+- **A watch acknowledged before it became a check-in** stays out of her view. Care actions now record the flag's kind at that moment.
+- **Sweeps** are each guarded on their own and log failures.
+- **Overdue check-ins** no longer reset a flag the team has already acknowledged or called.
+- **Silence is checked on real bands only.** Simulated patients' nights come from the presenter, so they no longer fill the "no night" strip or get band nudges.
+- **Left alone (cosmetic):** fixed-24 h steps in charts and the postpartum day count can be an hour off on the two daylight-saving switch days. Database keys aren't affected.
+- **Tests:** e2e 39, unit 54, engine 80.
+
 ## Sun Dec 6, 4:04 AM CT
 - **Found by the live suite: a failed first seed left the wearer with 1 timeline event instead of 14.** A seed attempt stored R-01's nights, then failed before scoring them (most likely a cold Python worker on the free tier). The retry treated Dec 4 as "already seen", so the other 13 nights counted as older and were never acted on. Now only scored nights count as seen.
   - A test reproduces the stored-but-unscored state, and it fails on the old code.
