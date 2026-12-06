@@ -462,3 +462,10 @@ body:has([data-testid="tour"]) .tour-hide {
 }
 .hb-nudge-left { display: inline-block; animation: hb-nudge-l 1.2s ease-in-out infinite; }
 .hb-nudge-right { display: inline-block; animation: hb-nudge-r 1.2s ease-in-out infinite; }
+
+/* keyboard focus: one visible ring everywhere, never on mouse clicks */
+:where(a, button, input, select, textarea, [role="tab"], [role="switch"]):focus-visible {
+  outline: 2px solid #5b54d6;
+  outline-offset: 2px;
+  border-radius: inherit;
+}
