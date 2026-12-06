@@ -1,0 +1,97 @@
+"use client";
+
+// Turn on notifications for this phone (Web Push through the service worker), or, where the browser
+// cannot do push, a private ntfy topic. Then send a test.
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/client/api";
+
+function b64ToBytes(s: string): Uint8Array {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+type State = "checking" | "unsupported" | "denied" | "off" | "on";
+
+export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null; onTopic: (t: string | null) => void }) {
+  const [state, setState] = useState<State>("checking");
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState("unsupported");
+      if (Notification.permission === "denied") return setState("denied");
+      const reg = await navigator.serviceWorker.ready;
+      setState((await reg.pushManager.getSubscription()) ? "on" : "off");
+    })().catch(() => setState("unsupported"));
+  }, []);
+  const enable = async () => {
+    setMsg(null);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
+      const { publicKey } = await api<{ publicKey: string }>("/api/me/push");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) as BufferSource });
+      await api("/api/me/push", { body: sub.toJSON() });
+      setState("on");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "could not turn on");
+    }
+  };
+  const disable = async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      await api("/api/me/push", { method: "DELETE", body: { endpoint: sub.endpoint } });
+      await sub.unsubscribe();
+    }
+    setState("off");
+  };
+  const test = async () => {
+    setMsg("Sending…");
+    const r = await api<{ last: { via: string; ok: boolean } | null }>("/api/me/push/test", { body: {} });
+    setMsg(r.last?.ok ? `Sent by ${r.last.via === "webpush" ? "push" : "ntfy"}.` : "Nothing to send to yet. Turn something on above.");
+  };
+  return (
+    <div className="divide-y divide-black/[0.05] rounded-[22px] bg-white ring-1 ring-black/[0.05]" data-testid="notifications" data-state={state}>
+      <div className="flex items-center gap-4 px-4 py-3.5">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-medium">Push to this phone</span>
+          <span className="block text-[13px] text-muted">
+            {state === "on" ? "On. Check-ins and messages arrive here." : state === "denied" ? "Blocked in your browser settings." : state === "unsupported" ? "Install the app to your home screen first." : "Off"}
+          </span>
+        </span>
+        {state === "off" ? (
+          <button type="button" onClick={enable} className="h-9 cursor-pointer rounded-full bg-ink px-4 text-[14px] font-semibold text-white" data-testid="push-enable">
+            Turn on
+          </button>
+        ) : state === "on" ? (
+          <button type="button" onClick={disable} className="h-9 cursor-pointer rounded-full bg-black/[0.05] px-4 text-[14px] font-semibold" data-testid="push-disable">
+            Turn off
+          </button>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-4 px-4 py-3.5">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-medium">ntfy instead</span>
+          <span className="block break-all text-[13px] text-muted">{ntfyTopic ? `Subscribe to “${ntfyTopic}” in the ntfy app.` : "For phones without web push."}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => onTopic(ntfyTopic ? null : `herbaseline-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("")}`)}
+          className="h-9 cursor-pointer rounded-full bg-black/[0.05] px-4 text-[14px] font-semibold"
+          data-testid="ntfy-toggle"
+        >
+          {ntfyTopic ? "Stop" : "Set up"}
+        </button>
+      </div>
+      <div className="flex items-center justify-between px-4 py-3">
+        <button type="button" onClick={test} className="cursor-pointer text-[14px] font-semibold text-[#5b54d6]" data-testid="push-test">
+          Send a test notification
+        </button>
+        {msg ? <span className="text-[13px] text-muted" data-testid="push-msg">{msg}</span> : null}
+      </div>
+    </div>
+  );
+}

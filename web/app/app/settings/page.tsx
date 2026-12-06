@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
+import { Notifications } from "@/components/app/Notifications";
 import { api, useApi } from "@/lib/client/api";
 import { disconnectLive } from "@/lib/client/live";
 import { fmtShortDate } from "@/lib/format";
 
 interface S {
-  settings: { share_nights: boolean; share_mood: boolean; checkins: boolean; notifications: boolean; units: "F" | "C"; consented_at: number | null };
+  settings: { share_nights: boolean; share_mood: boolean; checkins: boolean; notifications: boolean; units: "F" | "C"; consented_at: number | null; ntfy_topic: string | null };
 }
 
 function Toggle({ on, onChange, label, sub, testid, locked }: { on: boolean; onChange: (v: boolean) => void; label: string; sub: string; testid: string; locked?: boolean }) {
@@ -80,6 +81,11 @@ export default function Settings() {
             )}
           </div>
           <p className="mt-2 px-1 text-[12px] text-muted">{s?.consented_at ? `Agreed ${fmtShortDate(s.consented_at)}.` : "Your choices save as you change them."} Not a medical device. In an emergency call 911.</p>
+        </section>
+
+        <section>
+          <div className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Notifications</div>
+          <Notifications ntfyTopic={s?.ntfy_topic ?? null} onTopic={(t) => set({ ntfy_topic: t })} />
         </section>
 
         <section>

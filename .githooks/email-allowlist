@@ -3,3 +3,4 @@
 @(2x|3x)\.(png|jpg)$
 ^developers@sensorbio\.com$
 ^abc@exmaple\.com$
+example\.invalid

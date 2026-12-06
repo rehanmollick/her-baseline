@@ -11,9 +11,11 @@ export interface Settings {
   notifications: boolean;
   units: "F" | "C";
   consented_at: number | null;
+  /** fallback when Web Push is not available: her private ntfy topic */
+  ntfy_topic: string | null;
 }
 
-const DEFAULTS: Settings = { share_nights: true, share_mood: true, checkins: true, notifications: true, units: "F", consented_at: null };
+const DEFAULTS: Settings = { share_nights: true, share_mood: true, checkins: true, notifications: true, units: "F", consented_at: null, ntfy_topic: null };
 
 function read(id: string): Settings {
   const raw = getMeta(`settings:${id}`);
@@ -33,6 +35,7 @@ export async function POST(req: NextRequest) {
     for (const k of ["share_nights", "share_mood", "checkins", "notifications"] as const) if (typeof patch[k] === "boolean") next[k] = patch[k];
     if (patch.units === "F" || patch.units === "C") next.units = patch.units;
     if (patch.consented_at) next.consented_at = Date.now();
+    if (patch.ntfy_topic === null || (typeof patch.ntfy_topic === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(patch.ntfy_topic))) next.ntfy_topic = patch.ntfy_topic;
     setMeta(`settings:${id}`, JSON.stringify(next));
     addEvent(id, Date.now(), "settings", "her", { changed: Object.keys(patch) });
     return { settings: next };

@@ -20,7 +20,7 @@ export default defineConfig({
   },
   webServer: {
     // its own database and simulator state, so tests never touch the working data
-    command: "rm -f ../data/test.db* ../data/sim/test-state.json; NEXT_DIST_DIR=.next-prod npx next build && HB_DB_PATH=../data/test.db HB_SIM_STATE=../data/sim/test-state.json HB_SYNC_HOURS=0 PORT=3100 NEXT_DIST_DIR=.next-prod npx next start -p 3100",
+    command: "rm -f ../data/test.db* ../data/sim/test-state.json; NEXT_DIST_DIR=.next-prod npx next build && HB_DB_PATH=../data/test.db HB_SIM_STATE=../data/sim/test-state.json HB_SYNC_HOURS=0 HB_NTFY_URL=http://127.0.0.1:3199 PORT=3100 NEXT_DIST_DIR=.next-prod npx next start -p 3100",
     url: "http://localhost:3100/",
     reuseExistingServer: true,
     timeout: 400_000,
