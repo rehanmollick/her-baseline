@@ -35,7 +35,7 @@ export default function Today() {
   const name = me.patient.kind === "sim" ? me.patient.name : null;
   const routed = me.flags.find((f) => f.kind === "routed" && f.status === "new");
   // no data is not "on your baseline": say we are waiting, and what to check
-  const silent = mode === "baseline" && !!last && now - last.t > 36 * 3600_000;
+  const silent = me.patient.kind === "real" && mode === "baseline" && !!last && now - last.t > 36 * 3600_000;
   const urgent = mode === "now" || mode === "emergency" || mode === "today";
   const why = routed && urgent ? callWhy(me, routed) : null;
   return (

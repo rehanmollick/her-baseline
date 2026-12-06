@@ -8,7 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { nightLabel } from "@/components/app/common";
 import { HeroChart } from "@/components/care/HeroChart";
-import { BandStatus } from "@/components/console/Band";
+import { BandStatus, NoNight } from "@/components/console/Band";
 import { CheckinList } from "@/components/console/CheckinList";
 import { FlagCard } from "@/components/console/FlagCard";
 import { SignalTab } from "@/components/console/SignalTab";
@@ -69,7 +69,8 @@ function Chart() {
             {p.kind === "sim" ? `${p.age} · ${p.line}${day !== null && day >= 0 ? ` · day ${day} after birth` : ""}` : p.line}
             {last ? ` · latest: ${nightLabel(last.date).replace("Night", "night")} · ${p.nights} nights` : ""}
           </div>
-          <div className="mt-1">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <NoNight last={last ? { date: last.date, t: last.t } : null} kind={p.kind} now={now} />
             <BandStatus device={p.device} now={now} kind={p.kind} />
           </div>
         </div>

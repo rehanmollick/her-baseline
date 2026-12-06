@@ -204,7 +204,7 @@ export function Cuff({ n, onSave, onBack, title }: { n: number; onSave: (sys: nu
         value={value}
         inputMode="numeric"
         autoComplete="off"
-        placeholder={which === "sys" ? "120" : "80"}
+        placeholder="–––"
         data-testid={which === "sys" ? "cuff-sys" : "cuff-dia"}
         onFocus={() => setField(which)}
         onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 3))}

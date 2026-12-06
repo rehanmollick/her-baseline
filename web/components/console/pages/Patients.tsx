@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ago, Card, Empty, KindChip, RowsSkeleton, StatusPill } from "@/components/console/ui";
 import { useNow } from "@/lib/client/now";
-import { BandStatus } from "@/components/console/Band";
+import { BandStatus, isSilent, NoNight } from "@/components/console/Band";
 import { SyncButton, SyncAllButton } from "@/components/console/Sync";
 import { nightLabel } from "@/components/app/common";
 import { useApi } from "@/lib/client/api";
@@ -92,7 +92,7 @@ export function Patients() {
                 </div>
                 <div className="flex items-baseline gap-3 text-[0.88rem]">
                   <span className="min-w-0 flex-1 truncate text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
-                  <span className="shrink-0 text-[0.8rem] text-muted">{p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
+                  <span className="shrink-0 text-[0.8rem] text-muted">{isSilent(p.last, p.kind, now) ? <NoNight last={p.last} kind={p.kind} now={now} compact /> : p.last ? nightLabel(p.last.date) : "No nights yet"}</span>
                 </div>
               </div>
               <div className="hidden xl:contents">
@@ -108,8 +108,8 @@ export function Patients() {
               </span>
               <span className="truncate text-[0.9rem] text-ink-2">{p.status.reason ?? (p.last ? "On her baseline" : "Waiting for her first nights")}</span>
               <span className="text-[0.82rem] text-muted">
-                {p.last ? nightLabel(p.last.date) : "No nights yet"}
-                {p.lastSync ? <span className="block text-[0.72rem]" data-testid="last-sync">synced {ago(p.lastSync.at, now)}</span> : null}
+                {isSilent(p.last, p.kind, now) ? <NoNight last={p.last} kind={p.kind} now={now} compact /> : p.last ? nightLabel(p.last.date) : "No nights yet"}
+                {p.lastSync ? <span className="block whitespace-nowrap text-[0.72rem]" data-testid="last-sync">API checked {ago(p.lastSync.at, now)}</span> : null}
                 <span className="block">
                   <BandStatus device={p.device} now={now} kind={p.kind} />
                 </span>

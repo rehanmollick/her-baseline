@@ -45,7 +45,7 @@ export default function Trends() {
   const days = Array.from({ length: 7 }, (_, i) => localDateKey(now - (6 - i) * 86400_000));
   return (
     <main data-testid="trends">
-      <Header eyebrow="Last 14 nights" title="Trends" />
+      <Header eyebrow={last && now && now - last.t > 36 * 3600_000 ? `Through the ${nightLabel(last.date).replace("Night", "night")}` : "Last 14 nights"} title="Trends" />
       <div className="mt-5 space-y-3 px-5">
         {SIGS.map((s) => {
           const sig = last?.result?.signals.find((x) => x.key === s.key);

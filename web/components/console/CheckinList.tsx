@@ -9,7 +9,7 @@ const KIND: Record<string, string> = { hypertensive: "Blood pressure", infection
 
 export function CheckinList({ checkins }: { checkins: CheckinView[] }) {
   const now = useNow();
-  if (!checkins.length) return <p className="py-10 text-center text-muted">The engine has not asked her anything.</p>;
+  if (!checkins.length) return <p className="py-10 text-center text-muted">No check-ins sent to her yet.</p>;
   return (
     <div className="space-y-3" data-testid="checkin-list">
       {checkins.map((c) => {

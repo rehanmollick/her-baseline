@@ -88,7 +88,7 @@ export function Notifications({ ntfyTopic, onTopic }: { ntfyTopic: string | null
       </div>
       <div className="flex items-center gap-4 px-4 py-3.5">
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-medium">ntfy instead</span>
+          <span className="block text-[16px] font-medium">Or use the ntfy app</span>
           <span className="block break-all text-[13px] text-muted">{ntfyTopic ? `Subscribe to “${ntfyTopic}” in the ntfy app.` : "For phones without web push."}</span>
         </span>
         <button

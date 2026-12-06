@@ -16,9 +16,9 @@ function text(e: EventView): string {
   switch (e.type) {
     case "night": {
       const label = (d.date ? nightLabel(String(d.date)) : "Night") + (d.late ? " (arrived late, not acted on)" : "");
-      if (!d.level) return `${label}: ${String(d.headline ?? "within her usual range").replace(/\.$/, "").toLowerCase()}`;
+      if (!d.level) return `${label}: ${lower1(String(d.headline ?? "within her usual range").replace(/\.$/, ""))}`;
       const grade = d.grade === "strong" ? "clear multi-signal change" : d.grade === "mild" ? "mild change" : Number(d.level) >= 2 ? "change" : "one signal, held";
-      return `${label}: ${grade} (level ${d.level}), ${String(d.reason ?? d.headline).replace(/^./, (c) => c.toLowerCase())}`;
+      return `${label}: ${grade} (level ${d.level}), ${lower1(String(d.reason ?? d.headline))}`;
     }
     case "watch_opened":
       return `Quiet watch opened: ${d.reason}`;
@@ -118,4 +118,9 @@ export function Timeline({ events, nights = [] }: { events: EventView[]; nights?
       ))}
     </div>
   );
+}
+
+/** Lower-case the first letter to run on from a colon, but never an acronym ("HRV", not "hRV"). */
+function lower1(s: string): string {
+  return /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 }

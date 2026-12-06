@@ -24,7 +24,7 @@ export default function Checkins() {
     <main data-testid="checkins">
       <Header eyebrow="Your answers and readings" title="Check-ins" />
       <div className="mt-5 space-y-2.5 px-5">
-        {me.checkins.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes." />}
+        {me.checkins.length ? null : <Empty title="No check-ins yet" sub="Your band asks only when your own normal changes. Readings you log show here too." />}
         {me.checkins.map((c) => {
           const chip = outcomeChip(c);
           const open = c.status === "open" || c.status === "waiting";
