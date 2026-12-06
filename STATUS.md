@@ -7,6 +7,8 @@ Newest first.
 - **Closed flags** keep their notes without a note box inviting more.
 - **Small phones:** the orb gives way on short screens, so her status, the reason and the Call button are all on the first screen at 320×568.
 - **README screenshots** come from the current build.
+- **Worklist "Assign to me"** in one click (e2e test).
+- **Front-end performance on the live free tier:** her app's first contentful paint is 0.66 s (TTFB 115 ms, 149 KB of JS); the console's is 0.32 s (180 KB of JS).
 - **Live suite:** 37 of 38 on the first run. The one failure was a test reading the first toast while the five-minute overdue sweep's toast arrived; the tests now look for their own toast. Totals: e2e 39, unit 54, engine 80.
 
 ## Sun Dec 6, 4:37 AM CT: second UX pass

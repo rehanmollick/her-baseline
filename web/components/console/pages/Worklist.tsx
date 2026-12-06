@@ -145,7 +145,22 @@ export function Worklist() {
                   </button>
                 ) : null}
               </span>
-              <span className="truncate text-[0.85rem] text-muted">{f.assigneeName ? (f.assignee === sess?.clinician?.id ? "You" : f.assigneeName) : "Unassigned"}</span>
+              {f.assigneeName || f.status === "resolved" || !sess?.clinician ? (
+                <span className="truncate text-[0.85rem] text-muted">{f.assigneeName ? (f.assignee === sess?.clinician?.id ? "You" : f.assigneeName) : "Unassigned"}</span>
+              ) : (
+                // one click to take it, without opening the chart
+                <button
+                  type="button"
+                  className="relative z-10 w-fit cursor-pointer rounded-full px-2.5 py-1 text-[0.82rem] font-medium text-[#5b54d6] ring-1 ring-[#5b54d6]/30 hover:bg-[#5b54d6]/[0.06]"
+                  data-testid={`take-${f.id}`}
+                  onClick={async () => {
+                    await api(`/api/flags/${f.id}`, { body: { action: "assign", to: sess.clinician!.id } }).catch((e: Error) => toast(`Not saved: ${e.message}`, { tone: "alert" }));
+                    reload();
+                  }}
+                >
+                  Assign to me
+                </button>
+              )}
               <span className="tnum text-[0.85rem] text-muted xl:text-right">{ago(f.openedAt)}</span>
               </div>
             </li>

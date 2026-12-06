@@ -300,3 +300,14 @@ test("after an account switch on the same phone, the offline copy is never the l
   await ctx.setOffline(false);
   await ctx.close();
 });
+
+test("a nurse takes a flag from the worklist in one click", async ({ page }) => {
+  await signIn(page, "clinician", "jlee");
+  await page.goto("/care");
+  const take = page.locator('[data-testid^="take-"]').first();
+  const id = (await take.getAttribute("data-testid"))!.replace("take-", "");
+  await take.click();
+  await expect(page.getByTestId(`flag-${id}`)).toContainText("You");
+  await page.getByTestId("tab-mine").click();
+  await expect(page.getByTestId(`flag-${id}`)).toBeVisible();
+});
