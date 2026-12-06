@@ -36,7 +36,7 @@ export function Shell({ children, onBack, footer, step }: { children: ReactNode;
 export function BigButton({ children, onClick, tone = "ink", testid, disabled }: { children: ReactNode; onClick: () => void; tone?: "ink" | "rose" | "honey" | "soft" | "white"; testid?: string; disabled?: boolean }) {
   const bg = {
     ink: "bg-ink text-white",
-    rose: "bg-[#e5484d] text-white shadow-[0_14px_30px_-12px_rgba(229,72,77,0.7)]",
+    rose: "bg-[#cf3238] text-white shadow-[0_14px_30px_-12px_rgba(207,50,56,0.7)]",
     honey: "bg-[#16171a] text-white",
     soft: "bg-black/[0.05] text-ink",
     white: "bg-white text-ink",
@@ -272,7 +272,7 @@ export function Calling({ who, onEnd, number }: { who: "care" | "911"; onEnd: ()
       <div className="font-title mt-6 text-[34px]">{who === "911" ? "911" : "Your care line"}</div>
       <div className="tnum mt-1 text-[16px] text-white/60">{dial ? `Calling ${dial}` : "Your clinic has not added its care line yet."}</div>
       {!dial ? <div className="mt-2 max-w-[280px] text-[14px] text-white/45">Use the number on your discharge papers. If you feel very unwell, call 911.</div> : null}
-      <button type="button" onClick={onEnd} aria-label="Back" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#e5484d]">
+      <button type="button" onClick={onEnd} aria-label="Back" className="mt-auto grid h-[74px] w-[74px] cursor-pointer place-items-center rounded-full bg-[#cf3238]">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" className="rotate-[135deg]">
           <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" />
         </svg>

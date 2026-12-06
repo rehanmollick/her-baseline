@@ -9,7 +9,7 @@ import { Why } from "./Why";
 import { fmtShortDate, fmtTime, localDateKey } from "@/lib/format";
 import type { EventView } from "@/lib/client/types";
 
-const DOT: Record<string, string> = { engine: "#80848c", rules: "#e5484d", her: "#3fa37c" };
+const DOT: Record<string, string> = { engine: "#63676e", rules: "#cf3238", her: "#3fa37c" };
 
 function text(e: EventView): string {
   const d = e.data ?? {};

@@ -8,7 +8,7 @@ import type { Night } from "@/lib/types";
 import { useNow } from "@/lib/client/now";
 
 const SIGS = [
-  { key: "hr", label: "Sleeping heart rate", unit: "bpm", d: 0, color: "#e5484d" },
+  { key: "hr", label: "Sleeping heart rate", unit: "bpm", d: 0, color: "#cf3238" },
   { key: "resp", label: "Breathing", unit: "/min", d: 1, color: "#1f9e86" },
   { key: "temp", label: "Skin temperature", unit: "°C", d: 1, color: "#d68a00" },
   { key: "hrv", label: "Heart rate variability", unit: "ms", d: 0, color: "#6f66e0" },

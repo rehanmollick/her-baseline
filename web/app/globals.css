@@ -9,7 +9,7 @@
   --surface-2: #faf9f6;
   --ink: #16171a;
   --ink-2: #3d4047;
-  --muted: #80848c;
+  --muted: #63676e; /* 4.5:1 or better on every background we use (WCAG AA) */
   --hairline: #ebe9e3;
   --hairline-strong: #d9d6ce;
   --accent: #5b54d6;
@@ -28,7 +28,7 @@
   --l2-solid: #ec7a45;
   --l3-fg: #b4232b;
   --l3-bg: #fce4e5;
-  --l3-solid: #e5484d;
+  --l3-solid: #cf3238;
 
   /* the dark hero surfaces */
   --night: #111216;

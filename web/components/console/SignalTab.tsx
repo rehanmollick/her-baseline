@@ -92,7 +92,7 @@ function Panel({
         <h3 className="text-[0.95rem] font-semibold text-white/90">{title}</h3>
         {right}
       </div>
-      <p className="mt-0.5 text-[0.8rem] text-white/45">{caption}</p>
+      <p className="mt-0.5 text-[0.8rem] text-white/55">{caption}</p>
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -483,7 +483,7 @@ function AgreementPanel({ a }: { a: Agreement }) {
         className="tnum mt-3 w-full text-[0.8rem]"
         data-testid="hr-validation"
       >
-        <thead className="text-white/40">
+        <thead className="text-white/55">
           <tr>
             <th className="py-1 text-left font-medium">Night</th>
             <th className="py-1 text-right font-medium">
@@ -594,7 +594,7 @@ export function SignalTab({
         <Stat v={t.beats_detected.toLocaleString()} label="beats detected" />
         <Stat v={t.beats_kept.toLocaleString()} label="clean beats kept" />
         <Stat v={String(t.nights_analyzed)} label="nights analyzed" />
-        <div className="col-span-2 max-w-[360px] text-[0.78rem] text-white/45 lg:ml-auto">
+        <div className="col-span-2 max-w-[360px] text-[0.78rem] text-white/55 lg:ml-auto">
           {lab.source}. Pipeline: engine/herbaseline/ppg. Ran in {t.seconds}s on
           this machine.
         </div>
@@ -615,6 +615,8 @@ export function SignalTab({
           <button
             key={n.date}
             type="button"
+            role="tab"
+            aria-selected={n.date === night.date}
             onClick={() => setPick(n.date)}
             className={`cursor-pointer rounded-full px-3 py-1 text-[0.8rem] font-medium ring-1 ${n.date === night.date ? "bg-ink text-white ring-ink" : "bg-white text-ink-2 ring-black/[0.08]"}`}
             data-testid={`night-${n.date}`}
@@ -647,7 +649,7 @@ export function SignalTab({
                 className="tnum mt-3 w-full text-[0.8rem]"
                 data-testid="shape-features"
               >
-                <thead className="text-white/40">
+                <thead className="text-white/55">
                   <tr>
                     <th className="py-1 text-left font-medium">
                       Shape feature
@@ -720,7 +722,7 @@ export function SignalTab({
                     {night.channels[c].kept.toLocaleString()} of{" "}
                     {night.channels[c].detected.toLocaleString()}
                     {night.channels[c].pulse_pct !== null ? (
-                      <span className="text-white/45">
+                      <span className="text-white/55">
                         {" "}
                         · pulse {night.channels[c].pulse_pct!.toFixed(2)}% of DC
                       </span>

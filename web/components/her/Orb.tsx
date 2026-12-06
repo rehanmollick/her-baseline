@@ -8,7 +8,7 @@ const TONES: Record<OrbTone, { a: string; b: string; c: string; glow: string }> 
   baseline: { a: "#d9f3e6", b: "#7fcaa7", c: "#2f8f69", glow: "rgba(63,163,124,0.35)" },
   checkin: { a: "#ffe9d6", b: "#f7b184", c: "#e2683a", glow: "rgba(236,122,69,0.35)" },
   today: { a: "#fff0cf", b: "#f3be62", c: "#d9892a", glow: "rgba(226,163,54,0.38)" },
-  now: { a: "#ffdfe0", b: "#f28a8e", c: "#d3343a", glow: "rgba(229,72,77,0.42)" },
+  now: { a: "#ffdfe0", b: "#f28a8e", c: "#d3343a", glow: "rgba(207,50,56,0.42)" },
   care: { a: "#e9e7ff", b: "#a9a3f2", c: "#5b54d6", glow: "rgba(91,84,214,0.35)" },
 };
 

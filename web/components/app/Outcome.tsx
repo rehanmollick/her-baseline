@@ -25,7 +25,7 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null 
     <div className={`flex min-h-[100dvh] flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+40px)] ${bg}`} data-testid="result" data-outcome={mode}>
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         {urgent ? (
-          <span className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#e5484d] text-white" style={{ color: "#e5484d" }}>
+          <span className="relative grid h-[120px] w-[120px] place-items-center rounded-full bg-[#cf3238] text-white" style={{ color: "#cf3238" }}>
             <span className="hb-pulse absolute inset-0 rounded-full" />
             <span className="relative text-white">
               <PhoneIcon size={44} />

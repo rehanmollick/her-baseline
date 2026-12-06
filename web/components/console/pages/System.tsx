@@ -21,7 +21,7 @@ function Stat({ v, label, ok }: { v: string; label: string; ok?: boolean }) {
   return (
     <div>
       <div className="tnum flex items-center gap-2 text-[1.4rem] font-semibold leading-none">
-        {ok !== undefined ? <span className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-[#3fa37c]" : "bg-[#e5484d]"}`} /> : null}
+        {ok !== undefined ? <span className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-[#3fa37c]" : "bg-[#cf3238]"}`} /> : null}
         {v}
       </div>
       <div className="mt-1 text-[0.78rem] text-muted">{label}</div>

@@ -10,7 +10,7 @@ import { fmtTime, localDateKey } from "@/lib/format";
 import type { DailyEvent, Night } from "@/lib/types";
 
 export const MOODS = [
-  { v: 1, label: "Rough", color: "#e5484d" },
+  { v: 1, label: "Rough", color: "#cf3238" },
   { v: 2, label: "Low", color: "#ec7a45" },
   { v: 3, label: "Okay", color: "#e2a336" },
   { v: 4, label: "Good", color: "#7fbf6a" },

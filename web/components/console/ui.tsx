@@ -9,7 +9,7 @@ export const TONE: Record<string, { solid: string; soft: string; fg: string }> =
   "0": { solid: "#3fa37c", soft: "#e7f3ec", fg: "#23704f" },
   "1": { solid: "#e2a336", soft: "#fbf0d9", fg: "#8a5a00" },
   "2": { solid: "#ec7a45", soft: "#fde8dc", fg: "#a3441a" },
-  "3": { solid: "#e5484d", soft: "#fce4e5", fg: "#b4232b" },
+  "3": { solid: "#cf3238", soft: "#fce4e5", fg: "#b4232b" },
   care: { solid: "#5b54d6", soft: "#eeedfb", fg: "#3f39b0" },
   calm: { solid: "#d6b36a", soft: "#f5f3ee", fg: "#6f6556" },
 };
@@ -63,7 +63,7 @@ export function flagKindWord(f: Pick<FlagView, "kind" | "urgency">): string {
 }
 
 export function flagTone(f: Pick<FlagView, "kind" | "urgency">): string {
-  return f.kind === "routed" ? "#e5484d" : f.kind === "checkin" ? "#ec7a45" : "#e2a336";
+  return f.kind === "routed" ? "#cf3238" : f.kind === "checkin" ? "#ec7a45" : "#e2a336";
 }
 
 export function ago(t: number, now = Date.now()): string {

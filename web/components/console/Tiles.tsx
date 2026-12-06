@@ -65,7 +65,7 @@ export function Tiles({ nights, threshold }: { nights: Night[]; threshold?: numb
               {s.key === "pulse" ? `drift ${v.toFixed(1)} · from raw PPG` : `${v.toFixed(meta.digits)} ${meta.unit.replace("breaths/min", "/min")}`}
               {sig && s.key !== "pulse" ? ` · usually ${sig.usual_low.toFixed(meta.digits)}–${sig.usual_high.toFixed(meta.digits)}` : ""}
             </div>
-            <Spark values={recent.map((n) => valueOf(n, s.key))} band={sig ? [sig.usual_low, sig.usual_high] : null} color={worse ? "#e5484d" : "#16171a"} />
+            <Spark values={recent.map((n) => valueOf(n, s.key))} band={sig ? [sig.usual_low, sig.usual_high] : null} color={worse ? "#cf3238" : "#16171a"} />
           </div>
         );
       })}
