@@ -16,7 +16,8 @@ Newest first.
 **5–8:**
 - `docs/devpost.md` (599 words), `docs/pitch.md` and `docs/demo-path.md` are written; the README is updated.
 - The number guard now scores the seed with the current engine.
-- Deployed. Live suite 45 passed (1 local-only skip); local e2e 47, vitest 66, pytest 87; CI green.
+- Deployed. Live suite 45 passed (1 local-only skip); local e2e 47, vitest 66, pytest 88.
+- CI was red for four pushes (the new real-wearer drift test failed where there is no raw cache) and is green again since fc0c999. That test now skips without a cache, and a new one checks the shipped seed everywhere.
 
 **Not done, on purpose:** the legacy offline artifacts (`index.json`, scripted S-* stories, `state_vectors`) were not rebuilt. Their scripted care times are fixed clock times that no longer line up with the simulator's night times since last night's real-time stepping fix. Neither app reads them.
 
