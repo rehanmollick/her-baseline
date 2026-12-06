@@ -13,7 +13,7 @@ function outcomeChip(c: CheckinView): { text: string; cls: string } {
   if (c.status === "waiting") return { text: "Needs a reading", cls: "bg-[#fde8dc] text-[#a3441a]" };
   if (c.status === "reassured") return { text: "All clear", cls: "bg-[#e7f3ec] text-[#23704f]" };
   if (c.status === "expired") return { text: "Closed", cls: "bg-black/[0.05] text-muted" };
-  const u = c.outcome?.emergency_first ? "Call 911" : c.outcome?.urgency === "now" ? "Called now" : "Call today";
+  const u = c.outcome?.emergency_first ? "Call 911" : c.outcome?.urgency === "now" ? "Call now" : "Call today";
   return { text: u, cls: "bg-[#fce4e5] text-[#b4232b]" };
 }
 

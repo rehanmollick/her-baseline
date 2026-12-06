@@ -78,7 +78,9 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
             <div>
               <dt className="inline text-muted">Rule: </dt>
-              <dd className="inline" data-testid="why-rule">{r.rule}</dd>
+              <dd className="inline" data-testid="why-rule">
+                {r.pattern && r.level >= 1 && !["mild", "strong"].includes(r.grade) && r.pattern_evidence?.length ? `pattern rule (${r.pattern.replace("_", " ")}): ${r.pattern_evidence.join("; ")}` : r.rule}
+              </dd>
             </div>
             <div>
               <dt className="inline text-muted">Systems agreeing: </dt>
