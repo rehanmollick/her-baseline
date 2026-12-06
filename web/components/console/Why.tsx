@@ -9,6 +9,10 @@ import { RULES } from "@/lib/rules";
 import type { CheckinView, FlagView } from "@/lib/client/types";
 import type { Night } from "@/lib/types";
 
+// clinical precision: whole beats, breaths to a tenth, temperature to a tenth
+const DIGITS: Record<string, number> = { hr: 0, hrv: 0, resp: 1, temp: 1, spo2: 0 };
+const fix = (key: string, v: number) => (typeof v === "number" ? v.toFixed(DIGITS[key] ?? 1) : v);
+
 const SYS: Record<string, string> = { hr: "heart", hrv: "heart", resp: "breathing", temp: "temperature", spo2: "oxygen" };
 
 export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; routing?: Record<string, unknown> | null }) {
@@ -23,8 +27,33 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
   const yes = spec && checkin?.answers ? spec.questions.filter((q) => checkin.answers![q.id]) : [];
   return (
     <div className="space-y-4 text-[0.88rem]" data-testid="why-panel">
+      {checkin && (checkin.answers || checkin.readings.length) ? (
+        <div className="rounded-xl bg-[#f6f5f1] px-4 py-3" data-testid="why-answers">
+          <div className="font-semibold">What she reported</div>
+          <ul className="mt-1.5 space-y-0.5 text-ink-2">
+            {yes.map((q) => (
+              <li key={q.id}>Yes: {q.text}</li>
+            ))}
+            {checkin.answers && !yes.length ? <li>No to every question{checkin.quick === "rough_night" ? " (one tap: rough night, she's fine)" : ""}</li> : null}
+            {checkin.readings.map((x, i) => (
+              <li key={i} className="tnum">
+                Cuff {x.systolic}/{x.diastolic}
+              </li>
+            ))}
+            {checkin.temperatureC ? <li className="tnum">Thermometer {checkin.temperatureC.toFixed(1)} °C</li> : null}
+          </ul>
+          {checkin.outcome?.route ? (
+            <p className="mt-2">
+              <span className="text-muted">Rule outcome: </span>
+              {checkin.outcome.route}
+            </p>
+          ) : null}
+          {checkin.outcome?.criterion ? <p className="mt-0.5 text-[0.8rem] text-muted">{checkin.outcome.criterion}</p> : null}
+        </div>
+      ) : null}
       {r ? (
         <div>
+          <div className="mb-1 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-muted">What the band saw</div>
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-semibold">{night ? nightLabel(night.date) : ""} · {r.headline}</span>
             <span className="tnum text-muted">score {r.score} · grade {r.grade} · level {r.level}</span>
@@ -36,11 +65,11 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{s.label}</span>
                   <span style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
-                    {Math.abs(s.z).toFixed(2)} σ {s.value >= s.baseline_median ? "above" : "below"}
+                    {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                   </span>
                 </div>
                 <div className="text-[0.82rem] text-ink-2">
-                  {s.value} {s.unit.replace("breaths/min", "/min")} · usual {s.usual_low}–{s.usual_high}
+                  {fix(s.key, s.value)} {s.unit.replace("breaths/min", "/min")} · usual {fix(s.key, s.usual_low)}–{fix(s.key, s.usual_high)}
                 </div>
               </li>
             ))}
@@ -75,14 +104,14 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                     <tr key={s.key} data-signal={s.key}>
                       <td className="py-1.5 pr-3 font-medium">{s.label}</td>
                       <td className="py-1.5 pr-3">
-                        {s.value} {s.unit.replace("breaths/min", "/min")}
+                        {fix(s.key, s.value)} {s.unit.replace("breaths/min", "/min")}
                       </td>
                       <td className="py-1.5 pr-3 text-ink-2">
-                        {s.baseline_median} ({s.usual_low}–{s.usual_high}){b ? <span className="text-muted"> · {b.n} nights</span> : null}
+                        {fix(s.key, s.baseline_median)} ({fix(s.key, s.usual_low)}–{fix(s.key, s.usual_high)}){b ? <span className="text-muted"> · {b.n} nights</span> : null}
                       </td>
                       <td className="py-1.5 pr-3" style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
                         {/* z is scored in the direction that matters (lower HRV and oxygen count as off); say which way it went */}
-                        {Math.abs(s.z).toFixed(2)} σ {s.value >= s.baseline_median ? "above" : "below"}
+                        {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                       </td>
                       <td className="py-1.5 text-ink-2">{counts}</td>
                     </tr>
@@ -130,30 +159,6 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
               <dd className="inline">{r.level_reason}</dd>
             </div>
           </dl>
-        </div>
-      ) : null}
-      {checkin && (checkin.answers || checkin.readings.length) ? (
-        <div className="rounded-xl bg-[#f6f5f1] px-4 py-3" data-testid="why-answers">
-          <div className="font-semibold">What she reported</div>
-          <ul className="mt-1.5 space-y-0.5 text-ink-2">
-            {yes.map((q) => (
-              <li key={q.id}>Yes: {q.text}</li>
-            ))}
-            {checkin.answers && !yes.length ? <li>No to every question{checkin.quick === "rough_night" ? " (one tap: rough night, she's fine)" : ""}</li> : null}
-            {checkin.readings.map((x, i) => (
-              <li key={i} className="tnum">
-                Cuff {x.systolic}/{x.diastolic}
-              </li>
-            ))}
-            {checkin.temperatureC ? <li className="tnum">Thermometer {checkin.temperatureC.toFixed(1)} °C</li> : null}
-          </ul>
-          {checkin.outcome?.route ? (
-            <p className="mt-2">
-              <span className="text-muted">Rule outcome: </span>
-              {checkin.outcome.route}
-            </p>
-          ) : null}
-          {checkin.outcome?.criterion ? <p className="mt-0.5 text-[0.8rem] text-muted">{checkin.outcome.criterion}</p> : null}
         </div>
       ) : null}
       {routing && !checkin ? (
