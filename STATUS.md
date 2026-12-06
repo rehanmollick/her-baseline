@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Sun Dec 6, 8:55 AM CT
+- **The worklist badge** counts messages waiting for a reply as well as new flags.
+- **"Changed" markers** skip a nurse's own actions: each flag now carries who touched it last, which her view never sees.
+- **On a phone, every unassigned worklist row has "Assign to me".**
+- **Proof screenshots** were regenerated from the current build.
+
 ## Sun Dec 6, 8:42 AM CT: overnight summary
 **Where it stands:** items A to H are done and deployed at https://her-baseline.onrender.com.
 - Proof is in `qa/screens/proof/` (an index maps each item to its screenshots and tests).
