@@ -47,6 +47,7 @@ function Chart() {
   const shared = data.events.filter((e) => e.type === "mood" || e.type === "message" || (e.type === "reading" && !e.data?.checkin)).slice(0, 8);
   const nightOf = (date: string | null) => (date ? data.nights.find((n) => n.date === date) ?? null : null);
   const ckOf = (cid: number | null) => (cid ? data.checkins.find((c) => c.id === cid) ?? null : null);
+  const routingOf = (fid: number) => data.events.find((e) => e.type === "routed" && e.data?.flag === fid)?.data ?? null;
   return (
     <main className="mx-auto max-w-[1180px] px-5 pb-16 pt-6 sm:px-8" data-testid="patient-chart" data-status={p.status.key}>
       <Link href="/care/patients" className="text-[0.85rem] font-medium text-muted no-underline hover:text-ink">
@@ -81,7 +82,7 @@ function Chart() {
       {tab === "overview" ? (
         <div className="mt-5 space-y-5">
           {open.map((f) => (
-            <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
+            <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} routing={routingOf(f.id)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
           ))}
           {!open.length ? (
             <div className="rounded-[18px] bg-[#e7f3ec] px-5 py-4 text-[0.95rem] text-[#23704f]" data-testid="no-open-flags">
@@ -116,7 +117,7 @@ function Chart() {
               <div className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted">Recently closed</div>
               <div className="space-y-3">
                 {closed.map((f) => (
-                  <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
+                  <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} routing={routingOf(f.id)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
                 ))}
               </div>
             </section>

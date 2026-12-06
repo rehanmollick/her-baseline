@@ -17,7 +17,7 @@ const CLIN = [
   { id: "apatel", name: "Asha Patel" },
 ];
 
-export function FlagCard({ flag, night, checkin, threshold, highlight, onChange }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; highlight?: boolean; onChange: () => void }) {
+export function FlagCard({ flag, night, checkin, threshold, highlight, onChange, routing }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; highlight?: boolean; onChange: () => void; routing?: Record<string, unknown> | null }) {
   const [why, setWhy] = useState(flag.kind !== "watch" || Boolean(highlight));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -87,7 +87,7 @@ export function FlagCard({ flag, night, checkin, threshold, highlight, onChange 
         </button>
         {why ? (
           <div className="mt-2 border-t border-black/[0.05] pt-3">
-            <Why flag={flag} night={night} checkin={checkin} threshold={threshold} />
+            <Why flag={flag} night={night} checkin={checkin} threshold={threshold} routing={routing} />
           </div>
         ) : null}
         {flag.notes.length ? (

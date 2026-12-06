@@ -11,7 +11,7 @@ import type { Night } from "@/lib/types";
 
 const SYS: Record<string, string> = { hr: "heart", hrv: "heart", resp: "breathing", temp: "temperature", spo2: "oxygen" };
 
-export function Why({ flag, night, checkin, threshold }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number }) {
+export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; routing?: Record<string, unknown> | null }) {
   const r = night?.result;
   const strongSystems = new Set((r?.signals ?? []).filter((s) => s.z >= 1.5).map((s) => SYS[s.key] ?? s.key));
   const anySystems = new Set((r?.signals ?? []).filter((s) => s.z >= 1).map((s) => SYS[s.key] ?? s.key));
@@ -127,7 +127,26 @@ export function Why({ flag, night, checkin, threshold }: { flag: FlagView; night
           {checkin.outcome?.criterion ? <p className="mt-0.5 text-[0.8rem] text-muted">{checkin.outcome.criterion}</p> : null}
         </div>
       ) : null}
-      {!r && !checkin ? <p className="text-muted">{flag.reason}</p> : null}
+      {routing && !checkin ? (
+        <div className="rounded-xl bg-[#f6f5f1] px-4 py-3" data-testid="why-routing">
+          <div className="font-semibold">{routing.self_logged ? "Readings she logged on her own" : "Rule outcome"}</div>
+          <ul className="tnum mt-1.5 space-y-0.5 text-ink-2">
+            {((routing.readings as { systolic: number; diastolic: number }[] | undefined) ?? []).map((x, i) => (
+              <li key={i}>
+                Cuff {x.systolic}/{x.diastolic}
+              </li>
+            ))}
+            {routing.heart_rate ? <li>Pulse {String(routing.heart_rate)} bpm</li> : null}
+          </ul>
+          <p className="mt-2">
+            <span className="text-muted">Rule outcome: </span>
+            {String(routing.route ?? "")}
+            {routing.escalated ? " (escalated an open flag)" : ""}
+          </p>
+          {routing.criterion ? <p className="mt-0.5 text-[0.8rem] text-muted">{String(routing.criterion)}</p> : null}
+        </div>
+      ) : null}
+      {!r && !checkin && !routing ? <p className="text-muted">{flag.reason}</p> : null}
     </div>
   );
 }
