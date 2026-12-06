@@ -8,6 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { nightLabel } from "@/components/app/common";
 import { HeroChart } from "@/components/care/HeroChart";
+import { BandSaw } from "@/components/console/BandSaw";
 import { BandStatus, NoNight } from "@/components/console/Band";
 import { CheckinList } from "@/components/console/CheckinList";
 import { FlagCard } from "@/components/console/FlagCard";
@@ -96,6 +97,7 @@ function Chart() {
 
       {tab === "overview" ? (
         <div className="mt-5 space-y-5">
+          <BandSaw nights={data.nights} />
           {open.map((f) => (
             <FlagCard key={f.id} flag={f} night={nightOf(f.nightDate)} checkin={ckOf(f.checkinId)} routing={routingOf(f.id)} threshold={index?.pulse_threshold} highlight={focus === f.id} onChange={reload} />
           ))}

@@ -48,7 +48,7 @@ export function Tiles({ nights, threshold }: { nights: Night[]; threshold?: numb
   const recent = nights.slice(-7);
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="tiles">
-      {four.map((s) => {
+      {four.map((s, i) => {
         const v = valueOf(night, s.key)!;
         const z = devOf(night, s.key) ?? 0;
         const sig = night.result.signals.find((x) => x.key === s.key);
@@ -56,7 +56,8 @@ export function Tiles({ nights, threshold }: { nights: Night[]; threshold?: numb
         const worse = s.key === "pulse" ? Boolean(night.pulse_screen_positive) : sig?.direction === "worse";
         const up = s.key === "pulse" ? z > 0 : (sig?.delta ?? 0) > 0;
         return (
-          <div key={s.key} className="rounded-[16px] bg-white px-4 pb-3 pt-3.5 ring-1 ring-[#5d2d4c]/[0.06]" data-moved={worse ? "1" : "0"}>
+          // a signal that left her usual lights up, one after another, so the eye follows the build-up
+          <div key={`${s.key}-${night.date}`} className={`rounded-[16px] px-4 pb-3 pt-3.5 ${worse ? "hb-rise bg-[#fbf3e4] ring-2 ring-[#c9963f]" : "bg-white ring-1 ring-[#5d2d4c]/[0.06]"}`} style={worse ? { animationDelay: `${i * 300}ms` } : undefined} data-moved={worse ? "1" : "0"}>
             <div className="text-[0.8rem] font-medium text-muted">{s.key === "pulse" ? "Pulse shape" : meta.label.replace("Sleeping heart rate", "Sleeping HR").replace("Heart rate variability", "HRV")}</div>
             <div className="mt-1 text-[1.15rem] font-semibold leading-tight" style={{ color: worse ? "#a53b43" : "#2d1d2c" }} data-testid={`tile-words-${s.key}`}>
               {plainDev(s.key, z, up, threshold)}

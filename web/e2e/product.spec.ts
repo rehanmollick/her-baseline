@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { scenarioToCheckin, signIn } from "./helpers";
+import { presenter, scenarioToCheckin, signIn } from "./helpers";
 
 test("ingest refuses anything without the service token", async ({ request }) => {
   const r = await request.post("/api/ingest", { data: { patient: "S-02", source: "simulator", nights: [{ date: "2026-12-01", end_ms: 1 }] } });
@@ -344,6 +344,9 @@ test("Today asks her to turn on notifications until a check-in can reach her", a
 test("her sheets are dialogs: focus moves in, Escape closes, focus comes back", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
+  // the night card is on her calm home: put Priya back on her baseline first (earlier tests move her off it)
+  await signIn(page, "clinician", "jlee");
+  await presenter(page.request, { op: "reset" });
   await signIn(page, "mother", "S-01");
   await page.goto("/app");
   const card = page.getByTestId("last-night");
