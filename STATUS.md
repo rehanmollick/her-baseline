@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Sun Dec 6, 1:51 AM CT
+- **Consent is enforced, not just stored.** Before, two of the three toggles changed nothing.
+  - **Check-ins off:** the band never asks her. A level-2 change becomes a check-in flag for the care team ("she has check-ins off: reach out"), logged on the timeline, without stacking.
+  - **Mood sharing off** (now "Share my daily mood"): her mood is kept for her own Trends, never shown in the chart, and never published to the console.
+  - Messages always reach the team, since sending one is an explicit act.
+  - Settings live in one module (`lib/server/settings.ts`).
+  - Unit and e2e tests cover both.
+- **Download my data** in Settings: her whole record as JSON (nights with the engine's verdict, check-ins, readings, moods, messages), built from her own view, so nothing care-team-only. Tested, including that no watches or notes leak.
+- **Tests:** e2e 31, unit 37, engine 75.
+
 ## Sun Dec 6, 1:44 AM CT
 - **Check-ins tab:** each check-in says why it was sent ("Sent because: …"), and an unanswered one past due reads "No answer for 14 h: reach out", matching the flag card. The overdue rule is computed on the server, the same one the sweep uses.
 - **Live stream:**
