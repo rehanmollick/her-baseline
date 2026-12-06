@@ -63,8 +63,9 @@ test("the care team acknowledges, calls and resolves; her phone shows each", asy
   await card.getByTestId("called").click();
   await card.getByTestId("resolve").click();
   await expect(phone.getByTestId("today")).toHaveAttribute("data-mode", "closed", { timeout: 1000 });
-  // the worklist keeps the history
+  // the worklist keeps the history, and how fast the team responded
   await care.goto("/care");
+  await expect(care.getByTestId("response-time")).toContainText("to acknowledge");
   await care.getByTestId("tab-all").click();
   await expect(care.locator('[data-patient="S-02"][data-status="resolved"]').first()).toBeVisible();
   await close();

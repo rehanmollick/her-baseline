@@ -238,3 +238,14 @@ export function motherView(id: string) {
     events: full.events.filter((e) => !hide.has(e.type) && !(e.type === "resolved" && e.actor === "engine")),
   };
 }
+
+/** How fast the care team acknowledges a flag that needs a call, over the last 7 days. */
+export function responseStats(now = Date.now()): { routed: number; acknowledged: number; median_minutes: number | null } {
+  const since = now - 7 * 86400_000;
+  const routed = db().prepare("SELECT json_extract(data, '$.flag') AS flag, MIN(t) AS t FROM events WHERE type = 'routed' AND t >= ? AND json_extract(data, '$.flag') IS NOT NULL GROUP BY flag").all(since) as { flag: number; t: number }[];
+  const ack = db().prepare("SELECT json_extract(data, '$.flag') AS flag, MIN(t) AS t FROM events WHERE type = 'acknowledged' AND t >= ? GROUP BY flag").all(since) as { flag: number; t: number }[];
+  const ackBy = new Map(ack.map((a) => [a.flag, a.t]));
+  const waits = routed.filter((r) => ackBy.has(r.flag)).map((r) => (ackBy.get(r.flag)! - r.t) / 60_000).sort((a, b) => a - b);
+  const median = waits.length ? waits[Math.floor(waits.length / 2)] : null;
+  return { routed: routed.length, acknowledged: waits.length, median_minutes: median === null ? null : Math.round(median * 10) / 10 };
+}

@@ -15,7 +15,7 @@ export function Worklist() {
   const [tab, setTab] = useState<Tab>("open");
   const [kind, setKind] = useState<"all" | "routed" | "checkin" | "watch">("all");
   const url = tab === "all" ? "/api/flags?status=all" : tab === "mine" ? "/api/flags?mine=1" : "/api/flags";
-  const { data, loading, reload } = useApi<{ flags: FlagView[] }>(url);
+  const { data, loading, reload } = useApi<{ flags: FlagView[]; response: { routed: number; acknowledged: number; median_minutes: number | null } }>(url);
   const { data: sess } = useApi<{ clinician: Session | null }>("/api/session", { live: false });
   const rows = (data?.flags ?? []).filter((f) => kind === "all" || f.kind === kind);
   const counts = { routed: 0, checkin: 0, watch: 0 } as Record<string, number>;
@@ -26,6 +26,12 @@ export function Worklist() {
         <div>
           <h1 className="text-[1.6rem] font-semibold tracking-tight">Worklist</h1>
           <p className="mt-0.5 text-[0.92rem] text-muted">Flags from the engine and from her answers. Most urgent first.</p>
+          {data?.response.routed ? (
+            <p className="tnum mt-1 text-[0.85rem] text-ink-2" data-testid="response-time">
+              Last 7 days: {data.response.routed} needed a call
+              {data.response.median_minutes !== null ? ` · median ${data.response.median_minutes < 60 ? `${Math.round(data.response.median_minutes)} min` : `${(data.response.median_minutes / 60).toFixed(1)} h`} to acknowledge` : " · none acknowledged yet"}
+            </p>
+          ) : null}
         </div>
         <div className="flex rounded-full bg-black/[0.05] p-1 text-[0.88rem]" role="tablist">
           {(["open", "mine", "all"] as const).map((t) => (
