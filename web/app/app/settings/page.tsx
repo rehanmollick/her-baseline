@@ -105,6 +105,7 @@ export default function Settings() {
           onClick={async () => {
             disconnectLive();
             await api("/api/session?as=mother", { method: "DELETE" });
+            navigator.serviceWorker?.controller?.postMessage("hb-clear"); // her cached data leaves with her
             // a full load, so the app shell re-reads the session cookie
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             window.location.assign("/app/signin");

@@ -88,3 +88,20 @@ test("Signal tab: the raw-PPG pipeline on the wearer's real data, drawn as compu
   await page.goto("/care/patients/S-02?tab=signal");
   await expect(page.getByTestId("signal-tab")).toContainText("no raw light signal");
 });
+
+test("her installed app opens offline with her last data", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-01");
+  await page.goto("/app");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload(); // now the worker controls the page and has seen her data
+  await expect(page.getByTestId("today")).toBeVisible();
+  await page.waitForTimeout(800);
+  await ctx.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId("today")).toBeVisible();
+  await expect(page.getByTestId("offline")).toBeVisible();
+  await ctx.setOffline(false);
+  await ctx.close();
+});

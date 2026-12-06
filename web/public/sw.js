@@ -1,6 +1,60 @@
-// Her Baseline service worker: shows push notifications and opens the app when one is tapped.
+// Her Baseline service worker.
+// - Push: shows notifications and opens the app when one is tapped.
+// - Offline: her app still opens with her last data. Hashed static files are cache-first; her pages
+//   and her own data are network-first and fall back to the last copy. Nothing else is cached, and
+//   signing out clears her data (the app asks for "hb-clear").
+const STATIC = "hb-static-v1";
+const PAGES = "hb-pages-v1";
+const DATA = "hb-data-v1";
+const DATA_PATHS = new Set(["/api/me", "/api/session", "/api/me/settings"]);
+
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => ![STATIC, PAGES, DATA].includes(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  ),
+);
+
+async function networkFirst(req, cacheName, fallbackUrl) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch {
+    return (await cache.match(req)) || (fallbackUrl && (await cache.match(fallbackUrl))) || Response.error();
+  }
+}
+
+async function cacheFirst(req) {
+  const cache = await caches.open(STATIC);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) cache.put(req, res.clone());
+  return res;
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
+    event.respondWith(cacheFirst(req));
+  } else if (req.mode === "navigate" && url.pathname.startsWith("/app")) {
+    event.respondWith(networkFirst(req, PAGES, "/app"));
+  } else if (DATA_PATHS.has(url.pathname)) {
+    event.respondWith(networkFirst(req, DATA));
+  }
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "hb-clear") event.waitUntil(caches.delete(DATA));
+});
 
 self.addEventListener("push", (event) => {
   let d = {};
