@@ -2,6 +2,24 @@
 
 Newest first.
 
+## Sun Dec 6, 11:39 AM CT: feature freeze, items 1 to 8
+**1–4, done in 17 of the 60 minutes:**
+1. **Pulse-shape drift uses earlier nights only.** Leave-one-out is removed from the code, and `test_drift_no_lookahead.py` fails on the old code. No real night's level changed.
+2. **The "moved" threshold is 1.25σ, not 1.0σ.**
+   - Real nights at Watch or above: before, 81 quiet, 21 mild, 8 watch, 2 check-in; after, 97 quiet, 8 mild, 6 watch, 1 check-in (31 → 15 of 112).
+   - Open flags: four of eight bands before, two after (R-17, R-19, both heart rate and breathing over 2σ).
+   - The ground-truth nights are unchanged under live (earlier-nights) scoring. In hindsight scoring Nov 25 reads as a single signal, so those two tests now run in the modes the product uses.
+   - Healthy simulated mothers: watch rate per night 6.9% → 4.6%, and 1 of 200 got a false check-in. Injected infection on real noise: a check-in by night 3 in 24 of 24 runs.
+3. **Care line** (512) 555-0142 is set locally and live. The validator had refused "(512)…" numbers; fixed, with a test. The live suite's care-line tests now restore the clinic's number.
+4. **Presenter "Reset demo"** puts everyone back to a clean start. Priya's simulator seed moved 101 → 112, because 101 left her on a watch at every reset; a test checks both demo mothers over a week of reset dates.
+
+**5–8:**
+- `docs/devpost.md` (599 words), `docs/pitch.md` and `docs/demo-path.md` are written; the README is updated.
+- The number guard now scores the seed with the current engine.
+- Deployed. Live suite 45 passed (1 local-only skip); local e2e 47, vitest 66, pytest 87; CI green.
+
+**Not done, on purpose:** the legacy offline artifacts (`index.json`, scripted S-* stories, `state_vectors`) were not rebuilt. Their scripted care times are fixed clock times that no longer line up with the simulator's night times since last night's real-time stepping fix. Neither app reads them.
+
 ## Sun Dec 6, 8:42 AM CT: overnight summary
 **Where it stands:** items A to H are done and deployed at https://her-baseline.onrender.com.
 - Proof is in `qa/screens/proof/` (an index maps each item to its screenshots and tests).
