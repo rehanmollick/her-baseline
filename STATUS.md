@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Sun Dec 6, 6:35 AM CT
+- **The clinic sets its own care line on the System page,** stored in the database with no redeploy needed. Her Call buttons dial it, with `HB_CARE_LINE` as the default.
+  - Only clinicians can change it, and only to a phone number.
+  - e2e test: set a fictional 555-0100 number, her urgent Call links to it, then it's cleared. The auth test covers the new route.
+  - The live site is still unset (it needs a real number): your call, now from the System page rather than an environment variable.
+- **Tests:** e2e 46, unit 55, engine 80.
+
 ## Sun Dec 6, 6:24 AM CT
 - **Worklist marks flags that changed since this nurse last looked** (kept per clinician in the browser), for shift handovers.
   - The time is written when she leaves, so live refreshes keep the markers.

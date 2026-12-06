@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 // Every route refuses without the right session, and one mother can never touch another's data.
 
-const CLINICIAN_GET = ["/api/patients", "/api/patients/S-01", "/api/patients/S-01/export", "/api/flags", "/api/system", "/api/stream?as=clinician"];
-const CLINICIAN_POST = ["/api/patients/S-01/messages", "/api/flags/1", "/api/sync", "/api/presenter"];
+const CLINICIAN_GET = ["/api/patients", "/api/patients/S-01", "/api/patients/S-01/export", "/api/flags", "/api/system", "/api/clinic", "/api/stream?as=clinician"];
+const CLINICIAN_POST = ["/api/patients/S-01/messages", "/api/flags/1", "/api/sync", "/api/presenter", "/api/clinic"];
 const MOTHER_GET = ["/api/me", "/api/me/settings", "/api/me/export", "/api/stream?as=mother"];
 const MOTHER_POST = ["/api/me/mood", "/api/me/readings", "/api/me/messages", "/api/me/checkins/1", "/api/me/settings"];
 
