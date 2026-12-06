@@ -42,10 +42,17 @@ function start(): Worker {
     else p.reject(new Error(String(msg.error ?? "engine error")));
   });
   proc.stderr.on("data", () => undefined); // never forward engine stderr (it may hold paths)
-  proc.on("exit", () => {
-    for (const p of w.pending.values()) p.reject(new Error("engine worker exited"));
+  const fail = (why: string) => {
+    for (const p of w.pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(new Error(why));
+    }
+    w.pending.clear();
     if (g.__hbEngine === w) g.__hbEngine = undefined;
-  });
+  };
+  proc.on("exit", () => fail("engine worker exited"));
+  // Python missing or not executable: fail every waiting call now, not after the timeout
+  proc.on("error", () => fail(`engine worker could not start (${PYTHON}); set HB_PYTHON or run npm run setup`));
   return w;
 }
 
