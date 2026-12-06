@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sun Dec 6, 4:22 PM CT: pre-demo overhaul (UI, copy and flows only)
+- **Palette:** plum and blush tokens everywhere. Muted text is #695a70, because #AFA5BD measures 2.1:1 as text; #AFA5BD is used for borders and on the dark panels.
+- **Her app:** silent on a normal day: no mood survey, score tiles or widgets, just a calm week inside her usual and "We'll tell you if anything changes." Sign-in tagline added.
+- **Trends:** a band per signal at the engine's own threshold, with dots placed by each night's scored z and direction-aware status lines.
+- **Console:** three tiers (On her baseline, Watch, Call now) with counts on the worklist and patients list, and on each row and chart header. The patient chart leads with "What the band saw" for her last three nights.
+- **Copy pass:** across both apps.
+- **Demo path and checks:** `docs/demo-path.md` is rewritten for Priya's mastitis lead. `web/scripts/demo-check.mjs` runs it in the split view: 26 s on the local production build, 123 s live, both OK.
+- **Deploy:** `HB_CARE_LINE` is set on Render. Deployed d391387.
+- **Tests:** local e2e 47 passed. Live suite 43 passed with 2 failures, both care-line tests whose assumptions `HB_CARE_LINE` broke. Both are fixed: re-run live, one passes and one skips.
+- **Not done:** the mastitis onset is set in the simulator (`engine/`), which was off limits, so night 1 is played before Inject. Live nights take 8 to 16 s each on the free host.
+
 ## Sun Dec 6, 3:16 PM CT: demo recorded
 - `qa/video/her-baseline-demo.mp4`: 1920x1080, 82.7 s, captions, no audio. It follows `docs/demo-path.md` against the local app from a clean reset, in the `/presenter` split view, then R-01's Signal tab.
 - `qa/video/her-baseline-loop.gif`: 12 s, 1440 px, 3.0 MB, from the cuff reading to the red worklist row.
