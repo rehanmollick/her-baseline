@@ -360,7 +360,8 @@ export function sweepOverdue(now = Date.now()): number {
  * team sees the same gap on the worklist. Returns how many were told. */
 export function sweepSilent(now = Date.now()): number {
   const d = db();
-  const rows = d.prepare("SELECT patient_id AS id, MAX(t) AS last FROM nights GROUP BY patient_id").all() as { id: string; last: number }[];
+  // real bands only (simulated patients' nights come from the presenter)
+  const rows = d.prepare("SELECT n.patient_id AS id, MAX(n.t) AS last FROM nights n JOIN patients p ON p.id = n.patient_id WHERE p.kind = 'real' GROUP BY n.patient_id").all() as { id: string; last: number }[];
   let n = 0;
   for (const r of rows) {
     if (now - r.last <= 36 * 3600_000) continue;

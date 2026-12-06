@@ -287,7 +287,8 @@ export function responseStats(now = Date.now()): { routed: number; acknowledged:
  * not worn, or not syncing), longest silent first. */
 export function silentBands(now = Date.now()): { id: string; name: string; kind: string; lastNight: number | null }[] {
   const rows = db()
-    .prepare("SELECT p.id, p.name, p.kind, (SELECT MAX(t) FROM nights n WHERE n.patient_id = p.id) AS last FROM patients p")
+    // real bands only: a simulated patient's nights come from the presenter, so its "silence" means nothing
+    .prepare("SELECT p.id, p.name, p.kind, (SELECT MAX(t) FROM nights n WHERE n.patient_id = p.id) AS last FROM patients p WHERE p.kind = 'real'")
     .all() as { id: string; name: string; kind: string; last: number | null }[];
   return rows
     .filter((r) => r.last === null || now - r.last > SILENT_AFTER_MS)
