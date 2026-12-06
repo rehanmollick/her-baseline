@@ -188,7 +188,8 @@ test("closing a tab releases its live connection", async ({ browser, playwright,
   const open = await live();
   expect(open).toBeGreaterThanOrEqual(1);
   await ctx.close();
-  await expect.poll(live, { timeout: 10_000 }).toBeLessThan(open);
+  // behind a proxy the disconnect can reach the server only at the next 15 s heartbeat
+  await expect.poll(live, { timeout: 45_000 }).toBeLessThan(open);
   await api.dispose();
 });
 
