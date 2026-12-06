@@ -249,3 +249,16 @@ export function lowerFirst(s: string | null | undefined): string {
   if (!s) return "";
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
+
+export type TempUnit = "F" | "C";
+
+/** A temperature stored in °C, in her unit: "38.2 °C" or "100.8 °F". */
+export function fmtTemp(c: number, unit: TempUnit): string {
+  return unit === "F" ? `${(c * 9 / 5 + 32).toFixed(1)} °F` : `${c.toFixed(1)} °C`;
+}
+
+/** A temperature change stored in °C, in her unit, signed: "+0.4°". */
+export function fmtTempDelta(dc: number, unit: TempUnit): string {
+  const d = unit === "F" ? dc * 9 / 5 : dc;
+  return `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}°`;
+}

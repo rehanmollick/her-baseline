@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Empty, Header, ScreenSkeleton } from "@/components/app/common";
 import { useMe } from "@/components/app/MotherShell";
-import { fmtShortDate, fmtTime } from "@/lib/format";
+import { fmtShortDate, fmtTemp, fmtTime } from "@/lib/format";
 import type { CheckinView } from "@/lib/client/types";
 
 const TITLE: Record<string, string> = { hypertensive: "Blood pressure check", infection: "How are you feeling?", hemorrhage: "Bleeding check", heart_failure: "Breathing and swelling", general: "How are you feeling?" };
@@ -35,7 +35,7 @@ export default function Checkins() {
                 <span className="tnum block text-[13px] text-muted">
                   {fmtShortDate(c.sentAt)} {fmtTime(c.sentAt)}
                   {c.readings.length ? ` · ${c.readings.map((r) => `${r.systolic}/${r.diastolic}`).join(", ")}` : ""}
-                  {c.temperatureC ? ` · ${c.temperatureC.toFixed(1)}°C` : ""}
+                  {c.temperatureC ? ` · ${fmtTemp(c.temperatureC, me.units)}` : ""}
                 </span>
               </span>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${chip.cls}`}>{chip.text}</span>

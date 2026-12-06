@@ -2,6 +2,7 @@
 
 // What the rules decided, on her phone: one clear instruction, what to say when she calls, and why.
 
+import { fmtTemp, type TempUnit } from "@/lib/format";
 import { useState } from "react";
 import { Orb } from "@/components/her/Orb";
 import { BigButton, PhoneIcon } from "./screens";
@@ -99,7 +100,7 @@ const SAY_PHRASE: Record<string, string> = {
 };
 
 /** What to say when she calls: who she is, what she has, the numbers. One sentence or two. */
-export function sayWhat(answers: Record<string, boolean> | null, readings: { systolic: number; diastolic: number }[], tempC: number | null): string {
+export function sayWhat(answers: Record<string, boolean> | null, readings: { systolic: number; diastolic: number }[], tempC: number | null, unit: TempUnit = "C"): string {
   const yes = Object.keys(answers ?? {}).filter((k) => answers![k] && SAY_PHRASE[k]).map((k) => SAY_PHRASE[k]);
   const list = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0]);
   let s = "I had a baby recently";
@@ -107,6 +108,6 @@ export function sayWhat(answers: Record<string, boolean> | null, readings: { sys
   s += ".";
   const top = [...readings].sort((a, b) => b.systolic - a.systolic)[0];
   if (top) s += ` My blood pressure is ${top.systolic} over ${top.diastolic}.`;
-  if (tempC) s += ` My temperature is ${tempC.toFixed(1)} °C.`;
+  if (tempC) s += ` My temperature is ${fmtTemp(tempC, unit)}.`;
   return `Say: "${s.replace("have I feel", "feel").replace("have I'm", "am").replace("have my wound", "my wound")}"`;
 }

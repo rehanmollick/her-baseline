@@ -6,7 +6,7 @@
 
 import { nightLabel } from "@/components/app/common";
 import { useState, type ReactNode } from "react";
-import { fmtTime, localDateKey } from "@/lib/format";
+import { fmtTempDelta, fmtTime, localDateKey, type TempUnit } from "@/lib/format";
 import type { DailyEvent, Night } from "@/lib/types";
 
 export const MOODS = [
@@ -58,7 +58,7 @@ export function herNightWords(n: Night): string {
   return "Nothing for you to do today.";
 }
 
-export function LastNightCard({ night, onOpen, now }: { night: Night; onOpen: () => void; now?: number }) {
+export function LastNightCard({ night, onOpen, now, unit = "C" }: { night: Night; onOpen: () => void; now?: number; unit?: TempUnit }) {
   const stale = now ? now - night.t > 36 * 3600_000 : false;
   const temp = night.result.signals.find((s) => s.key === "temp");
   return (
@@ -81,7 +81,7 @@ export function LastNightCard({ night, onOpen, now }: { night: Night; onOpen: ()
           <span>
             {temp ? "Temp" : "Breathing"}{" "}
             <b className="tnum block text-[17px] font-semibold text-ink">
-              {temp ? (Math.abs(temp.delta) < 0.05 ? "usual" : `${temp.delta > 0 ? "+" : "−"}${Math.abs(temp.delta).toFixed(1)}°`) : night.resp !== null ? night.resp.toFixed(0) : "–"}
+              {temp ? (Math.abs(temp.delta) < 0.05 ? "usual" : fmtTempDelta(temp.delta, unit)) : night.resp !== null ? night.resp.toFixed(0) : "–"}
             </b>
           </span>
         </div>

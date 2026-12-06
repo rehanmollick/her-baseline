@@ -10,7 +10,7 @@ import { useNow } from "@/lib/client/now";
 const SIGS = [
   { key: "hr", label: "Sleeping heart rate", unit: "bpm", d: 0, color: "#cf3238" },
   { key: "resp", label: "Breathing", unit: "/min", d: 1, color: "#1f9e86" },
-  { key: "temp", label: "Skin temperature", unit: "°C", d: 1, color: "#d68a00" },
+  { key: "temp", label: "Skin temperature", unit: "°", d: 1, color: "#d68a00" },
   { key: "hrv", label: "Heart rate variability", unit: "ms", d: 0, color: "#6f66e0" },
 ] as const;
 
@@ -49,18 +49,22 @@ export default function Trends() {
       <div className="mt-5 space-y-3 px-5">
         {SIGS.map((s) => {
           const sig = last?.result?.signals.find((x) => x.key === s.key);
-          const v = last ? (last as unknown as Record<string, number | null>)[s.key] : null;
-          if (typeof v !== "number") return null;
+          const raw = last ? (last as unknown as Record<string, number | null>)[s.key] : null;
+          if (typeof raw !== "number") return null;
+          // temperature is stored in °C; show it in her unit (the chart's shape does not change)
+          const f = s.key === "temp" && me.units === "F" ? (c: number) => (c * 9) / 5 + 32 : (c: number) => c;
+          const unit = s.key === "temp" ? `°${me.units}` : s.unit;
+          const v = f(raw);
           const words = !sig ? "Still learning your normal" : sig.direction === "usual" ? "In your usual range" : sig.delta > 0 ? "Higher than your usual" : "Lower than your usual";
           return (
             <section key={s.key} className="rounded-[24px] bg-white p-4 ring-1 ring-black/[0.05]" data-testid={`trend-${s.key}`}>
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] font-semibold text-ink">{s.label}</span>
-                <span className="tnum text-[13px] text-muted">{sig ? `usually ${sig.usual_low.toFixed(s.d)}–${sig.usual_high.toFixed(s.d)}` : ""}</span>
+                <span className="tnum text-[13px] text-muted">{sig ? `usually ${f(sig.usual_low).toFixed(s.d)}–${f(sig.usual_high).toFixed(s.d)}` : ""}</span>
               </div>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="tnum text-[26px] font-semibold">{v.toFixed(s.d)}</span>
-                <span className="text-[13px] text-muted">{s.unit}</span>
+                <span className="text-[13px] text-muted">{unit}</span>
                 <span className="ml-auto text-[14px] font-medium text-ink-2">{words}</span>
               </div>
               <Mini nights={nights} k={s.key} color={s.color} />

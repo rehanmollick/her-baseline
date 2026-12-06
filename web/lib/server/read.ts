@@ -2,6 +2,7 @@
 
 import type { Night, NightResult } from "../types";
 import { db } from "./db";
+import { readSettings } from "./settings";
 import { herReason } from "./words";
 import { overdueAfterMs } from "./care";
 import { CLINICIANS, clinicianName } from "./session";
@@ -240,6 +241,7 @@ export function motherView(id: string) {
   const hide = new Set(["watch_opened", "note", "assigned", "night", "checkin_reminded"]);
   return {
     careLine: process.env.HB_CARE_LINE || null,
+    units: readSettings(id).units,
     patient: { ...full.patient, status: undefined, openFlags: undefined },
     nights: full.nights,
     flags: visible,

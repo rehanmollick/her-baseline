@@ -1,6 +1,7 @@
 // Her settings and consent, stored per account. GET to read, POST a partial object to change.
 import type { NextRequest } from "next/server";
 import { body, handle, need } from "@/lib/server/api";
+import { publish } from "@/lib/server/bus";
 import { addEvent } from "@/lib/server/care";
 import { readSettings as read, type Settings, writeSettings } from "@/lib/server/settings";
 
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
     if (patch.ntfy_topic === null || (typeof patch.ntfy_topic === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(patch.ntfy_topic))) next.ntfy_topic = patch.ntfy_topic;
     writeSettings(id, next);
     addEvent(id, Date.now(), "settings", "her", { changed: Object.keys(patch) });
+    publish({ patient: id, type: "settings" });
     return { settings: next };
   });
 }

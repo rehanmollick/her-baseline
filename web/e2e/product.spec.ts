@@ -215,3 +215,16 @@ test("with mood sharing off, her mood stays on her phone", async ({ playwright, 
   await her.post("/api/me/settings", { data: { share_mood: true } });
   await Promise.all([her.dispose(), care.dispose()]);
 });
+
+test("her temperature unit in Settings changes what her app shows", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, "mother", "S-02");
+  await page.request.post("/api/me/settings", { data: { units: "C" } });
+  await page.goto("/app/trends");
+  await expect(page.getByTestId("trend-temp")).toContainText("°C");
+  await page.request.post("/api/me/settings", { data: { units: "F" } });
+  await page.reload();
+  await expect(page.getByTestId("trend-temp")).toContainText("°F");
+  await ctx.close();
+});

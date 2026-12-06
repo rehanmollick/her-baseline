@@ -85,7 +85,7 @@ export default function Today() {
             </span>
           </div>
         ) : null}
-        {last ? <LastNightCard night={last} now={now} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
+        {last ? <LastNightCard unit={me.units} night={last} now={now} onOpen={() => setSheet({ k: "night", n: last })} /> : null}
         <MoodCard
           today={mood ?? null}
           onPick={async (v) => {

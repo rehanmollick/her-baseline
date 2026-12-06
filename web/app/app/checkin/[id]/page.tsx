@@ -110,7 +110,7 @@ export default function CheckinFlow() {
             <Question busy={busy} i={cur.i} total={spec.questions.length} text={spec.questions[cur.i].text} onAnswer={(y) => answer(cur.i, y)} onBack={() => setStep(cur.i === 0 ? { k: "intro" } : { k: "q", i: cur.i - 1 })} />
           </div>
         ) : cur.k === "temp" ? (
-          <Thermometer busy={busy} onSave={(tc) => void submit(answers, { temperature_c: tc })} onBack={() => setStep({ k: "q", i: spec.questions.length - 1 })} />
+          <Thermometer initialUnit={me?.units ?? "F"} busy={busy} onSave={(tc) => void submit(answers, { temperature_c: tc })} onBack={() => setStep({ k: "q", i: spec.questions.length - 1 })} />
         ) : cur.k === "rest" ? (
           <div className="h-[100dvh]">
             <Rest n={cur.n} prev={c.readings} onReady={() => setStep({ k: "cuff", n: cur.n })} onBack={() => router.push("/app")} />
@@ -124,16 +124,16 @@ export default function CheckinFlow() {
             <Calling who={cur.who} number={me?.careLine} onEnd={() => router.push("/app")} />
           </div>
         ) : (
-          <Outcome reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC)} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
+          <Outcome reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC, me?.units ?? "F")} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>
     </main>
   );
 }
 
-function Thermometer({ onSave, onBack, busy }: { onSave: (c: number | null) => void; onBack: () => void; busy: boolean }) {
+function Thermometer({ onSave, onBack, busy, initialUnit }: { onSave: (c: number | null) => void; onBack: () => void; busy: boolean; initialUnit: "C" | "F" }) {
   const [v, setV] = useState("");
-  const [unit, setUnit] = useState<"C" | "F">("F");
+  const [unit, setUnit] = useState<"C" | "F">(initialUnit);
   const n = Number(v);
   const c = unit === "F" ? (n - 32) * (5 / 9) : n;
   const valid = v !== "" && c > 34 && c < 43;
