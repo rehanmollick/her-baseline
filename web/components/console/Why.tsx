@@ -36,7 +36,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                   <th className="py-1.5 pr-3 font-semibold">Signal</th>
                   <th className="py-1.5 pr-3 font-semibold">Last night</th>
                   <th className="py-1.5 pr-3 font-semibold">Her baseline</th>
-                  <th className="py-1.5 pr-3 font-semibold">Deviation</th>
+                  <th className="py-1.5 pr-3 font-semibold">Off her usual</th>
                   <th className="py-1.5 font-semibold">Counts as</th>
                 </tr>
               </thead>
@@ -54,8 +54,8 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                         {s.baseline_median} ({s.usual_low}–{s.usual_high}){b ? <span className="text-muted"> · {b.n} nights</span> : null}
                       </td>
                       <td className="py-1.5 pr-3" style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
-                        {s.z > 0 ? "+" : ""}
-                        {s.z.toFixed(2)} σ
+                        {/* z is scored in the direction that matters (lower HRV and oxygen count as off); say which way it went */}
+                        {Math.abs(s.z).toFixed(2)} σ {s.value >= s.baseline_median ? "above" : "below"}
                       </td>
                       <td className="py-1.5 text-ink-2">{counts}</td>
                     </tr>
