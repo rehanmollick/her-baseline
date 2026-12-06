@@ -414,7 +414,7 @@ function AgreementPanel({ a }: { a: Agreement }) {
     <Panel
       testid="panel-agreement"
       title="Three wavelengths, cross-checked"
-      caption={`Green, red and infrared each find the pulse on their own. A burst is trusted when all three agree within ${a.agree_within_bpm} bpm: ${s.still.all_three_agree} of ${s.still.bursts_checked} still bursts, ${s.moving.all_three_agree} of ${s.moving.bursts_checked} while moving. A night with too few trusted bursts never feeds her pulse-shape baseline.`}
+      caption={`A quality gate, not three independent measurements: green, red and infrared share one photodiode and sampling, and each runs the same beat detector. A burst passes when all three rates agree within ${a.agree_within_bpm} bpm: ${s.still.all_three_agree} of ${s.still.bursts_checked} still bursts, ${s.moving.all_three_agree} of ${s.moving.bursts_checked} while moving (most moving bursts fail for lack of clean beats, not disagreement). Nights that fail this gate, or whose pulse is too weak, never feed her pulse-shape baseline.`}
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -581,6 +581,14 @@ export function SignalTab({
     );
   const t = lab.totals;
   const fl = lab.feature_labels;
+  // red/infrared: her own change, and never on a night the pipeline does not trust
+  const untrusted = Boolean(agree?.trust_rule.untrusted_nights.includes(night.date));
+  const rs = lab.nights
+    .filter((n) => n.red_ir_ratio !== null && !agree?.trust_rule.untrusted_nights.includes(n.date))
+    .map((n) => n.red_ir_ratio as number)
+    .sort((x, y) => x - y);
+  const rMedian = rs.length ? rs[Math.floor(rs.length / 2)] : null;
+  const rDelta = night.red_ir_ratio !== null && rMedian ? ((night.red_ir_ratio - rMedian) / rMedian) * 100 : null;
   return (
     <div className="space-y-4" data-testid="signal-tab">
       <section
@@ -665,10 +673,13 @@ export function SignalTab({
                     const b = night.baseline_features![k];
                     const ch =
                       a !== null && b ? ((a - b) / Math.abs(b)) * 100 : null;
+                    // the drift score uses only the features stable on the wrist (engine/herbaseline/ppg/drift.py)
+                    const used = DRIFT_FEATURES.includes(k);
                     return (
-                      <tr key={k}>
-                        <td className="py-1 text-white/75">
+                      <tr key={k} className={used ? "" : "text-white/55"} data-used={used || undefined}>
+                        <td className={`py-1 ${used ? "text-white/75" : ""}`}>
                           {fl[k]?.[0] ?? k}
+                          {used ? null : <span className="ml-1.5 text-[0.7rem]">· not used</span>}
                         </td>
                         <td className="py-1 text-right">
                           {a === null || a === undefined ? "–" : k === "hr_bpm" ? a.toFixed(1) : a.toFixed(3)}
@@ -681,7 +692,7 @@ export function SignalTab({
                           className="py-1 text-right"
                           style={{
                             color:
-                              ch !== null && Math.abs(ch) >= 10
+                              used && ch !== null && Math.abs(ch) >= 10
                                 ? "#ffb27a"
                                 : "rgba(255,255,255,0.55)",
                           }}
@@ -739,13 +750,15 @@ export function SignalTab({
             title="Red/infrared ratio and signal quality"
             caption={lab.oxygen_index_note}
           >
+            {/* R against her own median, not a calibrated-looking number: the textbook line is not
+                calibrated for this sensor, and an untrusted night's R is mostly noise */}
             <div className="flex items-baseline gap-6">
               <Stat
-                v={night.relative_oxygen_index?.toFixed(1) ?? "–"}
-                label="relative oxygen index"
+                v={untrusted ? "–" : rDelta === null ? "–" : `${rDelta > 0 ? "+" : ""}${rDelta.toFixed(0)}%`}
+                label={untrusted ? "untrusted night: not shown" : "R vs her median"}
               />
               <Stat
-                v={night.red_ir_ratio?.toFixed(3) ?? "–"}
+                v={untrusted || night.red_ir_ratio === null ? "–" : night.red_ir_ratio.toFixed(2)}
                 label="ratio of ratios R"
               />
               <Stat
@@ -765,3 +778,6 @@ export function SignalTab({
     </div>
   );
 }
+
+/** The pulse-shape features the drift score uses (the 50% width flips on the wrist; heart rate is not shape). */
+const DRIFT_FEATURES = ["rise_time_s", "rise_frac", "area_ratio", "refl_index", "dia_delay_s", "apg_b_a", "apg_d_a"];
