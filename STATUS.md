@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Sun Dec 6, 6:54 AM CT: fixes from a first-time-user walkthrough
+A separate agent used both apps by clicking, as a tired new mother and as a nurse starting a shift. Fixed what got in the way:
+1. **She couldn't write her own message,** only send presets (and a preset sent on one tap). Now she writes in a text box, the presets fill it, and nothing sends until Send.
+2. **Her messages never reached the worklist,** only a brief toast labelled with her ID. Now messages waiting for a reply sit on the worklist, by name, until the team answers. The reply box warns when her phone can't be notified.
+3. **Call promised a line that wasn't there.** Her care card now says when the clinic hasn't added its number, and the worklist shows a banner with a link to set it.
+4. **The patients list called a real band with no data "Quiet".** It now reads "No data".
+5. **Today said "Last night looked like you" for a night days old.** It now names the night it describes.
+6. **A logged reading didn't say it was saved.** It now says "Saved. One more, please", and why a second reading is wanted.
+7. **Nurses can record "No answer"**, and "Called her" is now "Reached her".
+- e2e test: she writes, it waits on the worklist, the team replies, and it clears. Totals: e2e 47, unit 55, engine 80.
+
 ## Sun Dec 6, 6:35 AM CT
 - **The clinic sets its own care line on the System page,** stored in the database with no redeploy needed. Her Call buttons dial it, with `HB_CARE_LINE` as the default.
   - Only clinicians can change it, and only to a phone number.
