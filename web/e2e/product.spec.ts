@@ -27,6 +27,9 @@ test("the real wearer's two weeks, with the engine's reasoning on his rough nigh
   expect(by["2026-12-02"].level).toBe(0); // a rough night that stays quiet
   const nightEvents = d.events.filter((e: { type: string }) => e.type === "night");
   expect(nightEvents.length).toBeGreaterThanOrEqual(14);
+  const csv = await (await page.request.get("/api/patients/R-01/nights.csv")).text();
+  expect(csv.split("\n")[0]).toContain("date,hours,asleep_hours,hr,hrv");
+  expect(csv).toContain("2026-11-26");
   await page.goto("/care/patients/R-01?tab=timeline");
   await expect(page.getByTestId("timeline")).toContainText("Night of Nov 25: mild change");
   await expect(page.getByTestId("timeline")).toContainText("Night of Nov 28: clear multi-signal change");
