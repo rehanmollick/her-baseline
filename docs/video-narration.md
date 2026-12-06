@@ -26,6 +26,6 @@ Opening card (0:00): "Many serious complications after birth begin at home, afte
 | 1:19 | Why her own baseline? On the same nights the awake heart rate and breathing limits stay silent for all four simulated mothers, and an oxygen limit would alarm 23 times on healthy volunteers. |
 | 1:24 | Quiet by design. One signal moving alone never asks her anything. Move the threshold and the whole engine is re-scored on real nights. |
 
-Result card: "Routed 10 to 16 days before her next routine visit. That is four simulated mothers. On 108 real nights from real bands, the phone asked once."
+Result card: "Routed 10 to 16 days before her next routine visit. That is four simulated mothers. On 112 real nights from real bands, the phone asked once."
 
 Closing card: "Her Baseline. A postpartum monitor on the band she already wears. It flags and routes; it never diagnoses. Built on the Sensor Bio API and raw PPG."

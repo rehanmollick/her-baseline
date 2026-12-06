@@ -1,5 +1,5 @@
 """Check that the headline numbers written into the docs, the guided demo and the video script
-still match the built artifacts. Run after every data rebuild:  .venv/bin/python scripts/check_numbers.py
+still match the built artifacts and the current engine. Run after every data rebuild:  .venv/bin/python scripts/check_numbers.py
 Exits 1 and lists each stale place if anything disagrees."""
 import json
 import pathlib
@@ -8,7 +8,19 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = ROOT / "web/public/artifacts"
-stats = json.loads((A / "engine_stats.json").read_text())["real_bands"]
+# real-band counts come from the real nights themselves, scored by the current engine (the
+# engine_stats.json artifact is a snapshot and goes stale as bands sync new nights)
+sys.path.insert(0, str(ROOT / "engine"))
+from herbaseline.engine import run  # noqa: E402
+
+stats = {"nights_scored": 0, "watch": 0, "checkin": 0}
+for _nights in json.loads((ROOT / "engine/seed/real_nights.json").read_text()).values():
+    for _r in run(_nights, "auto"):
+        if _r["grade"] == "unscored":
+            continue
+        stats["nights_scored"] += 1
+        stats["watch"] += _r["level"] == 1
+        stats["checkin"] += _r["level"] == 2
 usage = json.loads((A / "sensorbio_usage.json").read_text())
 wave = json.loads((A / "wavelength_agreement.json").read_text())["summary"]
 index = json.loads((A / "index.json").read_text())
