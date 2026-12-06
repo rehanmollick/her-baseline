@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sun Dec 6, 4:04 AM CT
+- **Found by the live suite: a failed first seed left the wearer with 1 timeline event instead of 14.** A seed attempt stored R-01's nights, then failed before scoring them (most likely a cold Python worker on the free tier). The retry treated Dec 4 as "already seen", so the other 13 nights counted as older and were never acted on. Now only scored nights count as seen.
+  - A test reproduces the stored-but-unscored state, and it fails on the old code.
+  - The per-patient ingest lock now lives on `globalThis`, so every bundle shares it.
+  - The live site now shows 14 events for R-01.
+- **Live-connection test** allows for Render's proxy, which reports a disconnect at the next 15 s heartbeat.
+- **The whole suite against the live URL:** 37 of 38 on the first run. The one failure was this timing; it passes now. Totals: e2e 39, unit 52, engine 80.
+
 ## Sun Dec 6, 3:47 AM CT: fixes from a fresh-eyes UX review
 A separate agent browsed both apps at phone, tablet and desktop sizes and reported its top 10 issues. Fixed:
 1. **Her urgent Call could reach no one.** With no care line configured, it showed a pretend call screen. Now it's a real `tel:` link, or an honest screen that leads with Call 911 on an urgent result. It covers the tab bar, and the hydration error on `/app/care?call` is gone. An e2e test checks it.
