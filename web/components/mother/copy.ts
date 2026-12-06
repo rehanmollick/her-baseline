@@ -10,7 +10,7 @@ export const CARE_LINE_TEL = "tel:+15555550100";
 export const CARE_LINE_DISPLAY = "(555) 555-0100";
 
 export function localHour(t: number): number {
-  return new Date(t + getTzOffsetMin() * 60000).getUTCHours();
+  return new Date(t + getTzOffsetMin(t) * 60000).getUTCHours();
 }
 
 export function greeting(t: number): string {

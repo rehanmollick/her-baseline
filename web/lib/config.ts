@@ -15,7 +15,8 @@ export const CLOCK_SPEEDS: { label: string; msPerSec: number }[] = [
 ];
 
 // Fallback only; the real value comes from index.json (tz_offset_min).
-export const DEFAULT_TZ_OFFSET_MIN = -360;
+/** The clinic's time zone: every date and time in both apps is shown in it. */
+export const TIME_ZONE = "America/Chicago";
 
 // Mirrors engine/herbaseline/engine/signals.py. Used only to explain a night's grade in words
 // ("what would have had to be different"); the grades themselves come from the artifacts.

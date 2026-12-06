@@ -1,17 +1,16 @@
 // Formatting helpers: Central-time dates, days postpartum, level names and colors.
 
-import { DAY_MS, DEFAULT_TZ_OFFSET_MIN, HOUR_MS } from "./config";
+import { DAY_MS, HOUR_MS, TIME_ZONE } from "./config";
 import type { Level, Status, Urgency } from "./types";
 
-let tzOffsetMin = DEFAULT_TZ_OFFSET_MIN;
+// The clinic's zone, with its daylight-saving rules: Central is -360 min in winter, -300 in summer.
+const PARTS = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
 
-/** Set from index.json (tz_offset_min). Central time is -360. */
-export function setTzOffsetMin(v: number): void {
-  if (Number.isFinite(v)) tzOffsetMin = v;
-}
-
-export function getTzOffsetMin(): number {
-  return tzOffsetMin;
+/** Minutes from UTC to the clinic's wall clock at instant t (e.g. -300 during Central daylight time). */
+export function getTzOffsetMin(t: number = Date.now()): number {
+  const p = Object.fromEntries(PARTS.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  const wall = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second));
+  return Math.round((wall - Math.floor(t / 1000) * 1000) / 60000);
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -19,7 +18,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 /** A Date whose UTC fields read as Central wall-clock time. */
 function local(t: number): Date {
-  return new Date(t + tzOffsetMin * 60000);
+  return new Date(t + getTzOffsetMin(t) * 60000);
 }
 
 /** "Mon Nov 30" */
@@ -57,7 +56,9 @@ export function localDateKey(t: number): string {
 /** Epoch ms of Central midnight for a "YYYY-MM-DD" date. */
 export function dateKeyToMs(key: string): number {
   const [y, m, d] = key.split("-").map(Number);
-  return Date.UTC(y, m - 1, d) - tzOffsetMin * 60000;
+  const guess = Date.UTC(y, m - 1, d);
+  const first = guess - getTzOffsetMin(guess) * 60000;
+  return guess - getTzOffsetMin(first) * 60000; // re-check at the result: midnight on a switch day
 }
 
 /** "Nov 30" from "2026-11-30". */
