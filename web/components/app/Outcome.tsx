@@ -14,7 +14,7 @@ export interface OutcomeView {
   emergency_first?: boolean;
 }
 
-export function Outcome({ o, chips, say: sayLine, onDone, onCall }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void }) {
+export function Outcome({ o, chips, say: sayLine, onDone, onCall, reason = null }: { o: OutcomeView; chips: string[]; say?: string | null; onDone: () => void; onCall: (who: "care" | "911") => void; reason?: string | null }) {
   const [why, setWhy] = useState(false);
   const mode = o.status === "routed" ? (o.emergency_first ? "emergency" : o.urgency === "now" ? "now" : "today") : "clear";
   const urgent = mode === "now" || mode === "emergency";
@@ -79,6 +79,11 @@ export function Outcome({ o, chips, say: sayLine, onDone, onCall }: { o: Outcome
             <h3 className="font-title text-[28px] leading-tight">Why this?</h3>
             <p className="mt-3 text-[16px] leading-relaxed text-ink-2">{o.route ? o.route[0].toUpperCase() + o.route.slice(1) + "." : "Your answers were in range."}</p>
             {o.criterion ? <p className="mt-3 text-[13px] leading-relaxed text-muted">{o.criterion}</p> : null}
+            {reason ? (
+              <p className="mt-3 text-[13px] leading-relaxed text-muted" data-testid="why-band">
+                What started this: your band saw {reason.replace(/^./, (ch) => ch.toLowerCase()).replace(/\.$/, "")}.
+              </p>
+            ) : null}
             <p className="mt-4 text-[13px] text-muted">Her Baseline flags changes. It does not diagnose.</p>
           </div>
         </div>

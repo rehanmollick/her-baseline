@@ -174,12 +174,16 @@ export interface CheckinView {
   status: string;
   outcome: { level: number | null; urgency: string | null; route: string | null; criterion: string | null; status: string; emergency_first?: boolean } | null;
   readings: { t: number; systolic: number; diastolic: number }[];
+  /** what made the band ask */
+  reason: string | null;
 }
 
 export function checkins(patient: string): CheckinView[] {
   const d = db();
   const rows = d.prepare("SELECT * FROM checkins WHERE patient_id = ? ORDER BY sent_at DESC, id DESC").all(patient) as Row[];
   const rd = d.prepare("SELECT t, systolic, diastolic FROM readings WHERE checkin_id = ? ORDER BY t, id");
+  // what made the band ask: recorded when the check-in was sent
+  const sent = d.prepare("SELECT json_extract(data, '$.reason') AS reason FROM events WHERE patient_id = ? AND type = 'checkin_sent' AND json_extract(data, '$.checkin') = ? LIMIT 1");
   return rows.map((c) => ({
     id: c.id as number,
     kind: c.kind as string,
@@ -192,6 +196,7 @@ export function checkins(patient: string): CheckinView[] {
     status: c.status as string,
     outcome: j(c.outcome),
     readings: rd.all(c.id as number) as CheckinView["readings"],
+    reason: ((sent.get(patient, c.id as number) as { reason: string | null } | undefined)?.reason ?? null) as string | null,
   }));
 }
 
@@ -234,7 +239,8 @@ export function motherView(id: string) {
     patient: { ...full.patient, status: undefined, openFlags: undefined },
     nights: full.nights,
     flags: visible,
-    checkins: full.checkins,
+    // the care team's words, said to her: "off her usual" becomes "off your usual"
+    checkins: full.checkins.map((c) => ({ ...c, reason: c.reason ? c.reason.replace(/\bher\b/g, "your") : null })),
     events: full.events.filter((e) => !hide.has(e.type) && !(e.type === "resolved" && e.actor === "engine")),
   };
 }

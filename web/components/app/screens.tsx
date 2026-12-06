@@ -72,7 +72,7 @@ export function PhoneIcon({ size = 20 }: { size?: number }) {
 }
 
 
-export function Intro({ title, needsCuff, onStart, onBack, onRough }: { title: string; needsCuff: boolean; onStart: () => void; onBack: () => void; onRough: (() => void) | null }) {
+export function Intro({ title, needsCuff, onStart, onBack, onRough, reason = null }: { title: string; needsCuff: boolean; onStart: () => void; onBack: () => void; onRough: (() => void) | null; reason?: string | null }) {
   return (
     <Shell
       onBack={onBack}
@@ -93,6 +93,12 @@ export function Intro({ title, needsCuff, onStart, onBack, onRough }: { title: s
         <Orb tone="checkin" size={120} />
         <h2 className="font-title mt-8 text-[36px] leading-[1.08] text-ink">{needsCuff ? "Let's check your blood pressure" : "How are you feeling?"}</h2>
         <p className="mt-3 text-[17px] text-muted">{needsCuff ? "A few questions, then your cuff." : title.replace(/\.$/, "") + "."}</p>
+        {reason ? (
+          <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-[15px] leading-snug text-ink-2 ring-1 ring-black/[0.06]" data-testid="checkin-reason">
+            <span className="font-semibold text-ink">Why your band asked: </span>
+            {sentence(reason)}
+          </p>
+        ) : null}
       </div>
     </Shell>
   );
@@ -273,4 +279,10 @@ export function Calling({ who, onEnd, number }: { who: "care" | "911"; onEnd: ()
       </button>
     </div>
   );
+}
+
+/** "Heart rate and breathing off your usual" -> "Heart rate and breathing off your usual." */
+export function sentence(s: string): string {
+  const t = s.trim();
+  return (t[0]?.toUpperCase() ?? "") + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".");
 }

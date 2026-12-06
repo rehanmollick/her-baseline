@@ -61,6 +61,8 @@ export interface CheckinView {
   status: "open" | "waiting" | "routed" | "reassured" | "expired";
   outcome: { level: number | null; urgency: string | null; route: string | null; criterion: string | null; status: string; emergency_first?: boolean } | null;
   readings: { t: number; systolic: number; diastolic: number }[];
+  /** what made the band ask */
+  reason: string | null;
 }
 
 export interface EventView {

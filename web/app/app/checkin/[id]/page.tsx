@@ -103,7 +103,7 @@ export default function CheckinFlow() {
       <div key={JSON.stringify(cur).slice(0, 40)} className="hb-screen min-h-[100dvh]">
         {cur.k === "intro" ? (
           <div className="h-[100dvh]">
-            <Intro title={spec.title} needsCuff={needsCuff} onStart={() => setStep({ k: "q", i: 0 })} onBack={() => router.push("/app")} onRough={needsCuff ? null : () => void submit({}, { quick: "rough_night" })} />
+            <Intro reason={c.reason} title={spec.title} needsCuff={needsCuff} onStart={() => setStep({ k: "q", i: 0 })} onBack={() => router.push("/app")} onRough={needsCuff ? null : () => void submit({}, { quick: "rough_night" })} />
           </div>
         ) : cur.k === "q" ? (
           <div className="h-[100dvh]">
@@ -124,7 +124,7 @@ export default function CheckinFlow() {
             <Calling who={cur.who} number={me?.careLine} onEnd={() => router.push("/app")} />
           </div>
         ) : (
-          <Outcome o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC)} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
+          <Outcome reason={c.reason} o={cur.o} chips={chips} say={sayWhat(c.answers ?? answers, c.readings, c.temperatureC)} onDone={() => router.push("/app")} onCall={(who) => setStep({ k: "calling", who })} />
         )}
       </div>
     </main>
