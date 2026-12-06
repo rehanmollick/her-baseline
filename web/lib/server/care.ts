@@ -285,8 +285,15 @@ export function sweepOverdue(now = Date.now()): number {
   const d = db();
   const open = d.prepare("SELECT id, patient_id, kind, sent_at FROM checkins WHERE status = 'open'").all() as { id: number; patient_id: string; kind: string; sent_at: number }[];
   let n = 0;
+  const told = d.prepare("SELECT 1 FROM events WHERE type = ? AND patient_id = ? AND json_extract(data, '$.checkin') = ?");
   for (const c of open) {
-    if (now - c.sent_at < overdueAfterMs(c.kind)) continue;
+    const age = now - c.sent_at;
+    // halfway to overdue: one gentle reminder on her phone
+    if (age >= overdueAfterMs(c.kind) / 2 && !told.get("checkin_reminded", c.patient_id, c.id)) {
+      addEvent(c.patient_id, now, "checkin_reminded", "engine", { checkin: c.id });
+      notifyMother(c.patient_id, "A quick check-in is waiting", "It takes about a minute. Your care team will see your answers.", `/app/checkin/${c.id}`);
+    }
+    if (age < overdueAfterMs(c.kind)) continue;
     const seen = d.prepare("SELECT 1 FROM events WHERE type = 'checkin_overdue' AND patient_id = ? AND json_extract(data, '$.checkin') = ?").get(c.patient_id, c.id);
     if (seen) continue;
     const hours = Math.round(overdueAfterMs(c.kind) / 3600_000);

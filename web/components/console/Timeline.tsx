@@ -24,6 +24,8 @@ function text(e: EventView): string {
       return `Quiet watch opened: ${d.reason}`;
     case "checkin_sent":
       return `Check-in sent to her phone: ${d.reason}`;
+    case "checkin_reminded":
+      return "Reminder sent to her phone: the check-in is still waiting";
     case "checkin_overdue":
       return `No answer after ${d.hours} h: the care team should reach out`;
     case "checkin_expired":
