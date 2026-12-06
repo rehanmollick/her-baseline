@@ -60,6 +60,15 @@ export function CheckinList({ checkins }: { checkins: CheckinView[] }) {
               </div>
             ) : null}
             {c.outcome?.route ? <p className="mt-3 text-[0.88rem]"><span className="text-muted">Outcome: </span>{c.outcome.route}</p> : null}
+            {c.status === "waiting" ? (
+              <p className="mt-2 text-[0.88rem]" data-testid="checkin-cuff-owed">
+                {c.overdue ? (
+                  <span className="font-semibold text-[#b4232b]">{now ? `Cuff reading still not in after ${Math.floor((now - c.sentAt) / 3600_000)} h: reach out.` : "Cuff reading still not in: reach out."}</span>
+                ) : (
+                  <span className="text-muted">Answered; waiting for her cuff reading.</span>
+                )}
+              </p>
+            ) : null}
           </section>
         );
       })}

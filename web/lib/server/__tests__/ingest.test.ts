@@ -110,6 +110,15 @@ describe("ingest", () => {
     expect(count()).toBe(before);
   }, 60_000);
 
+  it("a check-in waiting on her cuff reading is reminded and goes overdue like an unanswered one", () => {
+    const cid = Number(db().prepare("INSERT INTO checkins (patient_id, kind, night_date, sent_at, status, answers) VALUES ('R-34', 'hypertensive', '2026-12-01', ?, 'waiting', '{\"headache\":false}')").run(Date.now() - 5 * 3600_000).lastInsertRowid);
+    db().prepare("INSERT INTO flags (patient_id, kind, checkin_id, level, reason, opened_at, updated_at) VALUES ('R-34', 'checkin', ?, 2, 'test', ?, ?)").run(cid, Date.now(), Date.now());
+    expect(flags({ patient: "R-34", open: true }).find((f) => f.checkinId === cid)?.overdue).toBe(true); // a cuff check is due in 4 h
+    sweepOverdue();
+    const types = (db().prepare("SELECT type FROM events WHERE json_extract(data, '$.checkin') = ? ORDER BY id").all(cid) as { type: string }[]).map((e) => e.type);
+    expect(types).toContain("checkin_overdue");
+  });
+
   it("survives a restart: close the database and everything is still there", () => {
     const count = (db().prepare("SELECT COUNT(*) AS n FROM nights").get() as { n: number }).n;
     closeDb();

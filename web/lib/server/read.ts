@@ -57,7 +57,7 @@ function flagView(f: Row, notes: Row[]): FlagView {
     resolution: (f.resolution as string) ?? null,
     nightDate: (f.night_date as string) ?? null,
     checkinId: (f.checkin_id as number) ?? null,
-    overdue: f.ck_status === "open" && Date.now() - (f.ck_sent as number) >= overdueAfterMs(f.ck_kind as string),
+    overdue: (f.ck_status === "open" || f.ck_status === "waiting") && Date.now() - (f.ck_sent as number) >= overdueAfterMs(f.ck_kind as string),
     openedAt: f.opened_at as number,
     updatedAt: f.updated_at as number,
     notes: notes.map((n) => ({ id: n.id as number, author: n.author as string, authorName: clinicianName(n.author as string), text: n.text as string, t: n.t as number })),
@@ -201,7 +201,7 @@ export function checkins(patient: string): CheckinView[] {
     outcome: j(c.outcome),
     readings: rd.all(c.id as number) as CheckinView["readings"],
     reason: ((sent.get(patient, c.id as number) as { reason: string | null } | undefined)?.reason ?? null) as string | null,
-    overdue: c.status === "open" && Date.now() - (c.sent_at as number) >= overdueAfterMs(c.kind as string),
+    overdue: (c.status === "open" || c.status === "waiting") && Date.now() - (c.sent_at as number) >= overdueAfterMs(c.kind as string),
   }));
 }
 

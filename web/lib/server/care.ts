@@ -95,7 +95,6 @@ export function applyNight(patient: string, night: EngineNight, r: EngineResult,
   return n;
 }
 
-/** The fast daytime pattern: heart rate climbing for hours while her pulse weakens. A bleeding check-in. */
 /** She has check-ins turned off: the band never asks her. The care team gets the change as a
  * check-in flag to decide on, without stacking a second one; a more urgent change (the fast daytime
  * pattern) re-surfaces the existing flag as new. */
@@ -114,6 +113,7 @@ function withholdCheckin(patient: string, reason: string, nightDate: string | nu
   return 1;
 }
 
+/** The fast daytime pattern: heart rate climbing for hours while her pulse weakens. A bleeding check-in. */
 export function applyFastPattern(patient: string, f: FastFlag, t: number, backfill: boolean): number {
   if (openCheckin(patient) || openFlag(patient, ["routed"])) return 0;
   const d = db();
@@ -307,7 +307,8 @@ export function overdueAfterMs(kind: string): number {
 /** Record each check-in that has gone unanswered too long, once, and tell the console. */
 export function sweepOverdue(now = Date.now()): number {
   const d = db();
-  const open = d.prepare("SELECT id, patient_id, kind, sent_at FROM checkins WHERE status = 'open'").all() as { id: number; patient_id: string; kind: string; sent_at: number }[];
+  // "waiting" too: she answered but the cuff reading she owes never came
+  const open = d.prepare("SELECT id, patient_id, kind, sent_at, status FROM checkins WHERE status IN ('open', 'waiting')").all() as { id: number; patient_id: string; kind: string; sent_at: number; status: string }[];
   let n = 0;
   const told = d.prepare("SELECT 1 FROM events WHERE type = ? AND patient_id = ? AND json_extract(data, '$.checkin') = ?");
   for (const c of open) {
@@ -315,7 +316,7 @@ export function sweepOverdue(now = Date.now()): number {
     // halfway to overdue: one gentle reminder on her phone (not once it is already the care team's)
     if (age >= overdueAfterMs(c.kind) / 2 && age < overdueAfterMs(c.kind) && !told.get("checkin_reminded", c.patient_id, c.id)) {
       addEvent(c.patient_id, now, "checkin_reminded", "engine", { checkin: c.id });
-      notifyMother(c.patient_id, "A quick check-in is waiting", "It takes about a minute. Your care team will see your answers.", `/app/checkin/${c.id}`);
+      notifyMother(c.patient_id, c.status === "waiting" ? "Your cuff reading is still needed" : "A quick check-in is waiting", c.status === "waiting" ? "Take your blood pressure and enter it. Your care team is waiting for it." : "It takes about a minute. Your care team will see your answers.", `/app/checkin/${c.id}`);
     }
     if (age < overdueAfterMs(c.kind)) continue;
     const seen = d.prepare("SELECT 1 FROM events WHERE type = 'checkin_overdue' AND patient_id = ? AND json_extract(data, '$.checkin') = ?").get(c.patient_id, c.id);
