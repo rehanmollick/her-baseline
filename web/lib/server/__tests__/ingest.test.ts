@@ -15,6 +15,14 @@ const { flags } = await import("../read");
 type Night = Record<string, unknown> & { date: string; end_ms: number };
 const seed = JSON.parse(readFileSync(join(process.cwd(), "..", "engine", "seed", "real_nights.json"), "utf8")) as Record<string, Night[]>;
 
+/** A clear change on her last k nights (heart rate, breathing and HRV together), on top of her real history:
+ * the ingest mechanics below need a check-in, and healthy volunteers' real nights rarely give one. */
+function rough(nights: Night[], k: number): Night[] {
+  return nights.map((n, i) =>
+    i < nights.length - k ? n : { ...n, hr: Number(n.hr) + 12, resp: Number(n.resp) + 3.5, hrv: Number(n.hrv) * 0.6 },
+  );
+}
+
 beforeAll(() => ensurePatients());
 afterAll(() => closeDb());
 
@@ -42,8 +50,8 @@ describe("ingest", () => {
   });
 
   it("a level-2 night opens one check-in and one flag; answers run the rules; the care team resolves", async () => {
-    // R-19's real history ends in a check-in night
-    await ingest({ patient: "R-19", source: "seed", nights: seed["R-19"], backfill: true });
+    // R-19's real history with a clear change on its last two nights: a check-in night
+    await ingest({ patient: "R-19", source: "seed", nights: rough(seed["R-19"], 2), backfill: true });
     const ck = db().prepare("SELECT * FROM checkins WHERE patient_id = 'R-19' AND status = 'open'").all() as { id: number; kind: string }[];
     expect(ck).toHaveLength(1);
     const flag = db().prepare("SELECT * FROM flags WHERE checkin_id = ?").get(ck[0].id) as { id: number; kind: string; status: string };
@@ -56,7 +64,7 @@ describe("ingest", () => {
   }, 60_000);
 
   it("worklist actions move a flag through its states and leave a trail", async () => {
-    await ingest({ patient: "R-32", source: "seed", nights: seed["R-32"], backfill: true });
+    await ingest({ patient: "R-32", source: "seed", nights: rough(seed["R-32"], 1), backfill: true });
     const f = db().prepare("SELECT id FROM flags WHERE patient_id = 'R-32' AND status = 'new' ORDER BY id DESC").get() as { id: number };
     expect(actOnFlag(f.id, { action: "acknowledge" }, "jlee").status).toBe("acknowledged");
     expect(actOnFlag(f.id, { action: "assign", to: "srivera" }, "jlee").assignee).toBe("srivera");

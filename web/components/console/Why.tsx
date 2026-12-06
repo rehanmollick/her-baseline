@@ -6,6 +6,7 @@
 
 import { nightLabel } from "@/components/app/common";
 import { RULES } from "@/lib/rules";
+import { ENGINE_Z_MILD, ENGINE_Z_STRONG } from "@/lib/config";
 import type { CheckinView, FlagView } from "@/lib/client/types";
 import type { Night } from "@/lib/types";
 
@@ -18,7 +19,7 @@ const SYS: Record<string, string> = { hr: "heart", hrv: "heart", resp: "breathin
 export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagView; night: Night | null; checkin: CheckinView | null; threshold?: number; routing?: Record<string, unknown> | null }) {
   const r = night?.result;
   const strongSystems = new Set((r?.signals ?? []).filter((s) => s.z >= 1.5).map((s) => SYS[s.key] ?? s.key));
-  const anySystems = new Set((r?.signals ?? []).filter((s) => s.z >= 1).map((s) => SYS[s.key] ?? s.key));
+  const anySystems = new Set((r?.signals ?? []).filter((s) => s.z >= ENGINE_Z_MILD).map((s) => SYS[s.key] ?? s.key));
   if (night?.pulse_screen_positive) {
     strongSystems.add("pulse shape");
     anySystems.add("pulse shape");
@@ -74,7 +75,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
               <li key={s.key} className="py-2">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{s.label}</span>
-                  <span style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
+                  <span style={{ color: s.z >= ENGINE_Z_STRONG ? "#b4232b" : s.z >= ENGINE_Z_MILD ? "#a3441a" : undefined }}>
                     {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                   </span>
                 </div>
@@ -109,7 +110,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
               <tbody className="tnum divide-y divide-black/[0.05]">
                 {r.signals.map((s) => {
                   const b = r.baseline?.[s.key];
-                  const counts = s.z >= 1.5 ? "clearly off" : s.z >= 1 ? "slightly off" : s.z <= -1 ? "better than usual" : "usual";
+                  const counts = s.z >= ENGINE_Z_STRONG ? "clearly off" : s.z >= ENGINE_Z_MILD ? "slightly off" : s.z <= -ENGINE_Z_MILD ? "better than usual" : "usual";
                   return (
                     <tr key={s.key} data-signal={s.key}>
                       <td className="py-1.5 pr-3 font-medium">{s.label}</td>
@@ -119,7 +120,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                       <td className="py-1.5 pr-3 text-ink-2">
                         {fix(s.key, s.baseline_median)} ({fix(s.key, s.usual_low)}–{fix(s.key, s.usual_high)}){b ? <span className="text-muted"> · {b.n} nights</span> : null}
                       </td>
-                      <td className="py-1.5 pr-3" style={{ color: s.z >= 1.5 ? "#b4232b" : s.z >= 1 ? "#a3441a" : undefined }}>
+                      <td className="py-1.5 pr-3" style={{ color: s.z >= ENGINE_Z_STRONG ? "#b4232b" : s.z >= ENGINE_Z_MILD ? "#a3441a" : undefined }}>
                         {/* z is scored in the direction that matters (lower HRV and oxygen count as off); say which way it went */}
                         {Math.abs(s.z).toFixed(1)} σ {s.value >= s.baseline_median ? "above" : "below"}
                       </td>
@@ -131,7 +132,7 @@ export function Why({ flag, night, checkin, threshold, routing }: { flag: FlagVi
                   <tr data-signal="pulse">
                     <td className="py-1.5 pr-3 font-medium">Pulse shape (raw PPG)</td>
                     <td className="py-1.5 pr-3">drift {night.pulse_drift.toFixed(2)}</td>
-                    <td className="py-1.5 pr-3 text-ink-2">her own beats, leave-one-out</td>
+                    <td className="py-1.5 pr-3 text-ink-2">her own earlier nights’ beats</td>
                     <td className="py-1.5 pr-3" style={{ color: night.pulse_screen_positive ? "#b4232b" : undefined }}>
                       {night.pulse_screen_positive ? "past" : "under"} {threshold ?? 2}
                     </td>

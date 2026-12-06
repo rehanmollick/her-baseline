@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { scenarioToCheckin } from "./helpers";
 
 // Every route refuses without the right session, and one mother can never touch another's data.
 
@@ -25,20 +26,18 @@ test("a mother's session opens nothing on the care side", async ({ playwright, b
 test("one mother cannot answer or see another mother's check-in", async ({ playwright, baseURL }) => {
   const care = await playwright.request.newContext({ baseURL });
   await care.post("/api/session", { data: { role: "clinician", id: "jlee" } });
-  // R-19's band opened a check-in from the seeded real nights
-  const detail = await (await care.get("/api/patients/R-19")).json();
-  const theirs = (detail.checkins as { id: number }[])[0]?.id;
-  expect(theirs).toBeTruthy();
+  // Maya's band opens a check-in (the engine, on a simulated infection)
+  const theirs = await scenarioToCheckin(care, "S-02", "mastitis");
   const r = await playwright.request.newContext({ baseURL });
   await r.post("/api/session", { data: { role: "mother", id: "S-01" } });
   const me = await (await r.get("/api/me")).json();
-  expect(JSON.stringify(me)).not.toContain('"R-19"');
+  expect(JSON.stringify(me)).not.toContain('"S-02"');
   const res = await r.post(`/api/me/checkins/${theirs}`, { data: { answers: {} } });
   expect(res.status()).toBeGreaterThanOrEqual(400);
   const res2 = await r.post("/api/me/readings", { data: { systolic: 120, diastolic: 80, checkin: theirs } });
   expect(res2.status()).toBeGreaterThanOrEqual(400);
   // and her check-in is untouched
-  const after = await (await care.get("/api/patients/R-19")).json();
+  const after = await (await care.get("/api/patients/S-02")).json();
   expect((after.checkins as { id: number; status: string }[]).find((c) => c.id === theirs)?.status).toBe("open");
   await Promise.all([care.dispose(), r.dispose()]);
 });

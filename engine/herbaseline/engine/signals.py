@@ -33,7 +33,9 @@ SYSTEM = {"hr": "heart", "hrv": "heart"}
 
 # thresholds for the multi-signal rule
 Z_STRONG = 1.5
-Z_MILD = 1.0
+# 1.25, not 1.0: at 1.0 a quarter of healthy volunteers' real nights were watched (29 of 112), and a
+# null simulation marked 12-13% of perfectly steady nights. 1.25 keeps all three ground-truth nights.
+Z_MILD = 1.25
 Z_CAP = 4.0
 
 # baseline window

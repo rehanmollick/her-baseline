@@ -1,33 +1,33 @@
 {
  "R-01": {
   "type": "kairos_wristband",
-  "battery_pct": 22,
-  "battery_at_ms": 1796459489722,
-  "last_upload_ms": 1796488223045
+  "battery_pct": 11,
+  "battery_at_ms": 1796567705510,
+  "last_upload_ms": 1796570487925
  },
  "R-05": {
   "type": "kairos_wristband",
-  "battery_pct": 61,
-  "battery_at_ms": 1796487903551,
-  "last_upload_ms": 1796490448890
+  "battery_pct": 31,
+  "battery_at_ms": 1796570404924,
+  "last_upload_ms": 1796570500054
  },
  "R-07": {
   "type": "kairos_wristband",
-  "battery_pct": 82,
-  "battery_at_ms": 1796481904420,
-  "last_upload_ms": 1796485838495
+  "battery_pct": 68,
+  "battery_at_ms": 1796568606639,
+  "last_upload_ms": 1796570541840
  },
  "R-17": {
   "type": "kairos_wristband",
-  "battery_pct": 34,
-  "battery_at_ms": 1796488178705,
-  "last_upload_ms": 1796488956567
+  "battery_pct": 97,
+  "battery_at_ms": 1796567402375,
+  "last_upload_ms": 1796570536421
  },
  "R-19": {
   "type": "kairos_wristband",
-  "battery_pct": 63,
-  "battery_at_ms": 1796448138433,
-  "last_upload_ms": 1796448133094
+  "battery_pct": 76,
+  "battery_at_ms": 1796556691706,
+  "last_upload_ms": 1796556765923
  },
  "R-21": {
   "type": "kairos_wristband",
@@ -37,14 +37,14 @@
  },
  "R-32": {
   "type": "kairos_wristband",
-  "battery_pct": 65,
-  "battery_at_ms": 1796485400032,
-  "last_upload_ms": 1796489118633
+  "battery_pct": 58,
+  "battery_at_ms": 1796542801183,
+  "last_upload_ms": 1796550128300
  },
  "R-34": {
   "type": "kairos_wristband",
-  "battery_pct": 78,
-  "battery_at_ms": 1796484302318,
-  "last_upload_ms": 1796484679329
+  "battery_pct": 59,
+  "battery_at_ms": 1796569309962,
+  "last_upload_ms": 1796570448320
  }
 }

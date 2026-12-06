@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { scenarioToCheckin, signIn } from "./helpers";
 
 test("ingest refuses anything without the service token", async ({ request }) => {
   const r = await request.post("/api/ingest", { data: { patient: "S-02", source: "simulator", nights: [{ date: "2026-12-01", end_ms: 1 }] } });
@@ -169,11 +170,20 @@ test("the worklist works from the keyboard: j moves, a acknowledges, Enter opens
 });
 
 test("an unanswered check-in says why it was sent and how long she has not answered", async ({ page }) => {
+  const id = await scenarioToCheckin(page.request, "S-01", "mastitis");
+  // locally, age it past the 12 h answer window (the deployed suite has no database to reach)
+  const local = !process.env.BASE_URL;
+  if (local) {
+    const { DatabaseSync } = await import("node:sqlite");
+    const d = new DatabaseSync(join(process.cwd(), "..", "data", "test.db"));
+    d.prepare("UPDATE checkins SET sent_at = sent_at - 20 * 3600000 WHERE id = ?").run(id);
+    d.close();
+  }
   await signIn(page, "clinician", "jlee");
-  await page.goto("/care/patients/R-19?tab=checkins");
+  await page.goto("/care/patients/S-01?tab=checkins");
   const row = page.locator('[data-testid^="checkin-row-"][data-status="open"]').first();
   await expect(row.getByTestId("checkin-why")).toContainText("off her usual");
-  await expect(row.getByTestId("checkin-waiting")).toContainText(/No answer for \d+ h/);
+  await expect(row.getByTestId("checkin-waiting")).toContainText(local ? /No answer for \d+ h/ : /Waiting for her answers|No answer for/);
   // and one click to reach out
   await row.getByTestId("checkin-message").click();
   await expect(page.getByTestId("conversation")).toBeInViewport();

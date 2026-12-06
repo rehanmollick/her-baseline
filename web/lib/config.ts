@@ -21,6 +21,6 @@ export const TIME_ZONE = "America/Chicago";
 // Mirrors engine/herbaseline/engine/signals.py. Used only to explain a night's grade in words
 // ("what would have had to be different"); the grades themselves come from the artifacts.
 /** A signal counts as moved at this many spreads from her median, in the adverse direction. */
-export const ENGINE_Z_MILD = 1.0;
+export const ENGINE_Z_MILD = 1.25;
 /** A signal counts as clearly off at this many spreads. */
 export const ENGINE_Z_STRONG = 1.5;
