@@ -16,6 +16,8 @@ export async function GET(req: NextRequest) {
       const off = subscribe((c) => {
         // a mother hears only about herself
         if (s.role === "mother" && c.patient !== s.id && c.patient !== null) return;
+        // and the care team never hears what is hers alone
+        if (s.role === "clinician" && c.audience === "mother") return;
         try {
           send(s.role === "mother" ? { ...c, text: undefined } : c);
         } catch {

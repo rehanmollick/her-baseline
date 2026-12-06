@@ -216,9 +216,13 @@ test("with mood sharing off, her mood stays on her phone", async ({ playwright, 
   expect((mine.events as { type: string }[]).some((e) => e.type === "mood")).toBe(true);
   const care = await playwright.request.newContext({ baseURL });
   await care.post("/api/session", { data: { role: "clinician", id: "jlee" } });
-  const chart = await (await care.get("/api/patients/S-01")).json();
-  expect((chart.events as { type: string }[]).some((e) => e.type === "mood")).toBe(false);
+  const moods = async () => ((await (await care.get("/api/patients/S-01")).json()).events as { type: string }[]).filter((e) => e.type === "mood").length;
+  const before = await moods();
+  await her.post("/api/me/mood", { data: { value: 2 } });
+  expect(await moods()).toBe(before);
+  // turning sharing back on never reveals the mood she kept private
   await her.post("/api/me/settings", { data: { share_mood: true } });
+  expect(await moods()).toBe(before);
   await Promise.all([her.dispose(), care.dispose()]);
 });
 

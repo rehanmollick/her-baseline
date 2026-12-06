@@ -49,11 +49,13 @@ describe("consent", () => {
 
   it("mood sharing off: her mood is kept for her, and the console is never told", () => {
     writeSettings("S-03", { ...readSettings("S-03"), share_mood: false });
-    const seen: string[] = [];
-    const off = subscribe((c) => seen.push(c.type));
+    const seen: { type: string; audience?: string }[] = [];
+    const off = subscribe((c) => seen.push({ type: c.type, audience: c.audience }));
     addMood("S-03", 2);
     off();
-    expect(seen).toEqual(["mood_private"]);
+    expect(seen).toEqual([{ type: "mood", audience: "mother" }]);
+    const ev = db().prepare("SELECT json_extract(data, '$.shared') AS shared FROM events WHERE patient_id = 'S-03' AND type = 'mood'").get() as { shared: number };
+    expect(ev.shared).toBe(0);
     expect((db().prepare("SELECT COUNT(*) AS n FROM events WHERE patient_id = 'S-03' AND type = 'mood'").get() as { n: number }).n).toBe(1);
   });
 });

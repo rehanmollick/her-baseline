@@ -258,10 +258,11 @@ export function addReading(patient: string, body: { systolic: number; diastolic:
 
 export function addMood(patient: string, value: number): void {
   if (!(value >= 1 && value <= 5)) throw new Error("mood is 1 to 5");
-  addEvent(patient, Date.now(), "mood", "her", { value: Math.round(value) });
-  // with mood sharing off it is still hers (her Trends shows it), but the console never hears of it
-  if (readSettings(patient).share_mood) publish({ patient, type: "mood" });
-  else publish({ patient, type: "mood_private" });
+  // consent is fixed when she logs it: turning sharing on later never reveals what she kept private
+  const shared = readSettings(patient).share_mood;
+  addEvent(patient, Date.now(), "mood", "her", { value: Math.round(value), shared });
+  // a private mood is still hers (her Trends shows it), but the console never hears of it, not even that it happened
+  publish({ patient, type: "mood", audience: shared ? undefined : "mother" });
 }
 
 export function addMessage(patient: string, text: string): void {

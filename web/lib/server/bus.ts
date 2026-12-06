@@ -8,6 +8,8 @@ export interface Change {
   type: string;
   /** short human text for a toast, when the change is worth one */
   text?: string;
+  /** only her own app hears it (e.g. a mood she keeps private) */
+  audience?: "mother";
 }
 
 type Listener = (c: Change) => void;
