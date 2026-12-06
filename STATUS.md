@@ -37,6 +37,9 @@ Newest first.
 - **"Changed" markers** skip a nurse's own actions: each flag now carries who touched it last, which her view never sees.
 - **On a phone, every unassigned worklist row has "Assign to me".**
 - **Proof screenshots** were regenerated from the current build.
+- **The System page says when the next scheduled Sensor Bio pull is due.** Live: "next in 360 min" after a fresh boot.
+  - Caveat: each deploy restarts the server and resets the 6 h timer, so with frequent deploys the schedule rarely fires. This is the same persistent-hosting question as decision 3.
+- **Her Care tab's empty state** says her own messages show there too.
 
 ## Sun Dec 6, 8:17 AM CT: final regression review
 No crashes and no privacy leaks. It found two real regressions and some smaller bugs, all fixed:
