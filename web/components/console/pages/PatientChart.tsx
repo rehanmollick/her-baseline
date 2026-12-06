@@ -79,9 +79,9 @@ function Chart() {
           <StatusPill s={p.status} />
         </div>
       </div>
-      <div className="mt-5 flex gap-1 border-b border-black/[0.07]" role="tablist">
+      <div className="mt-5 flex gap-1 overflow-x-auto border-b border-black/[0.07]" role="tablist">
         {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px cursor-pointer border-b-2 px-3 py-2 text-[0.92rem] font-medium ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`} data-testid={`chart-tab-${t}`}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 py-2 sm:px-3 text-[0.92rem] font-medium ${tab === t ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`} data-testid={`chart-tab-${t}`}>
             {t === "overview" ? "Overview" : t === "signal" ? "Signal" : t === "timeline" ? "Timeline" : `Check-ins${data.checkins.length ? ` · ${data.checkins.length}` : ""}`}
           </button>
         ))}

@@ -73,9 +73,9 @@ export function Worklist() {
                   </span>
                   <FlagStatus s={f.status} />
                 </div>
-                <div className="flex items-baseline gap-3 pl-5 text-[0.88rem]">
-                  <span className="min-w-0 flex-1 truncate text-ink-2">{f.overdue ? <Overdue /> : null}{f.reason}</span>
-                  <span className="shrink-0 text-[0.8rem] text-muted">
+                <div className="pl-5 text-[0.88rem] leading-snug">
+                  <span className="line-clamp-2 text-ink-2">{f.overdue ? <Overdue /> : null}{f.reason}</span>
+                  <span className="mt-0.5 block text-[0.8rem] text-muted">
                     {f.assigneeName ?? "Unassigned"} · {ago(f.openedAt)}
                   </span>
                 </div>
