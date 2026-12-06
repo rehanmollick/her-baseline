@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Sun Dec 6, 2:12 AM CT
+- **Hardening for a real deployment:**
+  - **Request bodies** are capped at 2 MB while streaming (413), with or without a Content-Length. The largest real request is about 300 KB.
+  - **Security headers** on every response: nosniff, referrer policy, framing limited to this site (the presenter still embeds both apps), permissions policy. Verified on the live URL.
+  - **Retry-After:** the Sensor Bio client honors it on 429 and 5xx (capped at 30 s), with backoff as the fallback, tested with a mock transport.
+- **Dead demo redirects removed** (`/quiet`, `/roadmap` and others pointed at deleted pages); they now 404, and a test checks it.
+- **The whole suite against the live URL:** 33 of 33. Totals: e2e 34, unit 39, engine 77. CI runs all three.
+
 ## Sun Dec 6, 2:02 AM CT
 - **CI now runs the end-to-end suite on every push:** a production build, the Python engine and Chromium. 32 of 32 passed on the first run (1.5 min). It also runs ruff on the engine for errors and unused names; five unused imports were removed, and engine tests are unchanged at 75.
 - **The patients test now really checks sorting,** by name.
