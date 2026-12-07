@@ -1,6 +1,7 @@
 // The pitch video: her phone and her care team's console, recorded as two separate real sessions and
 // edited side by side. The simulator is driven from a third, unrecorded session and never appears.
 //   node scripts/record-two-apps.mjs        (production build on http://localhost:3000)
+//   node scripts/record-two-apps.mjs post   (re-edit the last recording without recording again)
 // Output: ../qa/video/demo-two-apps.mp4 (+ -small). Cursor, taps, frames, banners and cards are added
 // by this script only. Loading waits are cut, every joint is a crossfade, and the whole edit plays 10% slower.
 import { chromium } from "@playwright/test";
@@ -11,7 +12,8 @@ import path from "node:path";
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const OUT = path.resolve("../qa/video");
 const WORK = path.join(OUT, "raw", "two-apps");
-fs.rmSync(WORK, { recursive: true, force: true });
+const POST = process.argv[2] === "post";
+if (!POST) fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
 const br = await chromium.launch();
 
@@ -43,8 +45,8 @@ await png(
         <span style="margin-left:18px;flex:1;max-width:520px;height:22px;border-radius:11px;background:#fffafd;color:#695a70;font-size:13px;line-height:22px;padding-left:12px">her-baseline · care console</span>
       </div>
     </div>
-    <div style="position:absolute;left:${P.x - 40}px;width:${P.w + 80}px;top:44px;text-align:center;color:#FCEDF6;font-size:30px;font-weight:650;letter-spacing:-.01em">Her phone</div>
-    <div style="position:absolute;left:${C.x}px;width:${C.w}px;top:62px;text-align:center;color:#FCEDF6;font-size:30px;font-weight:650;letter-spacing:-.01em">Her care team</div>
+    <div style="position:absolute;left:${P.x - 40}px;width:${P.w + 80}px;top:82px;text-align:center;color:#FCEDF6;font-size:26px;font-weight:650;letter-spacing:-.01em">Her phone</div>
+    <div style="position:absolute;left:${C.x}px;width:${C.w}px;top:90px;text-align:center;color:#FCEDF6;font-size:26px;font-weight:650;letter-spacing:-.01em">Her care team</div>
   </div>`,
 );
 // a dim over each side (used on whichever side is not the one to watch)
@@ -77,7 +79,9 @@ for (const [k, t] of Object.entries(BANNERS)) {
 await png("card-open.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:132px;color:#FCEDF6;letter-spacing:-.01em">Her Baseline</div><div style="margin-top:18px;${font};font-size:38px;color:#E7A9CE;font-weight:500;letter-spacing:.01em">Powered by Sensor Bio</div></div>`);
 await png("card-end.png", `<div style="width:1920px;height:1080px;background:linear-gradient(135deg,#2E1B3C 0%,#5D2D4C 55%,#8C2C64 100%);display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-family:'Instrument Serif','Iowan Old Style',Georgia,serif;font-size:120px;color:#FCEDF6">Her Baseline</div><div style="margin-top:14px;${font};font-size:34px;color:#E7A9CE;font-weight:500">Hack the Waveform</div></div>`);
 
-// ---------- the three sessions
+// ---------- the three sessions (skipped with "post": the last recording is re-edited)
+let segs, offP, offC, rawP, rawC;
+if (!POST) {
 const ctl = await br.newContext({ baseURL: BASE });
 await ctl.request.post("/api/session", { data: { role: "clinician", id: "jlee" } });
 const sim = async (body) => {
@@ -154,7 +158,7 @@ await phone.waitForTimeout(1200);
 
 const T0 = Date.now();
 const now = () => (Date.now() - T0) / 1000;
-const segs = []; // { a, b, focus, banner }
+segs = []; // { a, b, focus, banner }
 let open = null;
 const PAD = 400; // each joint is a 0.4 s crossfade: hold a little longer at both ends
 const hold = (ms) => phone.waitForTimeout(ms);
@@ -315,9 +319,20 @@ await careCtx.close();
 await sim({ op: "reset" });
 await ctl.close();
 await br.close();
-const rawP = await vp.path();
-const rawC = await vc.path();
-fs.writeFileSync(path.join(WORK, "segments.json"), JSON.stringify({ segs, offPhone: (T0 - tPhone) / 1000, offCare: (T0 - tCare) / 1000 }, null, 1));
+rawP = await vp.path();
+rawC = await vc.path();
+offP = (T0 - tPhone) / 1000;
+offC = (T0 - tCare) / 1000;
+fs.writeFileSync(path.join(WORK, "segments.json"), JSON.stringify({ segs, offPhone: offP, offCare: offC }, null, 1));
+} else {
+  ({ segs, offPhone: offP, offCare: offC } = JSON.parse(fs.readFileSync(path.join(WORK, "segments.json"), "utf8")));
+  for (const f of fs.readdirSync(WORK).filter((f) => f.endsWith(".webm"))) {
+    const w = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", path.join(WORK, f)]).toString().trim();
+    if (w === "390") rawP = path.join(WORK, f);
+    else rawC = path.join(WORK, f);
+  }
+  await br.close();
+}
 
 // ---------- edit: compose the full timeline, then keep the segments, then add the cards
 const sh = (args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
@@ -327,8 +342,8 @@ for (const [i, s] of segs.entries()) {
   const f = path.join(WORK, `seg${i}.mp4`);
   const dim = s.focus === "phone" ? "dim-care.png" : "dim-phone.png";
   sh([
-    "-ss", (s.a + (T0 - tPhone) / 1000).toFixed(3), "-t", d, "-i", rawP,
-    "-ss", (s.a + (T0 - tCare) / 1000).toFixed(3), "-t", d, "-i", rawC,
+    "-ss", (s.a + offP).toFixed(3), "-t", d, "-i", rawP,
+    "-ss", (s.a + offC).toFixed(3), "-t", d, "-i", rawC,
     "-loop", "1", "-t", d, "-i", path.join(WORK, "bg.png"),
     "-loop", "1", "-t", d, "-i", path.join(WORK, "mask.png"),
     "-loop", "1", "-t", d, "-i", path.join(WORK, dim),
@@ -366,14 +381,104 @@ for (let i = 1; i < list.length; i++) {
 }
 // the whole edit 10% slower, then frames blended up to an even 30 fps (no duplicated-frame judder)
 chain.push(`[${last}]setpts=PTS/0.9,framerate=fps=30,format=yuv420p[out]`);
+const base = path.join(WORK, "base.mp4");
+sh([...list.flatMap((f) => ["-i", f]), "-filter_complex", chain.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-an", base]);
+
+// ---------- the day/night timeline across the top: it follows the story, and glides across each cut
+// where nights pass (it is drawn over the finished edit, so the length never changes)
+const SLOW = 1 / 0.9;
+const starts = []; // where each segment begins in the edit, before the slowdown
+{
+  let a = lens[0];
+  for (let i = 1; i < list.length; i++) {
+    starts.push(a - FD);
+    a += lens[i] - FD;
+  }
+}
+const STAGES = ["Day 1", "Night 1", "Day 2", "Night 2", "Day 3", "Night 3", "Day 4"];
+let sawSeen = 0;
+const stageOf = segs.map((s) => (s.banner === "quiet" || s.banner === "tiers" ? 0 : s.banner === "watch" ? 4 : s.banner === "saw" ? (sawSeen++ === 0 ? 4 : 6) : 6));
+const keys = []; // [t0, t1, p0, p1]
+for (let k = 1; k < segs.length; k++) {
+  if (stageOf[k] === stageOf[k - 1]) continue;
+  const c = (starts[k] + FD / 2) * SLOW;
+  const D = Math.max(1.3, 0.5 * (stageOf[k] - stageOf[k - 1]));
+  keys.push([c - D / 2, c + D / 2, stageOf[k - 1], stageOf[k]]);
+}
+const tIn = starts[0] * SLOW;
+const tOut = starts[list.length - 2] * SLOW; // the end card's crossfade
+const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", base]).toString().trim());
+const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const progressAt = (t) => {
+  let p = stageOf[0];
+  for (const [a, b, p0, p1] of keys) {
+    if (t >= b) p = p1;
+    else if (t > a) return p0 + (p1 - p0) * easeIO((t - a) / (b - a));
+  }
+  return p;
+};
+const alphaAt = (t) => Math.max(0, Math.min(1, (t - tIn) / 0.45, (tOut + 0.44 * SLOW - t) / (0.44 * SLOW)));
+const BARDIR = path.join(WORK, "bar");
+fs.rmSync(BARDIR, { recursive: true, force: true });
+fs.mkdirSync(BARDIR);
+{
+  const b2 = await chromium.launch();
+  const pg = await (await b2.newContext({ viewport: { width: 1920, height: 80 } })).newPage();
+  const X0 = 440, TW = 1040, CW = TW / STAGES.length;
+  await pg.setContent(`<html><body style="margin:0;background:transparent;${font}"><div id="w" style="position:relative;width:1920px;height:80px">
+    ${STAGES.map((s, i) => `<div style="position:absolute;left:${X0 + i * CW + 2}px;top:18px;width:${CW - 4}px;height:14px;border-radius:7px;background:${i % 2 ? "rgba(20,13,24,.9)" : "rgba(252,237,246,.22)"};box-shadow:inset 0 0 0 1px rgba(252,237,246,.18)"></div>`).join("")}
+    <div id="fill" style="position:absolute;left:${X0 + 2}px;top:18px;height:14px;border-radius:7px;background:linear-gradient(90deg,#8C2C64,#E7A9CE);opacity:.95"></div>
+    ${STAGES.map((s, i) => `<div class="lb" style="position:absolute;left:${X0 + i * CW}px;width:${CW}px;top:42px;text-align:center;font-size:20px;font-weight:600;color:rgba(252,237,246,.45);letter-spacing:.01em;transition:none">${s}</div>`).join("")}
+    <div id="ph" style="position:absolute;top:7px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#FCEDF6;box-shadow:0 0 0 4px rgba(231,169,206,.45),0 6px 16px rgba(0,0,0,.4)">
+      <svg id="sun" width="36" height="36" viewBox="0 0 36 36" style="position:absolute;inset:0"><circle cx="18" cy="18" r="6" fill="#C9963F"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="18" y1="7" x2="18" y2="10" stroke="#C9963F" stroke-width="2.2" stroke-linecap="round" transform="rotate(${a} 18 18)"/>`).join("")}</svg>
+      <svg id="moon" width="36" height="36" viewBox="0 0 36 36" style="position:absolute;inset:0"><path d="M22.5 9.5a9 9 0 1 0 4 12.8A7.2 7.2 0 0 1 22.5 9.5z" fill="#5D2D4C"/></svg>
+    </div></div></body></html>`);
+  await pg.evaluate(([X0, CW]) => {
+    window.draw = (p, a) => {
+      const x = X0 + (p + 0.5) * CW;
+      document.getElementById("w").style.opacity = a;
+      document.getElementById("ph").style.left = x + "px";
+      document.getElementById("fill").style.width = Math.max(0, x - X0 - 2) + "px";
+      // night when the playhead sits over an odd stage; the icons crossfade as it moves
+      const f = p - Math.floor(p), k = Math.floor(p);
+      const e = f < 0.5 ? 0 : (f - 0.5) * 2;
+      const night = k % 2 === 1 ? 1 - e : e;
+      document.getElementById("moon").style.opacity = night;
+      document.getElementById("sun").style.opacity = 1 - night;
+      const cur = Math.round(p);
+      document.querySelectorAll(".lb").forEach((el, i) => {
+        el.style.color = i === cur ? "#FCEDF6" : i < cur ? "rgba(252,237,246,.7)" : "rgba(252,237,246,.4)";
+        el.style.fontWeight = i === cur ? "750" : "600";
+        el.style.transform = i === cur ? "scale(1.12)" : "none";
+      });
+    };
+  }, [X0, CW]);
+  const frames = Math.round(dur * 30);
+  let prev = null;
+  for (let i = 0; i < frames; i++) {
+    const t = i / 30;
+    const p = +progressAt(t).toFixed(4);
+    const a = +alphaAt(t).toFixed(3);
+    const key = `${p}|${a}`;
+    const f = path.join(BARDIR, `${String(i).padStart(5, "0")}.png`);
+    if (key === prev) {
+      fs.copyFileSync(path.join(BARDIR, `${String(i - 1).padStart(5, "0")}.png`), f);
+      continue;
+    }
+    await pg.evaluate(([p, a]) => window.draw(p, a), [p, a]);
+    await pg.screenshot({ path: f, omitBackground: true });
+    prev = key;
+  }
+  await b2.close();
+}
 const out = path.join(OUT, "demo-two-apps.mp4");
-sh([...list.flatMap((f) => ["-i", f]), "-filter_complex", chain.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out]);
+sh(["-i", base, "-framerate", "30", "-i", path.join(BARDIR, "%05d.png"), "-filter_complex", "[0:v][1:v]overlay=0:0:eof_action=pass:format=auto,format=yuv420p[out]", "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out]);
 sh(["-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "demo-two-apps-small.mp4")]);
-const dur = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]).toString().trim();
+const finalDur = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]).toString().trim();
 let t = 2.4;
 const marks = segs.map((s) => {
   const m = { at: t.toFixed(1), banner: s.banner, focus: s.focus };
   t += s.b - s.a;
   return m;
 });
-console.log(JSON.stringify({ out, duration: Number(dur).toFixed(1), marks }, null, 1));
+console.log(JSON.stringify({ out, duration: Number(finalDur).toFixed(1), timeline: keys.map(([a, b, p0, p1]) => `${a.toFixed(1)}-${b.toFixed(1)}s ${STAGES[p0]} -> ${STAGES[p1]}`), marks }, null, 1));
