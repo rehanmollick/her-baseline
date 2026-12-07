@@ -56,11 +56,12 @@ await png("dim-care.png", `<div style="position:absolute;left:${C.x - 20}px;top:
 await png("mask.png", `<div style="width:${P.w}px;height:${P.h}px;background:#000"><div style="width:${P.w}px;height:${P.h}px;border-radius:44px;background:#fff"></div></div>`, P.w, P.h);
 
 const BANNERS = {
-  quiet: "This is her phone. On a normal night, it stays quiet.",
+  quiet: "Day 1: this is her phone. On a normal night, it stays quiet.",
   tiers: "Her care team's console: every mother in one of three tiers.",
-  watch: "Night 2: her heart rate and breathing rise together. She moves to Watch.",
+  watch: "Day 3: her heart rate and breathing rose overnight. She moves to Watch.",
   saw: "Each night is compared with her own usual, not an average.",
-  ask: "Night 3: only now does her phone ask her anything.",
+  held: "Day 4: the change held for another night.",
+  ask: "Only now does her phone ask her anything.",
   answer: "A few plain questions. She says yes to breast pain.",
   result: "Her answer raises it: call today.",
   call: "Her care team sees it at once.",
@@ -232,7 +233,7 @@ await sim({ op: "advance", patient: "S-01" });
 await care.locator('[data-testid="band-saw-3"][data-tier="watch"]').waitFor({ timeout: 20_000 });
 await phone.getByTestId("checkin-start").waitFor({ timeout: 20_000 });
 await hold(1300);
-await begin("care", "saw");
+await begin("care", "held");
 await hold(1700);
 await end();
 
@@ -384,8 +385,8 @@ chain.push(`[${last}]setpts=PTS/0.9,framerate=fps=30,format=yuv420p[out]`);
 const base = path.join(WORK, "base.mp4");
 sh([...list.flatMap((f) => ["-i", f]), "-filter_complex", chain.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-an", base]);
 
-// ---------- the day/night timeline across the top: it follows the story, and glides across each cut
-// where nights pass (it is drawn over the finished edit, so the length never changes)
+// ---------- the day tracker across the top: Day 1 to Day 4. It glides on the same crossfade that brings in
+// the banner naming the new day (it is drawn over the finished edit, so the length never changes)
 const SLOW = 1 / 0.9;
 const starts = []; // where each segment begins in the edit, before the slowdown
 {
@@ -395,27 +396,42 @@ const starts = []; // where each segment begins in the edit, before the slowdown
     a += lens[i] - FD;
   }
 }
-const STAGES = ["Day 1", "Night 1", "Day 2", "Night 2", "Day 3", "Night 3", "Day 4"];
-let sawSeen = 0;
-const stageOf = segs.map((s) => (s.banner === "quiet" || s.banner === "tiers" ? 0 : s.banner === "watch" ? 4 : s.banner === "saw" ? (sawSeen++ === 0 ? 4 : 6) : 6));
+const STAGES = ["Day 1", "Day 2", "Day 3", "Day 4"];
+// Day 1: before anything changes. Day 3: the morning after night 2 (the first changed night). Day 4: after night 3.
+const stageOf = segs.map((s) => (s.banner === "quiet" || s.banner === "tiers" ? 0 : s.banner === "watch" || s.banner === "saw" ? 2 : 3));
+const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const keys = []; // [t0, t1, p0, p1]
 for (let k = 1; k < segs.length; k++) {
   if (stageOf[k] === stageOf[k - 1]) continue;
+  // the label switches to the new day (the playhead passes halfway into its cell) at the middle of the
+  // crossfade that brings in that day's banner
   const c = (starts[k] + FD / 2) * SLOW;
-  const D = Math.max(1.3, 0.5 * (stageOf[k] - stageOf[k - 1]));
-  keys.push([c - D / 2, c + D / 2, stageOf[k - 1], stageOf[k]]);
+  const steps = stageOf[k] - stageOf[k - 1];
+  const D = Math.max(1.3, 0.8 * steps);
+  const target = (steps - 0.5) / steps;
+  let f = 0.5;
+  for (let lo = 0, hi = 1, i = 0; i < 40; i++) {
+    f = (lo + hi) / 2;
+    if (easeIO(f) < target) lo = f;
+    else hi = f;
+  }
+  keys.push([c - f * D, c + (1 - f) * D, stageOf[k - 1], stageOf[k], c]);
 }
 const tIn = starts[0] * SLOW;
 const tOut = starts[list.length - 2] * SLOW; // the end card's crossfade
 const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", base]).toString().trim());
-const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+// the playhead glides through any day in between; the lit label goes straight from the old day to the
+// new one at the moment the new day's banner comes in
 const progressAt = (t) => {
   let p = stageOf[0];
-  for (const [a, b, p0, p1] of keys) {
-    if (t >= b) p = p1;
-    else if (t > a) return p0 + (p1 - p0) * easeIO((t - a) / (b - a));
+  let cur = stageOf[0];
+  for (const [a, b, p0, p1, c] of keys) {
+    if (t >= b) {
+      p = p1;
+      cur = p1;
+    } else if (t > a) return [p0 + (p1 - p0) * easeIO((t - a) / (b - a)), t >= c ? p1 : p0];
   }
-  return p;
+  return [p, cur];
 };
 const alphaAt = (t) => Math.max(0, Math.min(1, (t - tIn) / 0.45, (tOut + 0.44 * SLOW - t) / (0.44 * SLOW)));
 const BARDIR = path.join(WORK, "bar");
@@ -426,26 +442,18 @@ fs.mkdirSync(BARDIR);
   const pg = await (await b2.newContext({ viewport: { width: 1920, height: 80 } })).newPage();
   const X0 = 440, TW = 1040, CW = TW / STAGES.length;
   await pg.setContent(`<html><body style="margin:0;background:transparent;${font}"><div id="w" style="position:relative;width:1920px;height:80px">
-    ${STAGES.map((s, i) => `<div style="position:absolute;left:${X0 + i * CW + 2}px;top:18px;width:${CW - 4}px;height:14px;border-radius:7px;background:${i % 2 ? "rgba(20,13,24,.9)" : "rgba(252,237,246,.22)"};box-shadow:inset 0 0 0 1px rgba(252,237,246,.18)"></div>`).join("")}
+    ${STAGES.map((s, i) => `<div style="position:absolute;left:${X0 + i * CW + 2}px;top:18px;width:${CW - 4}px;height:14px;border-radius:7px;background:rgba(252,237,246,.22);box-shadow:inset 0 0 0 1px rgba(252,237,246,.18)"></div>`).join("")}
     <div id="fill" style="position:absolute;left:${X0 + 2}px;top:18px;height:14px;border-radius:7px;background:linear-gradient(90deg,#8C2C64,#E7A9CE);opacity:.95"></div>
-    ${STAGES.map((s, i) => `<div class="lb" style="position:absolute;left:${X0 + i * CW}px;width:${CW}px;top:42px;text-align:center;font-size:20px;font-weight:600;color:rgba(252,237,246,.45);letter-spacing:.01em;transition:none">${s}</div>`).join("")}
+    ${STAGES.map((s, i) => `<div class="lb" style="position:absolute;left:${X0 + i * CW}px;width:${CW}px;top:42px;text-align:center;font-size:22px;font-weight:600;color:rgba(252,237,246,.45);letter-spacing:.01em;transition:none">${s}</div>`).join("")}
     <div id="ph" style="position:absolute;top:7px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#FCEDF6;box-shadow:0 0 0 4px rgba(231,169,206,.45),0 6px 16px rgba(0,0,0,.4)">
       <svg id="sun" width="36" height="36" viewBox="0 0 36 36" style="position:absolute;inset:0"><circle cx="18" cy="18" r="6" fill="#C9963F"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="18" y1="7" x2="18" y2="10" stroke="#C9963F" stroke-width="2.2" stroke-linecap="round" transform="rotate(${a} 18 18)"/>`).join("")}</svg>
-      <svg id="moon" width="36" height="36" viewBox="0 0 36 36" style="position:absolute;inset:0"><path d="M22.5 9.5a9 9 0 1 0 4 12.8A7.2 7.2 0 0 1 22.5 9.5z" fill="#5D2D4C"/></svg>
     </div></div></body></html>`);
   await pg.evaluate(([X0, CW]) => {
-    window.draw = (p, a) => {
+    window.draw = (p, a, cur) => {
       const x = X0 + (p + 0.5) * CW;
       document.getElementById("w").style.opacity = a;
       document.getElementById("ph").style.left = x + "px";
       document.getElementById("fill").style.width = Math.max(0, x - X0 - 2) + "px";
-      // night when the playhead sits over an odd stage; the icons crossfade as it moves
-      const f = p - Math.floor(p), k = Math.floor(p);
-      const e = f < 0.5 ? 0 : (f - 0.5) * 2;
-      const night = k % 2 === 1 ? 1 - e : e;
-      document.getElementById("moon").style.opacity = night;
-      document.getElementById("sun").style.opacity = 1 - night;
-      const cur = Math.round(p);
       document.querySelectorAll(".lb").forEach((el, i) => {
         el.style.color = i === cur ? "#FCEDF6" : i < cur ? "rgba(252,237,246,.7)" : "rgba(252,237,246,.4)";
         el.style.fontWeight = i === cur ? "750" : "600";
@@ -457,15 +465,16 @@ fs.mkdirSync(BARDIR);
   let prev = null;
   for (let i = 0; i < frames; i++) {
     const t = i / 30;
-    const p = +progressAt(t).toFixed(4);
+    const [pRaw, cur] = progressAt(t);
+    const p = +pRaw.toFixed(4);
     const a = +alphaAt(t).toFixed(3);
-    const key = `${p}|${a}`;
+    const key = `${p}|${a}|${cur}`;
     const f = path.join(BARDIR, `${String(i).padStart(5, "0")}.png`);
     if (key === prev) {
       fs.copyFileSync(path.join(BARDIR, `${String(i - 1).padStart(5, "0")}.png`), f);
       continue;
     }
-    await pg.evaluate(([p, a]) => window.draw(p, a), [p, a]);
+    await pg.evaluate(([p, a, cur]) => window.draw(p, a, cur), [p, a, cur]);
     await pg.screenshot({ path: f, omitBackground: true });
     prev = key;
   }
