@@ -6,22 +6,49 @@ Postpartum monitoring on the Sensor Bio band. It learns a new mother's own basel
 
 **Not a medical device.** It flags changes and routes them to a care team. It does not diagnose.
 
-| Her app (`/app`) | Care console (`/care`) |
-|---|---|
-| ![Her app, Today](docs/img/app-today.png) | ![Worklist](docs/img/care-worklist.png) |
+Built at Hack the Waveform (Sensor Bio x Silicon Hills Project, Austin, December 4 to 6, 2026).
+
+**[Live site](https://her-baseline.onrender.com)** (free host: the first load can take about 40 seconds to wake) · **[Devpost](https://devpost.com/software/recov)** · **[43-second demo video](docs/demo.mp4)**
+
+[![Demo video: her phone and her care team's console, side by side](docs/img/demo-poster.jpg)](docs/demo.mp4)
+
+**Her app (`/app`):** silent on a normal day, one check-in when her body drifts, a cuff reading when it matters.
+
+<p>
+<img src="docs/img/app-today.png" alt="Her app on a normal day: on your baseline, nothing for you to do" width="250">
+<img src="docs/img/app-checkin.png" alt="Her app when the band notices a change: one quick check-in" width="250">
+<img src="docs/img/app-cuff.png" alt="Her app asking for a blood pressure cuff reading" width="250">
+</p>
+
+**Care console (`/care`):** every mother in one of three tiers, and what the band saw behind each flag.
+
+![Worklist with three tiers: Call now, Watch, On her baseline](docs/img/care-worklist.png)
+
+![Patient chart: What the band saw over her last three nights, each signal against her own baseline](docs/img/care-chart.png)
 
 ![Signal tab: the raw-PPG pipeline on the team wearer's real Sensor Bio export](docs/img/care-signal.png)
+
+## How it works
+
+1. **Learns her normal.** Nightly data comes from Sensor Bio bands through the Sensor Bio API. Her previous 14 nights set her own baseline for each signal.
+2. **Notices drift.** A night counts only when several signals move away from her baseline together. One signal alone is ignored.
+3. **Prompts her for more.** Her phone asks for what the band cannot see: symptoms, a temperature, a cuff reading.
+4. **Routes to her care team.** Her answers decide the outcome, and her clinician sees her in one of three tiers: On her baseline, Watch, Call now.
+
+We started with two complications that leave a trace a wearable can read: infection, led by mastitis, and preeclampsia. Real hackathon bands validate the baseline engine; the complications are simulated from published patterns and labeled as simulated in the app.
 
 ## Two apps, one pipeline
 
 - **`/app`, her app.** An installable web app (manifest, service worker) that runs full screen on her phone and opens offline with her last data.
-  - Tabs: Today, Trends, Check-ins and Care team, plus Settings with consent and a download of her whole record. Consent is enforced where the data flows: with check-ins off the band never asks her and the care team is told instead; with mood sharing off her daily mood stays on her phone.
+  - Silent by default. On a normal day Today shows one calm picture of her week inside her usual and "We'll tell you if anything changes." There is no daily survey and there are no score tiles. When the band finds something, the check-in card is the only thing on screen.
+  - Tabs: Today, Trends, Check-ins and Care team, plus Settings with consent and a download of her whole record. Trends draws her baseline as a shaded band for each signal, at the engine's own threshold, with a plain status line. Consent is enforced where the data flows: with check-ins off the band never asks her and the care team is told instead.
   - Check-ins arrive as push notifications (Web Push, with an ntfy fallback), with one reminder if she hasn't answered. If her band sends nothing for over a day, Today says it is waiting for her band (not "on your baseline") and she gets one nudge to check it is charged and worn. She answers one question per screen and types her cuff reading and pulse, and the clinical rules decide what happens next. The outcome tells her what to say when she calls, and Call dials the clinic's care line.
-  - She can log a reading anytime, tap how she feels, and message her care team.
+  - She can log a reading anytime and message her care team.
 - **`/care`, the care console.**
+  - Three tiers, On her baseline, Watch and Call now, with counts on the worklist and the patient list and a label on every row and chart header.
   - A worklist of flags (watch, check-in, routed). Each flag moves new → acknowledged → called → resolved, can be assigned, takes notes, and is marked when she hasn't answered. Triage works from the keyboard: j/k move, a acknowledges, Enter opens. Below the flags, the worklist lists real bands with no night in over a day: no data is not a quiet night.
   - A patient list with search, filter and sort, showing each real band's battery and last upload (from `/v1/device-info`).
-  - A chart for each patient: Overview (the engine's computation behind every flag, her nights against her usual, two-way messages), Signal (the raw-PPG pipeline), Timeline and Check-ins, plus a CSV export.
+  - A chart for each patient. It leads with "What the band saw": her last three nights, each with its tier and one plain sentence. Then Overview (the engine's computation behind every flag, her nights against her usual, two-way messages), Signal (the raw-PPG pipeline), Timeline and Check-ins, plus a CSV export.
   - A System page: engine round trip, Sensor Bio sync runs (each with its API latency p50/p95, HTTP version, status codes and calls per endpoint), and ingest by source.
   - Live updates, with a toast when a patient responds.
 
@@ -87,7 +114,7 @@ npm run dev                       # http://localhost:3000  ->  /app and /care
   - *Inject* adds a condition (preeclampsia, mastitis, hemorrhage, heart failure).
   - *+1 night* posts her next night.
   - *Reset demo* puts everyone back to a clean start. Both simulated mothers go back on their baseline. Real bands are rebuilt from every night we hold, re-scored, and cleared of flags, check-ins and messages. The care line and push subscriptions stay.
-- **Demo and submission docs:** [`docs/demo-path.md`](docs/demo-path.md) (the 90-second click path), [`docs/pitch.md`](docs/pitch.md) (3-minute script and appendix), [`docs/devpost.md`](docs/devpost.md).
+- **Demo and submission docs:** [`docs/demo-path.md`](docs/demo-path.md) (the demo click path; `npm run demo` serves a production build for it), [`docs/pitch.md`](docs/pitch.md) (3-minute script and appendix), [`docs/devpost.md`](docs/devpost.md).
 
 | Command | What it does |
 |---|---|
@@ -125,7 +152,8 @@ web/
   components/      app/, console/, care/ (charts), her/ (daily cards)
   proxy.ts         clinician-only gate for the engine's data files under /artifacts
   e2e/             Playwright specs
-qa/screens/proof/  screenshots of the current build, item by item, with an index
+qa/screens/final/  screenshots of the current build (also in docs/img)
+qa/screens/proof/  earlier screenshots, item by item, with an index
 ```
 
 ## The engine in one paragraph
